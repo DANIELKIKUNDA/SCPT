@@ -33,8 +33,8 @@ function findPkgDir() {
 
 const pkgDir = findPkgDir()
 if (!pkgDir) {
-  console.log('[scpt] swap: better-sqlite3 not found; nothing to do')
-  process.exit(0)
+  console.error('[scpt] better-sqlite3 absent. Installez les dépendances verrouillées.')
+  process.exit(1)
 }
 
 const releaseDir = join(pkgDir, 'build', 'Release')

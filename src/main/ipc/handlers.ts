@@ -1,4 +1,5 @@
-import { ipcMain, app, dialog, shell } from 'electron'
+import { ipcMain, app, dialog, shell, type IpcMainInvokeEvent } from 'electron'
+import { writeLogarithmScenes, logarithmProject } from '../examples/logarithmes'
 import { z } from 'zod'
 import { IPC_CHANNELS } from '../../shared/ipc/channels'
 import { ipcSuccess, ipcFailure } from '../../shared/types/ipc'
@@ -75,7 +76,7 @@ import { ListRenderJobsUseCase } from '../../contexts/projects/application/use-c
 import { RetryRenderUseCase } from '../../contexts/projects/application/use-cases/rendering/retry-render.use-case'
 import { ProjectRenderPayloadBuilder } from '../../contexts/projects/infrastructure/rendering/project-render-payload-builder'
 import { RenderFilesystem } from '../../contexts/projects/infrastructure/rendering/render-filesystem'
-import { RemotionRenderAdapter } from '../../contexts/projects/infrastructure/rendering/remotion-render-adapter'
+import { configurePackagedCompositor, RemotionRenderAdapter } from '../../contexts/projects/infrastructure/rendering/remotion-render-adapter'
 import {
   RenderJobCoordinator,
   resolveRemotionEntryPoint,
@@ -135,7 +136,13 @@ const SceneUpdateInputSchema = z.object({
   transition: SceneTransitionInputSchema.optional()
 })
 
-export function registerIpcHandlers(): void {
+export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => boolean): void {
+  const handle: typeof ipcMain.handle = (channel, listener) => {
+    ipcMain.handle(channel, (event, ...args) => isTrusted(event)
+      ? listener(event, ...args)
+      : ipcFailure(ErrorCodes.IPC_ERROR, 'Fenêtre non autorisée'))
+  }
+
   const manifestService = getProjectManifestService()
   const reliabilityManager = new ProjectReliabilityManager(manifestService, () => app.getVersion())
   const openProjectIds = new Set<string>()
@@ -156,7 +163,7 @@ export function registerIpcHandlers(): void {
   }
   
   // Phase 1 handlers
-  ipcMain.handle(IPC_CHANNELS.SYSTEM_PING, () => {
+  handle(IPC_CHANNELS.SYSTEM_PING, () => {
     logger.debug('system:ping received')
     try {
       return ipcSuccess({ message: 'pong' as const, timestamp: Date.now() })
@@ -166,7 +173,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.SYSTEM_GET_APP_INFO, () => {
+  handle(IPC_CHANNELS.SYSTEM_GET_APP_INFO, () => {
     logger.debug('system:get-app-info received')
     try {
       const data = {
@@ -182,7 +189,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.PREFERENCES_GET, (_event, key: unknown) => {
+  handle(IPC_CHANNELS.PREFERENCES_GET, (_event, key: unknown) => {
     const parsed = PreferenceKeySchema.safeParse(key)
     if (!parsed.success) {
       logger.warn({ key, issues: parsed.error.issues }, 'preferences:get invalid key')
@@ -198,10 +205,10 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.PREFERENCES_SET, (_event, partial: unknown) => {
+  handle(IPC_CHANNELS.PREFERENCES_SET, (_event, partial: unknown) => {
     const parsed = PartialPreferencesSchema.safeParse(partial)
     if (!parsed.success) {
-      logger.warn({ partial, issues: parsed.error.issues }, 'preferences:set invalid data')
+      logger.warn('preferences:set invalid data')
       return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Invalid preference data')
     }
 
@@ -215,11 +222,12 @@ export function registerIpcHandlers(): void {
   })
 
   // Phase 2 handlers
-  ipcMain.handle(IPC_CHANNELS.PROJECTS_CREATE, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.PROJECTS_CREATE, async (_event, input: unknown) => {
     ensureRepo()
     logger.info('projects:create received')
     try {
-      const projet = await _createProject.execute(input)
+      const isExample = z.object({ example: z.literal('logarithmes') }).strict().safeParse(input).success
+      const projet = await _createProject.execute(isExample ? logarithmProject : input)
       try {
         await reliabilityManager.initializeNewProject({
           id: projet.id.value,
@@ -228,6 +236,9 @@ export function registerIpcHandlers(): void {
           createdAt: projet.createdAt.toISOString(),
           updatedAt: projet.updatedAt.toISOString()
         })
+        if (isExample) {
+          await writeLogarithmScenes(getProjectManifestService().getDatabasePath(projet.id.value), projet.id.value)
+        }
       } catch (physicalError) {
         await getProjectRepo().delete(projet.id)
         throw physicalError
@@ -241,12 +252,12 @@ export function registerIpcHandlers(): void {
       })
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error'
-      logger.error({ err, input }, 'projects:create failed')
+      logger.error({ err }, 'projects:create failed')
       return ipcFailure(ErrorCodes.VALIDATION_ERROR, message)
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.PROJECTS_OPEN, async (_event, projectId: unknown) => {
+  handle(IPC_CHANNELS.PROJECTS_OPEN, async (_event, projectId: unknown) => {
     logger.info({ projectId }, 'projects:open received')
     try {
       if (typeof projectId !== 'string') {
@@ -337,7 +348,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.PROJECTS_CLOSE, async (_event, projectId: unknown) => {
+  handle(IPC_CHANNELS.PROJECTS_CLOSE, async (_event, projectId: unknown) => {
     logger.info({ projectId }, 'projects:close received')
     try {
       if (typeof projectId !== 'string') {
@@ -356,7 +367,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.PROJECTS_LIST_RECENT, async () => {
+  handle(IPC_CHANNELS.PROJECTS_LIST_RECENT, async () => {
     logger.info('projects:list-recent received')
     try {
       ensureRepo()
@@ -377,7 +388,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.PROJECTS_ARCHIVE, async (_event, projectId: unknown) => {
+  handle(IPC_CHANNELS.PROJECTS_ARCHIVE, async (_event, projectId: unknown) => {
     logger.info({ projectId }, 'projects:archive received')
     try {
       if (typeof projectId !== 'string') {
@@ -397,7 +408,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.PROJECTS_RESTORE, async (_event, projectId: unknown) => {
+  handle(IPC_CHANNELS.PROJECTS_RESTORE, async (_event, projectId: unknown) => {
     logger.info({ projectId }, 'projects:restore received')
     try {
       if (typeof projectId !== 'string') {
@@ -448,7 +459,7 @@ export function registerIpcHandlers(): void {
     }
   }
 
-  ipcMain.handle(IPC_CHANNELS.SCENES_LOAD_SEQUENCE, async (_event, projectId: unknown) => {
+  handle(IPC_CHANNELS.SCENES_LOAD_SEQUENCE, async (_event, projectId: unknown) => {
     try {
       if (typeof projectId !== 'string') return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Invalid project ID')
       const sceneRepo = getSceneRepo(projectId)
@@ -461,7 +472,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.SCENES_CREATE, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.SCENES_CREATE, async (_event, input: unknown) => {
     try {
       const parsed = SceneCreateInputSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Invalid scene input')
@@ -473,7 +484,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.SCENES_UPDATE, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.SCENES_UPDATE, async (_event, input: unknown) => {
     try {
       const parsed = SceneUpdateInputSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Invalid scene update')
@@ -485,7 +496,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.SCENES_DELETE, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.SCENES_DELETE, async (_event, input: unknown) => {
     try {
       const data = input as Record<string, unknown>
       if (!data || typeof data.sceneId !== 'string' || typeof data.projetId !== 'string')
@@ -497,7 +508,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.SCENES_DUPLICATE, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.SCENES_DUPLICATE, async (_event, input: unknown) => {
     try {
       const data = input as Record<string, unknown>
       if (!data || typeof data.sceneId !== 'string' || typeof data.projetId !== 'string')
@@ -510,7 +521,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.SCENES_REORDER, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.SCENES_REORDER, async (_event, input: unknown) => {
     try {
       const data = input as Record<string, unknown>
       if (!data || typeof data.projetId !== 'string' || !Array.isArray(data.orderedIds))
@@ -553,13 +564,12 @@ export function registerIpcHandlers(): void {
   })
 
 
-  ipcMain.handle(IPC_CHANNELS.MEDIA_IMPORT, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.MEDIA_IMPORT, async (_event, input: unknown) => {
     try {
-      const data = input as { sourcePath: string; projetId: string }
-      if (!data || typeof data.sourcePath !== 'string' || typeof data.projetId !== 'string') {
-        return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Invalid input')
-      }
-      const result = await executeMediaImport(data.sourcePath, data.projetId)
+      const data = z.object({ projetId: z.ulid() }).strict().parse(input)
+      const selection = await dialog.showOpenDialog({ title: 'Importer un média', properties: ['openFile'] })
+      if (selection.canceled || !selection.filePaths.length) return ipcSuccess(null)
+      const result = await executeMediaImport(selection.filePaths[0], data.projetId)
       const repo = getMediaRepo(data.projetId)
       const media = await new ImportMediaUseCase(repo).execute({
         projetId: data.projetId,
@@ -593,7 +603,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.MEDIA_LIST, async (_event, projectId: unknown) => {
+  handle(IPC_CHANNELS.MEDIA_LIST, async (_event, projectId: unknown) => {
     try {
       if (typeof projectId !== 'string') return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Invalid project ID')
       const medias = await getMediaRepo(projectId).findAll(ProjetAudiovisuelId.from(projectId))
@@ -617,7 +627,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.MEDIA_ASSOCIATE, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.MEDIA_ASSOCIATE, async (_event, input: unknown) => {
     try {
       const data = input as { sceneId: string; mediaId: string; projetId: string }
       if (!data || typeof data.sceneId !== 'string' || typeof data.mediaId !== 'string' || typeof data.projetId !== 'string')
@@ -629,7 +639,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.MEDIA_MARK_MISSING, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.MEDIA_MARK_MISSING, async (_event, input: unknown) => {
     try {
       const data = input as { mediaId: string; projetId: string }
       if (!data || typeof data.mediaId !== 'string' || typeof data.projetId !== 'string')
@@ -645,7 +655,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.MEDIA_UPDATE_RIGHTS, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.MEDIA_UPDATE_RIGHTS, async (_event, input: unknown) => {
     try {
       const MediaRightsSchema = z.object({
         mediaId: z.string().min(1),
@@ -679,18 +689,17 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.MEDIA_REPLACE, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.MEDIA_REPLACE, async (_event, input: unknown) => {
     try {
-      const data = input as { mediaId: string; projetId: string; sourcePath: string }
-      if (!data || typeof data.mediaId !== 'string' || typeof data.projetId !== 'string' || typeof data.sourcePath !== 'string')
-        return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Invalid input')
-
+      const data = z.object({ mediaId: z.ulid(), projetId: z.ulid() }).strict().parse(input)
       const repo = getMediaRepo(data.projetId)
       const oldMedia = await repo.findById(RessourceMediaId.from(data.mediaId))
       if (!oldMedia) return ipcFailure(ErrorCodes.IPC_ERROR, 'Media not found')
 
       // Import the replacement file
-      const result = await executeMediaImport(data.sourcePath, data.projetId)
+      const selection = await dialog.showOpenDialog({ title: 'Remplacer le média', properties: ['openFile'] })
+      if (selection.canceled || !selection.filePaths.length) return ipcSuccess(null)
+      const result = await executeMediaImport(selection.filePaths[0], data.projetId)
 
       // Restore status and update metadata from the new import
       const restored = oldMedia.restaurer()
@@ -797,7 +806,7 @@ export function registerIpcHandlers(): void {
     takeId: z.string().min(1)
   })
 
-  ipcMain.handle(IPC_CHANNELS.NARRATION_GET, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.NARRATION_GET, async (_event, input: unknown) => {
     try {
       const parsed = NarrationGetSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Paramètres de narration invalides')
@@ -813,7 +822,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.NARRATION_GENERATE, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.NARRATION_GENERATE, async (_event, input: unknown) => {
     const parsed = NarrationGenerateSchema.safeParse(input)
     if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Texte ou voix invalide')
     const { projectId, langue, texte, voixId, sceneId } = parsed.data
@@ -851,7 +860,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.NARRATION_IMPORT, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.NARRATION_IMPORT, async (_event, input: unknown) => {
     try {
       const parsed = NarrationImportSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Paramètres d’import audio invalides')
@@ -883,7 +892,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.NARRATION_SELECT_FINAL, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.NARRATION_SELECT_FINAL, async (_event, input: unknown) => {
     try {
       const parsed = NarrationTakeSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Prise de narration invalide')
@@ -900,7 +909,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.NARRATION_READ_AUDIO, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.NARRATION_READ_AUDIO, async (_event, input: unknown) => {
     try {
       const parsed = NarrationTakeSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Prise de narration invalide')
@@ -914,7 +923,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.NARRATION_CANCEL, (_event, projectId: unknown) => {
+  handle(IPC_CHANNELS.NARRATION_CANCEL, (_event, projectId: unknown) => {
     if (typeof projectId !== 'string' || !projectId) {
       return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Projet invalide')
     }
@@ -972,7 +981,7 @@ export function registerIpcHandlers(): void {
     format: z.enum(['srt', 'vtt'])
   })
 
-  ipcMain.handle(IPC_CHANNELS.SUBTITLES_GET, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.SUBTITLES_GET, async (_event, input: unknown) => {
     try {
       const parsed = SubtitleProjectSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Paramètres de sous-titres invalides')
@@ -990,7 +999,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.SUBTITLES_SYNCHRONIZE, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.SUBTITLES_SYNCHRONIZE, async (_event, input: unknown) => {
     try {
       const parsed = SubtitleProjectSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Paramètres de synchronisation invalides')
@@ -1009,7 +1018,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.SUBTITLES_UPDATE_SEGMENT, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.SUBTITLES_UPDATE_SEGMENT, async (_event, input: unknown) => {
     try {
       const parsed = SubtitleUpdateSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Segment de sous-titre invalide')
@@ -1021,7 +1030,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.SUBTITLES_ADD_SEGMENT, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.SUBTITLES_ADD_SEGMENT, async (_event, input: unknown) => {
     try {
       const parsed = SubtitleAddSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Nouveau segment invalide')
@@ -1033,7 +1042,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.SUBTITLES_DELETE_SEGMENT, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.SUBTITLES_DELETE_SEGMENT, async (_event, input: unknown) => {
     try {
       const parsed = SubtitleDeleteSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Segment invalide')
@@ -1046,7 +1055,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.SUBTITLES_VALIDATE, async (_event, projectId: unknown) => {
+  handle(IPC_CHANNELS.SUBTITLES_VALIDATE, async (_event, projectId: unknown) => {
     try {
       if (typeof projectId !== 'string' || !projectId) {
         return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Projet invalide')
@@ -1071,7 +1080,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.SUBTITLES_EXPORT, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.SUBTITLES_EXPORT, async (_event, input: unknown) => {
     try {
       const parsed = SubtitleExportSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Format d’export invalide')
@@ -1179,7 +1188,7 @@ export function registerIpcHandlers(): void {
     declinaisonId: z.string().min(1)
   })
 
-  ipcMain.handle(IPC_CHANNELS.DECLINAISONS_LIST, async (_event, projectId: unknown) => {
+  handle(IPC_CHANNELS.DECLINAISONS_LIST, async (_event, projectId: unknown) => {
     try {
       if (typeof projectId !== 'string' || !projectId) {
         return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Projet invalide')
@@ -1195,7 +1204,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.DECLINAISONS_CREATE, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.DECLINAISONS_CREATE, async (_event, input: unknown) => {
     try {
       const parsed = DeclinaisonCreateSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Paramètres de déclinaison invalides')
@@ -1225,7 +1234,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.DECLINAISONS_SET_OVERRIDE, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.DECLINAISONS_SET_OVERRIDE, async (_event, input: unknown) => {
     try {
       const parsed = DeclinaisonOverrideSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Surcharge de scène invalide')
@@ -1241,7 +1250,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.DECLINAISONS_REMOVE_OVERRIDE, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.DECLINAISONS_REMOVE_OVERRIDE, async (_event, input: unknown) => {
     try {
       const parsed = DeclinaisonRemoveOverrideSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Surcharge invalide')
@@ -1256,7 +1265,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.DECLINAISONS_VALIDATE, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.DECLINAISONS_VALIDATE, async (_event, input: unknown) => {
     try {
       const parsed = DeclinaisonActionSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Déclinaison invalide')
@@ -1276,7 +1285,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.DECLINAISONS_MARK_READY, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.DECLINAISONS_MARK_READY, async (_event, input: unknown) => {
     try {
       const parsed = DeclinaisonActionSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Déclinaison invalide')
@@ -1326,7 +1335,10 @@ export function registerIpcHandlers(): void {
           projectDir: getProjectManifestService().getProjectDir(projectId)
         }
       },
-      entryPointFor: () => resolveRemotionEntryPoint(app.getAppPath()),
+      entryPointFor: () => {
+        if (app.isPackaged && process.platform === 'win32') configurePackagedCompositor(app.getAppPath())
+        return resolveRemotionEntryPoint(app.getAppPath())
+      },
       browserExecutableFor: () => resolveRenderBrowser(app.getAppPath())
     })
     return renderCoordinator
@@ -1371,7 +1383,7 @@ export function registerIpcHandlers(): void {
     declinaisonId: z.string().min(1)
   })
 
-  ipcMain.handle(IPC_CHANNELS.RENDER_LIST, async (_event, projectId: unknown) => {
+  handle(IPC_CHANNELS.RENDER_LIST, async (_event, projectId: unknown) => {
     try {
       if (typeof projectId !== 'string' || !projectId) {
         return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Projet invalide')
@@ -1385,7 +1397,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.RENDER_START, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.RENDER_START, async (_event, input: unknown) => {
     try {
       const parsed = RenderStartSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Demande de rendu invalide')
@@ -1410,7 +1422,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.RENDER_CANCEL, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.RENDER_CANCEL, async (_event, input: unknown) => {
     try {
       const parsed = RenderActionSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Tâche de rendu invalide')
@@ -1421,7 +1433,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.RENDER_RETRY, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.RENDER_RETRY, async (_event, input: unknown) => {
     try {
       const parsed = RenderActionSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Tâche de rendu invalide')
@@ -1439,7 +1451,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.RENDER_READ_LOG, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.RENDER_READ_LOG, async (_event, input: unknown) => {
     try {
       const parsed = RenderActionSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Tâche de rendu invalide')
@@ -1541,7 +1553,7 @@ export function registerIpcHandlers(): void {
     renderJobId: z.string().min(1)
   })
 
-  ipcMain.handle(IPC_CHANNELS.FINAL_EXPORT_LIST, async (_event, projectId: unknown) => {
+  handle(IPC_CHANNELS.FINAL_EXPORT_LIST, async (_event, projectId: unknown) => {
     try {
       if (typeof projectId !== 'string' || !projectId) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Projet invalide')
       await ensureFinalExportRecovery(projectId)
@@ -1553,7 +1565,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.FINAL_EXPORT_START, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.FINAL_EXPORT_START, async (_event, input: unknown) => {
     try {
       const parsed = FinalExportStartSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Demande d’export final invalide')
@@ -1588,7 +1600,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.FINAL_EXPORT_CANCEL, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.FINAL_EXPORT_CANCEL, async (_event, input: unknown) => {
     try {
       const parsed = FinalExportActionSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Export final invalide')
@@ -1599,7 +1611,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.FINAL_EXPORT_RETRY, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.FINAL_EXPORT_RETRY, async (_event, input: unknown) => {
     try {
       const parsed = FinalExportActionSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Export final invalide')
@@ -1618,7 +1630,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.FINAL_EXPORT_READ_LOG, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.FINAL_EXPORT_READ_LOG, async (_event, input: unknown) => {
     try {
       const parsed = FinalExportActionSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Export final invalide')
@@ -1639,11 +1651,14 @@ export function registerIpcHandlers(): void {
     }
     const files = new FinalExportFilesystem(getProjectManifestService().getProjectDir(projectId))
     const filePath = files.absoluteFromRelative(item.technique.cheminFichier)
+    if (!/^renders[/]final[/][^/\\:]+[.]mp4$/i.test(item.technique.cheminFichier)) {
+      throw new Error('Le fichier sélectionné doit être un export MP4 du projet.')
+    }
     await files.verifyChecksum(filePath, item.technique.checksum)
     return filePath
   }
 
-  ipcMain.handle(IPC_CHANNELS.FINAL_EXPORT_OPEN_FILE, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.FINAL_EXPORT_OPEN_FILE, async (_event, input: unknown) => {
     try {
       const parsed = FinalExportActionSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Export final invalide')
@@ -1656,7 +1671,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.FINAL_EXPORT_SHOW_IN_FOLDER, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.FINAL_EXPORT_SHOW_IN_FOLDER, async (_event, input: unknown) => {
     try {
       const parsed = FinalExportActionSchema.safeParse(input)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Export final invalide')
@@ -1717,7 +1732,7 @@ export function registerIpcHandlers(): void {
     backupId: z.string().min(1)
   })
 
-  ipcMain.handle(IPC_CHANNELS.RELIABILITY_OVERVIEW, async (_event, projectId: unknown) => {
+  handle(IPC_CHANNELS.RELIABILITY_OVERVIEW, async (_event, projectId: unknown) => {
     try {
       const parsed = ReliabilityProjectSchema.safeParse(projectId)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Projet invalide')
@@ -1728,7 +1743,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.RELIABILITY_RUN_AUDIT, async (_event, projectId: unknown) => {
+  handle(IPC_CHANNELS.RELIABILITY_RUN_AUDIT, async (_event, projectId: unknown) => {
     try {
       const parsed = ReliabilityProjectSchema.safeParse(projectId)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Projet invalide')
@@ -1739,7 +1754,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.RELIABILITY_CREATE_BACKUP, async (_event, projectId: unknown) => {
+  handle(IPC_CHANNELS.RELIABILITY_CREATE_BACKUP, async (_event, projectId: unknown) => {
     try {
       const parsed = ReliabilityProjectSchema.safeParse(projectId)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Projet invalide')
@@ -1750,7 +1765,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.RELIABILITY_CLEAN_TEMP, async (_event, projectId: unknown) => {
+  handle(IPC_CHANNELS.RELIABILITY_CLEAN_TEMP, async (_event, projectId: unknown) => {
     try {
       const parsed = ReliabilityProjectSchema.safeParse(projectId)
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Projet invalide')
@@ -1767,7 +1782,7 @@ export function registerIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.RELIABILITY_RESTORE_BACKUP, async (_event, input: unknown) => {
+  handle(IPC_CHANNELS.RELIABILITY_RESTORE_BACKUP, async (_event, input: unknown) => {
     const parsed = ReliabilityRestoreSchema.safeParse(input)
     if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Point de récupération invalide')
     const { projectId, backupId } = parsed.data

@@ -1,0 +1,17 @@
+# Phase 14 — manifeste du candidat SCPT 1.0.0-rc.1
+
+**Base fonctionnelle** `5eb98e4d081e19514ea1142a22ecffefe343418e`. **Base de travail** `7c65170ab4bf84174e66082d03450e75cccd2ea7`. Les deux commits ont le même arbre Git. Pour obtenir la liste exacte des fichiers, exécuter `git diff --name-status 5eb98e4 HEAD` sur la branche de la Phase 14.
+
+| Chantier | Fichiers et changement vérifiable |
+|---|---|
+| Contrôles de construction | `package.json`, `.npmrc`, les deux tsconfig, `scripts/postinstall.mjs` et `swap-sqlite-binary.mjs`. TypeScript visite les deux projets. Le script conserve le binaire de Node hors du répertoire régénéré, rétablit l’ABI et signale les échecs. |
+| Windows et rendu | `scripts/package-windows.mjs`, `verify-windows-package.mjs`, adaptateur Remotion, coordinateur et workflow CI. Composition compilée au packaging, résolution des exécutables décompressés et vérification des ressources effectivement livrées. |
+| Frontière Electron | `src/main/index.ts`, `security/csp.ts`, `ipc/handlers.ts` et ses tests. Fenêtre principale authentifiée pour les appels IPC, navigation restreinte et menu Édition français avec les commandes de texte. |
+| Médias et chemins | Import et remplacement par le dialogue natif, détection du format sur la copie locale, lecture de l’empreinte en flux. Modifications de la médiathèque, du contrat partagé, du protocole de prévisualisation et de la validation du dossier projet. |
+| Sauvegardes | `src/main/reliability/project-backup.ts` contrôle l’identité et l’inventaire du snapshot. `src/renderer/src/stores/save-editor.ts` sérialise sauvegardes automatiques et manuelles. |
+| Interface | Accueil, éditeur, styles, messages de rendu et d’export, état du service local, présentation du sélecteur des médias et affichage des erreurs. |
+| Exemple | `src/main/examples/logarithmes.json`, générateur SQLite et test de réouverture. Un bouton crée une copie éditable. Le harnais Phase 13 utilise la même définition. |
+| Preuves | Parcours Electron étendu à la sélection d’une image et à l’exemple. Sélecteur natif automatisé au niveau de la boîte système. Le scénario de production accepte aussi un exécutable installé. |
+| Documentation | README, guide d’utilisation et de récupération, inventaire de distribution et rapport de certification. |
+
+Le lockfile reste identifiable par SHA-256 `886f7d8a54c470f5f207a9325d9e020bbb59b5cab50b923e6794dcdb1d9d9305`. Les changements ne modifient ni le schéma des projets ni le format du manifeste. Le répertoire `dist/`, les journaux de travail et les exécutables générés sont exclus du commit. Le spike Playwright historique est conservé dans le dépôt et exclu du paquet Windows.

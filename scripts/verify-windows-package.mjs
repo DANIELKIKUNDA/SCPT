@@ -30,11 +30,21 @@ check(pkg.build?.nsis?.createDesktopShortcut === 'always', 'Desktop shortcut ena
 
 const version = pkg.version
 const setup = join(root, 'dist', `SCPT Setup ${version}.exe`)
-if (process.argv.includes('--artifacts')) {
+if (!process.argv.includes('--config-only')) {
   check(existsSync(setup), `installer exists: dist/SCPT Setup ${version}.exe`)
   if (existsSync(setup)) check(statSync(setup).size > 0, 'installer is non-empty')
   check(existsSync(`${setup}.blockmap`), `blockmap exists: dist/SCPT Setup ${version}.exe.blockmap`)
-  check(existsSync(join(root, 'dist', 'win-unpacked', 'SCPT.exe')), 'portable packaged executable exists')
+  const unpacked = join(root, 'dist', 'win-unpacked')
+  const resources = join(unpacked, 'resources')
+  check(existsSync(join(unpacked, 'SCPT.exe')), 'application SCPT.exe')
+  for (const file of [
+    'app.asar', 'remotion/index.html', 'remotion/bundle.js', 'branding/scpt-icon.png',
+    'resources/piper/windows-x64/piper.exe', 'resources/voices/fr/fr_FR-siwis-medium/model.onnx',
+    'resources/voices/fr/fr_FR-siwis-medium/model.onnx.json',
+    'app.asar.unpacked/node_modules/ffmpeg-static/ffmpeg.exe',
+    'app.asar.unpacked/node_modules/ffprobe-static/bin/win32/x64/ffprobe.exe',
+    'app.asar.unpacked/node_modules/better-sqlite3/build/Release/better_sqlite3.node'
+  ]) check(existsSync(join(resources, file)), file)
 }
 
 for (const item of checks) console.log(`${item.condition ? 'PASS' : 'FAIL'}  ${item.label}`)

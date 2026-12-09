@@ -8,7 +8,7 @@
 const { _electron: electron } = require('playwright-core')
 const { mkdtempSync, rmSync } = require('node:fs')
 const { tmpdir } = require('node:os')
-const { join } = require('node:path')
+const { dirname, join } = require('node:path')
 
 const results = []
 const testRunId = Date.now()
@@ -34,13 +34,14 @@ async function main() {
   console.log(`[E2E] launching ${electronPath}`)
   const app = await electron.launch({
     executablePath: electronPath,
+    chromiumSandbox: true,
     args: [
       ...(packagedExecutable ? [] : [process.cwd()]),
       `--user-data-dir=${userDataDir}`,
       '--disable-gpu',
       '--disable-software-rasterizer'
     ],
-    cwd: process.cwd(),
+    cwd: packagedExecutable ? dirname(packagedExecutable) : process.cwd(),
     env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined },
     timeout: 90_000
   })
@@ -94,6 +95,12 @@ async function main() {
       }
       return JSON.stringify(layout)
     })
+
+    if (process.env.SCPT_E2E_SCREENSHOTS) {
+      const { mkdirSync } = require('node:fs')
+      mkdirSync(process.env.SCPT_E2E_SCREENSHOTS, { recursive: true })
+      await window.screenshot({ path: join(process.env.SCPT_E2E_SCREENSHOTS, 'accueil.png') })
+    }
 
     await assertStep('E2E_04_CREATE_AND_OPEN_PROJECT', async () => {
       await window.getByRole('button', { name: 'Nouveau projet' }).first().click()
@@ -152,6 +159,25 @@ async function main() {
       return `${tabs.length}/7 outils ouverts`
     })
 
+    await assertStep('IMPORT_IMAGE_VIA_NATIVE_SELECTION', async () => {
+      // Automate only the OS picker. The click, preload, IPC, file copy, thumbnail
+      // and SQLite record all use the running application.
+      await app.evaluate(({ dialog }, path) => {
+        const original = dialog.showOpenDialog
+        dialog.showOpenDialog = async () => {
+          dialog.showOpenDialog = original
+          return { canceled: false, filePaths: [path] }
+        }
+      }, join(__dirname, '..', 'build', 'icon.png'))
+      await window.getByRole('tab', { name: 'Médias' }).click()
+      await window.getByTitle('Importer un média', { exact: true }).click()
+      await window.getByText('icon.png', { exact: true }).waitFor()
+    })
+
+    if (process.env.SCPT_E2E_SCREENSHOTS) {
+      await window.screenshot({ path: join(process.env.SCPT_E2E_SCREENSHOTS, 'editeur.png') })
+    }
+
     await assertStep('E2E_09_CLOSE_REOPEN_PERSISTENCE', async () => {
       await window.getByRole('button', { name: /Projets/ }).first().click()
       await window.getByRole('heading', { name: 'Vos projets' }).waitFor({ timeout: 20_000 }).catch(async () => {
@@ -174,6 +200,17 @@ async function main() {
       return 'Ctrl+S OK'
     })
 
+    await assertStep('OUVERTURE_EXEMPLE_LOGARITHMES', async () => {
+      await window.getByRole('button', { name: /Projets/ }).first().click()
+      await window.getByRole('button', { name: 'Créer l’exemple « Les logarithmes »' }).click()
+      await window.getByRole('banner').getByText('10 scènes', { exact: true }).waitFor()
+      await window.getByRole('region', { name: 'Liste des scènes' }).getByText('La courbe de f(x) = log₂(x)', { exact: true }).click()
+      await window.getByRole('region', { name: 'Prévisualisation Remotion' }).waitFor()
+      if (process.env.SCPT_E2E_SCREENSHOTS) {
+        await window.screenshot({ path: join(process.env.SCPT_E2E_SCREENSHOTS, 'logarithmes.png') })
+      }
+    })
+
     await assertStep('E2E_11_RENDERER_AND_MAIN_NO_FATAL_ERRORS', async () => {
       if (consoleErrors.length || pageErrors.length || mainFatalErrors.length) {
         throw new Error(JSON.stringify({
@@ -185,11 +222,11 @@ async function main() {
       return '0 renderer/page/main fatal errors'
     })
   } finally {
-    await app.close().catch(() => undefined)
+    await app.close()
   }
 
   await new Promise((resolve) => setTimeout(resolve, 300))
-  record('E2E_12_CLEAN_ELECTRON_CLOSE', electronProcess.exitCode !== null, `exitCode=${electronProcess.exitCode}`)
+  record('E2E_12_CLEAN_ELECTRON_CLOSE', electronProcess.exitCode === 0, `exitCode=${electronProcess.exitCode}`)
 
   const failed = results.filter((item) => !item.pass)
   console.log(`\nSCPT PHASE 12 ELECTRON E2E: ${results.length - failed.length}/${results.length} PASS`)

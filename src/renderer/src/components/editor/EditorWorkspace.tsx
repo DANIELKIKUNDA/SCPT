@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { ChevronLeft, Save, Undo2, Mic2, Captions, Images, PanelsTopLeft, Clapperboard, PackageCheck, ShieldCheck } from 'lucide-react'
 import type { DeclinaisonDto, MediaDto, ProjectDto, SubtitleTrackDto } from '../../../../shared/types/electron-api'
 import { unwrapIpc } from '../../lib/ipc'
@@ -85,6 +85,7 @@ export function EditorWorkspace({ project, reduceMotion, onClose, onSave }: Edit
         void onSave()
       }
       if (event.key.toLowerCase() === 'z' && !event.shiftKey) {
+        if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.matches('input, textarea'))) return
         event.preventDefault()
         undo()
       }
@@ -118,7 +119,7 @@ export function EditorWorkspace({ project, reduceMotion, onClose, onSave }: Edit
 
   const selectedDeclinaison = declinaisons.find((item) => item.id === selectedDeclinaisonId && !item.obsolete) ?? null
 
-  const handleTabKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+  const handleTabKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
     const buttons = Array.from(tabListRef.current?.querySelectorAll<HTMLButtonElement>('button[role="tab"]') ?? [])
     if (buttons.length === 0) return

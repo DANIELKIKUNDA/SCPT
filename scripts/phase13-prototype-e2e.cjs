@@ -1,6 +1,6 @@
 const { _electron: electron } = require('playwright-core')
 const { copyFileSync, mkdirSync, writeFileSync } = require('node:fs')
-const { join, resolve } = require('node:path')
+const { dirname, join, resolve } = require('node:path')
 
 const root = process.cwd()
 const artifactRoot = resolve(root, 'dist', 'phase13')
@@ -9,18 +9,7 @@ const exportDir = join(artifactRoot, 'exports')
 mkdirSync(userDataDir, { recursive: true })
 mkdirSync(exportDir, { recursive: true })
 
-const scenes = [
-  { type: 'texte', titre: 'Les logarithmes', texteAffiche: 'Comprendre une nouvelle façon de lire les puissances', narrationTexte: 'Dans cette leçon, nous allons comprendre les logarithmes comme une autre manière de lire les puissances.' },
-  { type: 'texte', titre: 'Rappel : les puissances', texteAffiche: '2³ = 8 signifie que 2 × 2 × 2 = 8', narrationTexte: 'Commençons par un rappel. Deux puissance trois vaut huit, car on multiplie trois fois le nombre deux.' },
-  { type: 'formule', titre: 'Définition', texteAffiche: String.raw`\log_a(x)=y \iff a^y=x`, narrationTexte: 'Le logarithme de x en base a est le nombre y tel que a puissance y soit égal à x.' },
-  { type: 'formule', titre: 'Conditions d’existence', texteAffiche: String.raw`a>0,\quad a\neq 1,\quad x>0`, narrationTexte: 'Cette définition exige une base strictement positive et différente de un, ainsi qu’un argument x strictement positif.' },
-  { type: 'formule', titre: 'Produit et quotient', texteAffiche: String.raw`\log_a(xy)=\log_a(x)+\log_a(y)\\[8pt]\log_a\!\left(\frac{x}{y}\right)=\log_a(x)-\log_a(y)`, narrationTexte: 'Le logarithme transforme un produit en somme et un quotient en différence.' },
-  { type: 'formule', titre: 'Puissance', texteAffiche: String.raw`\log_a(x^n)=n\,\log_a(x)`, narrationTexte: 'Lorsqu’un argument est élevé à une puissance n, cet exposant devient un facteur devant le logarithme.' },
-  { type: 'texte', titre: 'Exemple numérique', texteAffiche: 'log₂(8) = 3, car 2³ = 8', narrationTexte: 'Par exemple, logarithme de huit en base deux vaut trois, puisque deux puissance trois vaut huit.' },
-  { type: 'diagramme', titre: 'La courbe de f(x) = log₂(x)', texteAffiche: '@line\n0.25: -2\n0.5: -1\n1: 0\n2: 1\n4: 2\n8: 3', narrationTexte: 'La courbe de logarithme en base deux est définie seulement pour x positif. Elle passe par un, zéro, puis augmente lentement.' },
-  { type: 'formule', titre: 'Application guidée', texteAffiche: String.raw`\log_2(32)=?\quad 2^5=32\quad\Longrightarrow\quad\log_2(32)=5`, narrationTexte: 'Cherchons logarithme de trente-deux en base deux. Comme deux puissance cinq vaut trente-deux, la réponse est cinq.' },
-  { type: 'texte', titre: 'À retenir', texteAffiche: 'Le logarithme répond à la question : quel exposant ?', narrationTexte: 'Retenons que le logarithme répond à la question : quel exposant faut-il donner à la base pour obtenir le nombre étudié ?' }
-]
+const { scenes } = require('../src/main/examples/logarithmes.json')
 
 function now() { return Date.now() }
 function elapsed(start) { return Math.round((Date.now() - start) / 100) / 10 }
@@ -54,12 +43,14 @@ async function main() {
   const consoleErrors = []
   const pageErrors = []
   const mainFatalErrors = []
-  const electronPath = require('electron')
+  const packagedExecutable = process.env.SCPT_E2E_EXECUTABLE
+  const electronPath = packagedExecutable || require('electron')
   console.log(`[PHASE13] launching Electron with profile ${userDataDir}`)
   const app = await electron.launch({
     executablePath: electronPath,
-    args: [root, `--user-data-dir=${userDataDir}`, '--disable-gpu', '--disable-software-rasterizer'],
-    cwd: root,
+    chromiumSandbox: true,
+    args: [...(packagedExecutable ? [] : [root]), `--user-data-dir=${userDataDir}`, '--disable-gpu', '--disable-software-rasterizer'],
+    cwd: packagedExecutable ? dirname(packagedExecutable) : root,
     env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined },
     timeout: 180_000
   })
@@ -79,20 +70,11 @@ async function main() {
     await page.getByRole('heading', { name: /Transformez vos idées/i }).waitFor({ timeout: 30_000 })
 
     const creationStart = now()
-    const project = await ipc(page, 'projectsCreate', {
-      titre: 'SCPT — Prototype Phase 13 — Les logarithmes',
-      type: 'vidéo pédagogique',
-      objectif: 'Comprendre la définition, les conditions et les propriétés essentielles des logarithmes',
-      publicCible: 'Élèves du secondaire',
-      langueSource: 'fr'
-    })
+    const project = await ipc(page, 'projectsCreate', { example: 'logarithmes' })
     projectId = project.id
     await ipc(page, 'projectsOpen', projectId)
-
-    const createdScenes = []
-    for (const scene of scenes) {
-      createdScenes.push(await ipc(page, 'scenesCreate', { projetId: projectId, ...scene, dureeMs: 5000 }))
-    }
+    const createdScenes = await ipc(page, 'scenesLoadSequence', projectId)
+    if (createdScenes.length !== 10) throw new Error('Le projet exemple doit contenir dix scènes.')
 
     const narrationText = scenes.map((scene) => scene.narrationTexte).join('\n\n')
     const narration = await ipc(page, 'narrationGenerate', {
@@ -122,6 +104,7 @@ async function main() {
     const subtitles = await ipc(page, 'subtitlesSynchronize', { projectId, langue: 'fr' })
     const validatedSubtitles = await ipc(page, 'subtitlesValidate', projectId)
 
+    if (validatedSubtitles.segments.length !== 18) throw new Error('Le prototype doit produire 18 segments validés.')
     const declinations = []
     for (const format of ['HORIZONTAL_16_9', 'VERTICAL_9_16']) {
       let value = await ipc(page, 'declinaisonsCreate', { projectId, format, langue: 'fr', profilExport: 'MVP_PREMIUM' })
@@ -138,7 +121,7 @@ async function main() {
     await projectRow.getByRole('button', { name: /Ouvrir/i }).click()
     const previewPanel = page.locator('.preview-panel')
     await previewPanel.waitFor({ state: 'visible', timeout: 30_000 })
-    await page.locator('.scene-count').getByText(`${scenes.length} scènes`, { exact: true }).waitFor({ timeout: 30_000 })
+    await page.locator('.scene-count').filter({ hasText: `${scenes.length} scènes` }).waitFor({ timeout: 30_000 })
     const previewScreenshot = join(artifactRoot, 'phase13-preview.png')
     await previewPanel.screenshot({ path: previewScreenshot })
     timings.previewSeconds = elapsed(previewStart)

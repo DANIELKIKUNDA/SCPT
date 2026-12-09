@@ -1,0 +1,15 @@
+# Distribution du candidat Windows
+
+Le candidat est destiné à la validation interne. Le contrôle des licences de distribution publique est **BLOCKED**. Les empreintes identifient les octets testés. Les conditions d’un paquet JavaScript, du binaire qu’il installe et des données d’entraînement doivent être examinées séparément.
+
+| Ressource du candidat | Élément vérifiable | Décision de distribution |
+|---|---|---|
+| Electron 33.4.11 et Chromium embarqué | L’archive Electron contient `LICENSE` et `LICENSES.chromium.html`. Les conserver dans la distribution. Cette branche Electron nécessite également une revue de support et de sécurité. | Contrôler les avis dans l’installation finale. |
+| Piper Windows x64, version 2023.11.14-2 | Licence MIT du moteur et provenance du ZIP consignées dans le dépôt. Les SHA-256 du moteur, du modèle et de sa configuration ont été recalculés. | L’inventaire des DLL, eSpeak NG et ses données, ONNX Runtime, phonémisation et modèle de diacritisation exige les avis, licences et, selon le composant, les sources correspondantes. |
+| Voix française SIWIS medium | Le dépôt contient le texte CC BY 4.0. La fiche amont attribue cette licence au **jeu de données** et mentionne le modèle de départ Hi-Fi TTS. | Confirmer les conditions applicables aux poids distribués et compléter l’attribution avant publication. |
+| FFmpeg et FFprobe | `ffmpeg-static@5.3.0` déclare GPL-3.0-or-later pour son paquet. Son README renvoie à la licence du build natif. `ffprobe-static@3.1.0` déclare MIT pour son paquet. Le compositeur Remotion fournit aussi ses propres exécutables. | Identifier, pour chaque binaire Windows précis, sa configuration, ses avis et les modalités d’accès à la source correspondante. |
+| Remotion 4.0.0 | Le texte `node_modules/remotion/LICENSE.md` distingue l’usage de création de vidéos, l’éligibilité des organisations et la redistribution de dérivés. | Établir que les conditions couvrent la distribution du studio à des tiers. La faculté de créer une vidéo commerciale ne règle pas cette question à elle seule. |
+| SQLite, better-sqlite3, React, KaTeX, Monaco, polices et dépendances | Les versions installées sont identifiables dans le lockfile. Les avis des paquets et les notices de polices doivent accompagner le produit livré. | Rapprocher le contenu effectif du paquet et les avis tiers avant diffusion publique. |
+| Icônes SCPT et leçon exemple | Images de marque présentes dès la Phase 12. Contenu pédagogique repris du harnais Phase 13, sans profil utilisateur ni média personnel. | Documenter le titulaire des droits des images de marque. Le projet exemple distribue le texte source des dix scènes. |
+
+**Références.** [Provenance Piper et empreintes](../resources/PIPER-SOURCES.md) · [Fiche amont de la voix](https://huggingface.co/rhasspy/piper-voices/blob/main/fr/fr_FR/siwis/medium/MODEL_CARD) · [Distribution FFmpeg](https://ffmpeg.org/legal.html) · [Licence du Remotion installé](https://unpkg.com/remotion@4.0.0/LICENSE.md) · [Cycle de support Electron](https://www.electronjs.org/docs/latest/tutorial/electron-timelines).

@@ -1,6 +1,6 @@
 import { app, protocol } from 'electron'
 import { existsSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
+import { readFile, realpath } from 'node:fs/promises'
 import { isAbsolute, relative, resolve } from 'node:path'
 import { createDrizzleMediaRepository } from '../../contexts/projects/infrastructure/persistence/drizzle-media-repository'
 import { ProjetAudiovisuelId } from '../../contexts/projects/domain/value-objects/projet-audiovisuel-id'
@@ -59,19 +59,20 @@ export function registerMediaProtocol(): void {
         }
         if (!media.isDisponible) return errorResponse(404, 'Media unavailable')
         if (!['image', 'logo'].includes(media.type) || !media.mimeType.startsWith('image/')) {
-          return errorResponse(415, 'Media type is not previewable in Phase 5')
+          return errorResponse(415, 'Aperçu indisponible pour ce type de média')
         }
 
         const projectDir = resolve(app.getPath('userData'), 'projects', projectId.value)
         const absolutePath = resolve(projectDir, media.cheminRelatif)
-        const rel = relative(projectDir, absolutePath)
+        if (!existsSync(absolutePath)) return errorResponse(404, 'Média introuvable')
+        const canonicalPath = await realpath(absolutePath)
+        const rel = relative(await realpath(projectDir), canonicalPath)
         if (rel.startsWith('..') || isAbsolute(rel)) {
           logger.warn({ projectId: projectId.value, mediaId: mediaId.value }, 'Blocked media path escape')
           return errorResponse(403, 'Forbidden media path')
         }
-        if (!existsSync(absolutePath)) return errorResponse(404, 'Media file missing')
 
-        const bytes = await readFile(absolutePath)
+        const bytes = await readFile(canonicalPath)
         return new Response(new Uint8Array(bytes), {
           status: 200,
           headers: {

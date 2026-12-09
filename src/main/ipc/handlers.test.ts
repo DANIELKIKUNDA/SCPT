@@ -210,7 +210,12 @@ const getHandler = (channel: string) =>
 describe('IPC Handlers (Phase 1 + Phase 2)', () => {
   beforeEach(() => {
     ;(ipcMain as unknown as { _clear: () => void })._clear()
-    registerIpcHandlers()
+    registerIpcHandlers(() => true)
+  })
+
+  it('refuse les appels provenant d’une fenêtre non autorisée', async () => {
+    registerIpcHandlers(() => false)
+    expect(await getHandler(IPC_CHANNELS.SYSTEM_PING)()).toMatchObject({ ok: false })
   })
 
   // Phase 1 tests

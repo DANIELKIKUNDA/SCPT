@@ -532,7 +532,7 @@ h1 {
 .code-editor-field {
   display: grid;
   gap: 6px;
-  color: #aeb9ca;
+  color: var(--muted-strong);
   font-size: 0.76rem;
 }
 
@@ -2351,7 +2351,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .hero-copy h1 { margin: 17px 0 16px; max-width: 760px; color: var(--text); font-size: clamp(2.25rem, 4.2vw, 4.45rem); line-height: .99; letter-spacing: -.055em; text-align: left; }
 .hero-copy h1 span { color: var(--accent); }
 .hero-copy > p { max-width: 670px; margin: 0; color: var(--muted-strong); font-size: 1rem; line-height: 1.7; }
-.hero-actions { gap: 10px; margin-top: 27px; }
+.hero-actions { flex-wrap: wrap; gap: 10px; margin-top: 27px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 10px; border-color: var(--border); background: var(--surface-strong); color: var(--text); }
 .btn:hover { background: color-mix(in srgb, var(--surface-strong) 82%, var(--accent) 18%); border-color: var(--border-strong); }
 .btn-primary { border-color: color-mix(in srgb, var(--accent) 70%, white 5%); background: linear-gradient(180deg, var(--accent), var(--accent-strong)); color: white; box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 22%, transparent); }
@@ -2413,7 +2413,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .editor-workspace {
   --studio-line: color-mix(in srgb, var(--border, #263145) 76%, transparent);
   --studio-panel: color-mix(in srgb, var(--surface, #101725) 94%, #000 6%);
-  --studio-panel-2: color-mix(in srgb, var(--surface-2, #121a29) 92%, #000 8%);
+  --studio-panel-2: var(--surface-strong);
   --studio-accent-soft: color-mix(in srgb, var(--accent, #5b8cff) 16%, transparent);
   background: radial-gradient(circle at 50% -20%, var(--studio-accent-soft), transparent 42%), var(--bg, #090d16);
 }
@@ -2511,3 +2511,14 @@ html[data-reduce-motion="true"] .tool-spinner { animation:none; border-top-color
 /* Phase 12 — official SCPT identity */
 .app-mark { overflow: hidden; background: #080d1c; padding: 0; }
 .app-mark img { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+
+.editor-workspace .icon-btn,
+.editor-workspace .media-name,
+.editor-workspace .scene-form label { color: var(--text); }
+.editor-workspace .scene-type-badge { color: var(--accent); }
+.editor-workspace .scene-form label,
+.editor-workspace .form-grid-2 > * { min-width: 0; }
+.editor-workspace .scene-form :is(input, select, textarea) { width: 100%; min-width: 0; }
+.media-list .media-card { flex-basis: 430px; max-width: 100%; }
+.media-card-actions { flex-wrap: wrap; }

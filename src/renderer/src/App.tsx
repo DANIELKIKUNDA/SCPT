@@ -1,3 +1,4 @@
+import { saveEditor } from './stores/save-editor'
 import { useCallback, useEffect, useState } from 'react'
 import { Archive, ArrowRight, Clapperboard, Film, FolderOpen, MonitorPlay, Moon, Plus, Settings2, Sparkles, Sun, WandSparkles } from 'lucide-react'
 import type { ProjectDto, ProjectSummaryDto } from '../../shared/types/electron-api'
@@ -6,13 +7,14 @@ import { unwrapIpc } from './lib/ipc'
 import { useEditorStore } from './stores/editor-store'
 
 function App(): JSX.Element {
-  const [pingStatus, setPingStatus] = useState('verification...')
-  const [appInfo, setAppInfo] = useState('chargement...')
+  const [pingStatus, setPingStatus] = useState('vérification…')
+  const [appInfo, setAppInfo] = useState('chargement…')
   const [theme, setTheme] = useState('system')
   const [reduceMotion, setReduceMotion] = useState(false)
   const [projects, setProjects] = useState<ProjectSummaryDto[]>([])
   const [projectsLoading, setProjectsLoading] = useState(false)
   const [activeProject, setActiveProject] = useState<ProjectDto | null>(null)
+  const [creatingProject, setCreatingProject] = useState(false)
   const [showCreateForm, setShowCreateForm] = useState(false)
   const [formTitre, setFormTitre] = useState('')
   const [formType, setFormType] = useState('')
@@ -25,7 +27,6 @@ function App(): JSX.Element {
   const setProjectId = useEditorStore((state) => state.setProjectId)
   const setScenes = useEditorStore((state) => state.setScenes)
   const selectScene = useEditorStore((state) => state.selectScene)
-  const setDirty = useEditorStore((state) => state.setDirty)
   const resetEditor = useEditorStore((state) => state.resetEditor)
 
   const loadProjects = useCallback(async (): Promise<void> => {
@@ -47,15 +48,15 @@ function App(): JSX.Element {
     async function init(): Promise<void> {
       const api = window.electronAPI
       if (!api) {
-        if (!cancelled) setPingStatus('preload non disponible')
+        if (!cancelled) setPingStatus('service indisponible')
         return
       }
 
       try {
         const pong = unwrapIpc(await api.systemPing())
-        if (!cancelled) setPingStatus(pong.message === 'pong' ? 'connecte' : 'inattendu')
+        if (!cancelled) setPingStatus(pong.message === 'pong' ? 'connecté' : 'service indisponible')
       } catch {
-        if (!cancelled) setPingStatus('erreur IPC')
+        if (!cancelled) setPingStatus('service indisponible')
       }
 
       try {
@@ -141,13 +142,14 @@ function App(): JSX.Element {
     }
   }
 
-  async function handleCreateProject(): Promise<void> {
+  async function handleCreateProject(example = false): Promise<void> {
     const api = window.electronAPI
-    if (!api) return
+    if (!api || creatingProject) return
+    setCreatingProject(true)
     setFormError(null)
 
     try {
-      const created = unwrapIpc(await api.projectsCreate({
+      const created = unwrapIpc(await api.projectsCreate(example ? { example: 'logarithmes' } : {
         titre: formTitre,
         type: formType,
         objectif: formObjectif,
@@ -163,6 +165,8 @@ function App(): JSX.Element {
       await openProject(created.id)
     } catch (error) {
       setFormError(error instanceof Error ? error.message : 'Erreur de création')
+    } finally {
+      setCreatingProject(false)
     }
   }
 
@@ -188,43 +192,18 @@ function App(): JSX.Element {
     }
   }
 
-  async function flushEditor(): Promise<void> {
-    const api = window.electronAPI
-    const state = useEditorStore.getState()
-    if (!api || !state.projectId || !state.isDirty) return
-
-    unwrapIpc(await api.scenesReorder({
-      projetId: state.projectId,
-      orderedIds: state.scenes.map((scene) => scene.id)
-    }))
-
-    for (const scene of state.scenes) {
-      unwrapIpc(await api.scenesUpdate({
-        sceneId: scene.id,
-        projetId: state.projectId,
-        titre: scene.titre,
-        narrationTexte: scene.narrationTexte,
-        texteAffiche: scene.texteAffiche,
-        dureeMs: scene.dureeMs,
-        composition: scene.composition,
-        transition: scene.transition
-      }))
-    }
-    setDirty(false)
-  }
-
   async function closeEditor(): Promise<void> {
     const api = window.electronAPI
     if (!api || !activeProject) return
     setFormError(null)
     try {
-      await flushEditor()
+      await saveEditor()
       unwrapIpc(await api.projectsClose(activeProject.id))
       resetEditor()
       setActiveProject(null)
       await loadProjects()
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'Fermeture du projet impossible')
+      useEditorStore.getState().setError(error instanceof Error ? error.message : 'Fermeture du projet impossible')
     }
   }
 
@@ -234,7 +213,11 @@ function App(): JSX.Element {
         project={activeProject}
         reduceMotion={reduceMotion}
         onClose={closeEditor}
-        onSave={flushEditor}
+        onSave={async () => {
+          try { await saveEditor() } catch (error) {
+            useEditorStore.getState().setError(error instanceof Error ? error.message : 'Sauvegarde impossible')
+          }
+        }}
       />
     )
   }
@@ -247,19 +230,21 @@ function App(): JSX.Element {
           <span><strong>SCPT</strong><small>Studio de Création Pédagogique et Technique</small></span>
         </div>
         <div className="home-topbar-actions">
-          <span className={`system-pill ${pingStatus === 'connecte' ? 'online' : ''}`}><span className="system-dot" /> Local · {pingStatus}</span>
+          <span className={`system-pill ${pingStatus === 'connecté' ? 'online' : ''}`}><span className="system-dot" /> Local · {pingStatus}</span>
           <button className="topbar-icon" title="Préférences" onClick={() => document.getElementById('preferences')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' })}><Settings2 size={17} /></button>
         </div>
       </header>
 
       <main className="home-main">
+        {formError && <p className="error-msg" role="alert">{formError}</p>}
         <section className="hero-panel">
           <div className="hero-copy">
-            <span className="eyebrow"><Sparkles size={14} /> Studio audiovisuel local-first</span>
+            <span className="eyebrow"><Sparkles size={14} /> Studio audiovisuel hors ligne</span>
             <h1>Transformez vos idées en <span>vidéos qui enseignent, expliquent et convainquent.</span></h1>
             <p>Un espace de production unique pour structurer vos scènes, votre narration, vos médias, vos formats et vos exports — sans quitter votre ordinateur.</p>
             <div className="hero-actions">
               <button className="btn btn-primary btn-lg" onClick={() => setShowCreateForm(true)}><Plus size={18} /> Nouveau projet</button>
+              <button className="btn btn-ghost btn-lg" disabled={creatingProject} onClick={() => void handleCreateProject(true)}>Créer l’exemple « Les logarithmes »</button>
               <button className="btn btn-ghost btn-lg" onClick={() => document.getElementById('projects')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' })}><FolderOpen size={18} /> Reprendre un projet</button>
             </div>
             <div className="hero-trust">
@@ -303,11 +288,11 @@ function App(): JSX.Element {
                   <label><span>Public cible</span><input placeholder="Ex. Élèves de 4e secondaire" value={formPublic} onChange={(event) => setFormPublic(event.target.value)} className="form-input" required /></label>
                   <label><span>Langue source</span><input placeholder="fr" value={formLangue} onChange={(event) => setFormLangue(event.target.value)} className="form-input" maxLength={10} required /></label>
                 </div>
-                <div className="form-actions"><button type="button" className="btn btn-ghost" onClick={() => setShowCreateForm(false)}>Annuler</button><button type="submit" className="btn btn-primary">Créer et ouvrir <ArrowRight size={16} /></button></div>
+                <div className="form-actions"><button type="button" className="btn btn-ghost" onClick={() => setShowCreateForm(false)}>Annuler</button><button type="submit" disabled={creatingProject} className="btn btn-primary">Créer et ouvrir <ArrowRight size={16} /></button></div>
               </form>
             )}
 
-            {formError && <p className="error-msg" role="alert">{formError}</p>}
+
             {projectsLoading && <div className="project-skeletons"><i /><i /><i /></div>}
             {!projectsLoading && projects.length === 0 && (
               <div className="empty-state"><span className="empty-illustration"><Clapperboard size={28} /></span><strong>Votre premier projet commence ici.</strong><p>Créez une production pédagogique, technique, institutionnelle ou promotionnelle.</p><button className="btn btn-primary" onClick={() => setShowCreateForm(true)}><Plus size={16} /> Créer mon premier projet</button></div>
@@ -333,7 +318,7 @@ function App(): JSX.Element {
               <button className={theme === 'system' ? 'active' : ''} onClick={() => void handleThemeChange('system')} title="Thème système">Auto</button>
             </div></div>
             <label className="setting-toggle"><span><strong>Réduire les animations</strong><small>Améliore le confort visuel.</small></span><input type="checkbox" checked={reduceMotion} onChange={(event) => void handleReduceMotionChange(event.target.checked)} /></label>
-            <div className="system-card"><span className="system-card-icon"><MonitorPlay size={18} /></span><div><strong>SCPT est prêt</strong><small>{appInfo}</small></div><span className={`health-dot ${pingStatus === 'connecte' ? 'ok' : ''}`} /></div>
+            <div className="system-card"><span className="system-card-icon"><MonitorPlay size={18} /></span><div><strong>{pingStatus === 'connecté' ? 'SCPT est prêt' : 'État du studio'}</strong><small>{appInfo}</small></div><span className={`health-dot ${pingStatus === 'connecté' ? 'ok' : ''}`} /></div>
           </aside>
         </section>
       </main>

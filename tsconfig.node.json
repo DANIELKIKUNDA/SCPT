@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "composite": true,
+    "resolveJsonModule": true,
     "strict": true,
     "module": "ESNext",
     "moduleResolution": "bundler",
@@ -17,6 +18,9 @@
   },
   "include": [
     "src/main/**/*.ts",
+    "src/main/examples/*.json",
+    "src/remotion/types/**/*.ts",
+    "src/remotion/utils/declination-layout.ts",
     "src/preload/**/*.ts",
     "src/shared/**/*.ts",
     "src/contexts/**/*.ts",

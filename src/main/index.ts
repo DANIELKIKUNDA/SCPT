@@ -1,4 +1,5 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, Menu } from 'electron'
+import { pathToFileURL } from 'node:url'
 import { join } from 'path'
 import { logger } from './logging/logger'
 import { configureCSP } from './security/csp'
@@ -8,6 +9,19 @@ import { registerMediaProtocol, registerMediaScheme } from './protocols/media-pr
 registerMediaScheme()
 
 const WINDOWS_APP_USER_MODEL_ID = 'com.scpt.app'
+
+const rendererFile = join(__dirname, '../renderer/index.html')
+function rendererLocation(): string {
+  const devUrl = !app.isPackaged && process.env.ELECTRON_RENDERER_URL
+  if (devUrl) {
+    const url = new URL(devUrl)
+    if (url.protocol !== 'http:' || !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) {
+      throw new Error('Adresse locale de développement invalide')
+    }
+    return url.href
+  }
+  return pathToFileURL(rendererFile).href
+}
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -34,17 +48,10 @@ function createWindow(): void {
     logger.info('Main window shown')
   })
 
-  mainWindow.webContents.setWindowOpenHandler((details) => {
-    logger.warn({ url: details.url }, 'Blocked external window.open')
-    return { action: 'deny' }
-  })
-
-  const rendererUrl = process.env['ELECTRON_RENDERER_URL']
-  if (rendererUrl) {
-    mainWindow.loadURL(rendererUrl)
-  } else {
-    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
-  }
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  mainWindow.webContents.on('will-navigate', (event) => event.preventDefault())
+  mainWindow.webContents.on('will-redirect', (event) => event.preventDefault())
+  void mainWindow.loadURL(rendererLocation())
 
   logger.info({ isDev: !app.isPackaged }, 'Window created')
 }
@@ -54,7 +61,18 @@ app.whenReady().then(() => {
   logger.info('Electron app ready')
   configureCSP(!app.isPackaged)
   registerMediaProtocol()
-  registerIpcHandlers()
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { label: 'Édition', submenu: [
+      { role: 'undo', label: 'Annuler' }, { role: 'redo', label: 'Rétablir' },
+      { type: 'separator' }, { role: 'cut', label: 'Couper' }, { role: 'copy', label: 'Copier' },
+      { role: 'paste', label: 'Coller' }, { role: 'selectAll', label: 'Tout sélectionner' }
+    ] }
+  ]))
+  registerIpcHandlers((event) => {
+    const frame = event.senderFrame
+    return Boolean(frame && frame === event.sender.mainFrame &&
+      BrowserWindow.fromWebContents(event.sender) && frame.url === rendererLocation())
+  })
 
   createWindow()
 

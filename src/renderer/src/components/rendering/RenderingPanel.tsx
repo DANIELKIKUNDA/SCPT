@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Ban, CheckCircle2, Clock3, FileText, Film, Play, RefreshCw, RotateCcw } from 'lucide-react'
 import type { DeclinaisonDto, ProjectDto, RenderJobDto, RenderJobStatusDto } from '../../../../shared/types/electron-api'
-import { unwrapIpc } from '../../lib/ipc'
+import { describeDiagnostic, unwrapIpc } from '../../lib/ipc'
 
 interface RenderingPanelProps {
   project: ProjectDto
@@ -183,7 +183,7 @@ export function RenderingPanel({ project, declinaisons }: RenderingPanelProps): 
                 <p className="render-output"><CheckCircle2 size={13} /> {job.cheminFichier}</p>
               )}
               {job.diagnostic && job.statut !== 'termine' && (
-                <p className="render-diagnostic">{job.diagnostic}</p>
+                <p className="render-diagnostic">{describeDiagnostic(job.diagnostic)}</p>
               )}
 
               <div className="render-job-actions">

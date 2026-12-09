@@ -91,6 +91,7 @@ export class ProjectManifestService {
   }
 
   getProjectDir(projectId: string): string {
+    if (!/^[a-zA-Z0-9_-]+$/.test(projectId)) throw new Error('Identifiant de projet invalide')
     return join(this.projectsDir, projectId)
   }
 

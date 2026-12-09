@@ -39,3 +39,31 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      # Expensive release checks run only on the Phase 14 integration request.
+      - name: Verify Windows candidate and installed desktop
+        if: github.event_name == 'pull_request' && github.head_ref == 'release/phase14-rc'
+        shell: pwsh
+        run: |
+          pnpm package:win
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm verify:win-package
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $setup = Get-Item "dist/SCPT Setup ${version}.exe"
+          Get-FileHash $setup.FullName -Algorithm SHA256
+          $install = Join-Path $env:RUNNER_TEMP "SCPT-Candidate"
+          $process = Start-Process $setup.FullName -ArgumentList "/S /currentuser /D=$install" -Wait -PassThru
+          if ($process.ExitCode) { throw "Installation NSIS en échec ($($process.ExitCode))" }
+          $env:SCPT_E2E_EXECUTABLE = Join-Path $install "SCPT.exe"
+          try {
+            node scripts/phase12-electron-e2e.cjs
+            if ($LASTEXITCODE) { throw "Échec du parcours Electron installé" }
+            node scripts/phase13-prototype-e2e.cjs
+            if ($LASTEXITCODE) { throw "Échec du parcours logarithmes installé" }
+          } finally {
+            $uninstaller = Get-ChildItem $install -Filter "Uninstall*.exe" | Select-Object -First 1
+            if (!$uninstaller) { throw "Désinstalleur introuvable" }
+            $result = Start-Process $uninstaller.FullName -ArgumentList "/S _?=$install" -Wait -PassThru
+            if ($result.ExitCode -or (Test-Path $env:SCPT_E2E_EXECUTABLE)) { throw "Désinstallation incomplète" }
+          }
