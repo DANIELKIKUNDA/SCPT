@@ -215,6 +215,35 @@ async function main() {
       }
     })
 
+    await assertStep('RESTAURATION_EXEMPLE_APRES_MODIFICATION', async () => {
+      const title = window.getByPlaceholder('Titre de la scène')
+      const original = await title.inputValue()
+      if (!original) throw new Error('Titre de départ vide')
+      await window.getByRole('tab', { name: 'Fiabilité' }).click()
+      const panel = window.getByRole('region', { name: 'Fiabilité et récupération' })
+      await panel.getByRole('button', { name: 'Créer un point de récupération' }).click()
+      const manual = panel.locator('.reliability-backup-row').filter({ hasText: 'Manuelle' })
+      await manual.waitFor()
+      await title.fill('Modification avant restauration')
+      // Only automate the confirmation. The renderer must flush this pending
+      // edit before the main process creates its real pre-restore snapshot.
+      await window.evaluate(() => {
+        const confirm = window.confirm
+        window.confirm = (message) => {
+          window.confirm = confirm
+          return message.startsWith('Restaurer le point ')
+        }
+      })
+      await manual.getByRole('button', { name: 'Restaurer' }).click()
+      const example = window.locator('.project-item').filter({ hasText: 'Les logarithmes' })
+      await example.getByRole('button', { name: /Ouvrir/ }).click({ timeout: 20000 })
+      await checkExampleScenes(window, 10)
+      await window.getByRole('region', { name: 'Liste des scènes' }).getByText(original, { exact: true }).click()
+      if (await title.inputValue() !== original) throw new Error('Titre non restauré')
+      await window.getByRole('tab', { name: 'Fiabilité' }).click()
+      await panel.getByText('Avant restauration', { exact: true }).waitFor()
+    })
+
     await assertStep('E2E_11_RENDERER_AND_MAIN_NO_FATAL_ERRORS', async () => {
       if (consoleErrors.length || pageErrors.length || mainFatalErrors.length) {
         throw new Error(JSON.stringify({

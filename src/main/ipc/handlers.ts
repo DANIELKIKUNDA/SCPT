@@ -146,6 +146,7 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
   const manifestService = getProjectManifestService()
   const reliabilityManager = new ProjectReliabilityManager(manifestService, () => app.getVersion())
   const openProjectIds = new Set<string>()
+  const restoringProjects = new Set<string>()
   let _createProject: CreateProjectUseCase
   let _openProject: OpenProjectUseCase
   let _listRecent: ListRecentUseCase
@@ -259,12 +260,17 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
 
   handle(IPC_CHANNELS.PROJECTS_OPEN, async (_event, projectId: unknown) => {
     logger.info({ projectId }, 'projects:open received')
+    let acquired = false
     try {
       if (typeof projectId !== 'string') {
         return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Invalid project ID')
       }
       ensureRepo()
+      if (openProjectIds.has(projectId) || restoringProjects.has(projectId)) {
+        return ipcFailure(ErrorCodes.IPC_ERROR, 'Ce projet est déjà ouvert ou en cours de restauration.')
+      }
       const projet = await _openProject.execute(projectId)
+      acquired = true
       await reliabilityManager.prepareOpen({
         id: projet.id.value,
         titre: projet.titre,
@@ -332,13 +338,13 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
       })
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error'
-      if (typeof projectId === 'string') {
+      if (acquired && typeof projectId === 'string') {
         try { await getLockManager().releaseLock(projectId) } catch { /* best effort after failed open */ }
         openProjectIds.delete(projectId)
       }
       if (err instanceof ProjectLockedError) {
         logger.warn({ projectId }, 'Project locked')
-        return ipcFailure(ErrorCodes.IPC_ERROR, message)
+        return ipcFailure(ErrorCodes.IPC_ERROR, 'Ce projet est déjà ouvert. Après une interruption, patientez 30 secondes avant de réessayer.')
       }
       logger.error({ err, projectId }, 'projects:open failed')
       const controlled = message === 'PROJECT_FORMAT_NEWER_THAN_APP'
@@ -353,6 +359,9 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
     try {
       if (typeof projectId !== 'string') {
         return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Invalid project ID')
+      }
+      if (restoringProjects.has(projectId)) {
+        return ipcFailure(ErrorCodes.IPC_ERROR, 'Attendez la fin de la restauration avant de fermer ce projet.')
       }
       await quiesceProjectRuntime(projectId, {
         cleanCloseSnapshot: true,
@@ -1786,24 +1795,39 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
     const parsed = ReliabilityRestoreSchema.safeParse(input)
     if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Point de récupération invalide')
     const { projectId, backupId } = parsed.data
+    if (!openProjectIds.has(projectId) || restoringProjects.has(projectId)) {
+      return ipcFailure(ErrorCodes.IPC_ERROR, 'Ouvrez le projet et attendez la fin de toute restauration.')
+    }
+    restoringProjects.add(projectId)
+    let closing = false
     try {
-      await quiesceProjectRuntime(projectId, {
-        cleanCloseSnapshot: false,
-        releaseLock: false,
-        // Remove immediately so the periodic snapshot timer cannot race the
-        // database/filesystem swap performed by restoration.
-        removeFromOpenSet: true
+      const result = await reliabilityManager.restoreBackup(projectId, backupId, async () => {
+        if (!openProjectIds.has(projectId)) throw new Error('Projet fermé')
+        closing = true
+        await quiesceProjectRuntime(projectId, {
+          cleanCloseSnapshot: false,
+          releaseLock: false,
+          removeFromOpenSet: true
+        })
       })
-      const result = await reliabilityManager.restoreBackup(projectId, backupId)
-      await getLockManager().releaseLock(projectId)
-      openProjectIds.delete(projectId)
       return ipcSuccess(result)
     } catch (error) {
-      try { await getLockManager().releaseLock(projectId) } catch { /* best effort */ }
-      openProjectIds.delete(projectId)
       logger.error({ err: error, projectId, backupId }, 'reliability:restore-backup failed')
-      const message = error instanceof Error ? error.message : 'Restauration impossible'
-      return ipcFailure(ErrorCodes.IPC_ERROR, message)
+      if (!closing) {
+        return ipcFailure(ErrorCodes.IPC_ERROR, 'Impossible de vérifier cette sauvegarde. Choisissez un autre point de récupération.')
+      }
+      const conflict = error instanceof Error && error.message.startsWith('RESTORE_IMMUTABLE_CONFLICT:')
+      return ipcFailure('RESTORE_REOPEN_REQUIRED', conflict
+        ? 'Un fichier du projet diffère de la sauvegarde. Rouvrez le projet et vérifiez vos médias.'
+        : 'Restauration interrompue. Vérifiez l’espace libre et les droits d’accès, puis rouvrez le projet.')
+    } finally {
+      if (closing) {
+        openProjectIds.delete(projectId)
+        try { await getLockManager().releaseLock(projectId) } catch (error) {
+          logger.warn({ err: error, projectId }, 'Project lock release failed after restore')
+        }
+      }
+      restoringProjects.delete(projectId)
     }
   })
 

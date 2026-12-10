@@ -84,6 +84,18 @@ describe('ProjectReliabilityManager', () => {
     expect(second).toBeNull()
   })
 
+  it('keeps the session active when a backup is truncated', async () => {
+    const f = fixture()
+    await f.manager.initializeNewProject(project)
+    const target = await f.manager.createManualSnapshot(project.id)
+    const dir = f.manifests.getProjectDir(project.id)
+    writeFileSync(join(dir, 'backups', target.id, 'snapshot', 'database', 'project.sqlite'), 'broken')
+    const pause = vi.fn(async () => undefined)
+    await expect(f.manager.restoreBackup(project.id, target.id, pause)).rejects.toThrow('BACKUP_FILE_SIZE_MISMATCH')
+    expect(pause).not.toHaveBeenCalled()
+    expect((await f.manager.listBackups(project.id)).some((b) => b.kind === 'pre_restore')).toBe(false)
+  })
+
   it('restores SQLite from a validated snapshot and always creates a pre-restore safety snapshot', async () => {
     const f = fixture()
     await f.manager.initializeNewProject(project)
@@ -96,7 +108,9 @@ describe('ProjectReliabilityManager', () => {
     db.prepare('INSERT INTO user_data VALUES (?)').run('after')
     db.close()
 
-    const result = await f.manager.restoreBackup(project.id, target.id)
+    const pause = vi.fn(async () => undefined)
+    const result = await f.manager.restoreBackup(project.id, target.id, pause)
+    expect(pause).toHaveBeenCalledTimes(1)
     expect(result.restored).toBe(true)
     expect(result.requiresReopen).toBe(true)
     expect(result.safetyBackupId).not.toBe(target.id)

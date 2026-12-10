@@ -18,11 +18,12 @@ import { ReliabilityPanel } from '../reliability/ReliabilityPanel'
 interface EditorWorkspaceProps {
   project: ProjectDto
   reduceMotion: boolean
+  onRestored: (error?: string) => Promise<void>
   onClose: () => Promise<void>
   onSave: () => Promise<void>
 }
 
-export function EditorWorkspace({ project, reduceMotion, onClose, onSave }: EditorWorkspaceProps): JSX.Element {
+export function EditorWorkspace({ project, reduceMotion, onClose, onSave, onRestored }: EditorWorkspaceProps): JSX.Element {
   const [medias, setMedias] = useState<MediaDto[]>([])
   const [mediaLoading, setMediaLoading] = useState(false)
   const [subtitleTrack, setSubtitleTrack] = useState<SubtitleTrackDto | null>(null)
@@ -79,7 +80,7 @@ export function EditorWorkspace({ project, reduceMotion, onClose, onSave }: Edit
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent): void => {
       const modifier = event.ctrlKey || event.metaKey
-      if (!modifier) return
+      if (!modifier || document.querySelector('dialog[open]')) return
       if (event.key.toLowerCase() === 's') {
         event.preventDefault()
         void onSave()
@@ -252,7 +253,7 @@ export function EditorWorkspace({ project, reduceMotion, onClose, onSave }: Edit
             ) : bottomTab === 'final-export' ? (
               <FinalExportPanel project={project} declinaisons={declinaisons} />
             ) : bottomTab === 'reliability' ? (
-              <ReliabilityPanel project={project} onRestored={onClose} />
+              <ReliabilityPanel project={project} onRestored={onRestored} />
             ) : (
               <MediaLibrary medias={medias} loading={mediaLoading} onRefresh={loadMedias} />
             )}

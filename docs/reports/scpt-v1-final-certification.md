@@ -1,6 +1,6 @@
 # SCPT V1 — décision de certification, Phase 14
 
-**Version examinée** `1.0.0-rc.1`. **Gel public 1.0.0** **BLOCKED**. Contrôles locaux achevés le 9 décembre 2026. La branche de validation est `release/phase14-rc`. Le hash du commit qui porte ce rapport se retrouve par `git log -1 --format=%H -- docs/reports/scpt-v1-final-certification.md`. Le manifeste associé est [disponible ici](../../PHASE14_PATCH_MANIFEST.md).
+**Version examinée** `1.0.0-rc.1`. **Gel public 1.0.0** **BLOCKED**. Contrôles locaux achevés le 10 décembre 2026. La branche de validation est `release/phase14-rc`. Le hash du commit qui porte ce rapport se retrouve par `git log -1 --format=%H -- docs/reports/scpt-v1-final-certification.md`. Le manifeste associé est [disponible ici](../../PHASE14_PATCH_MANIFEST.md).
 
 ## Historique vérifié
 
@@ -20,14 +20,17 @@ Environnement local Debian 13 x64, Node 24.22.3, pnpm 9.15.9, Electron 33.4.11, 
 | Environnement | PASS | `pnpm env:check` code 0. |
 | TypeScript | PASS | `pnpm typecheck` code 0. Deux compilations explicites, processus principal/preload et interface/Remotion. |
 | Lint | PASS | `pnpm lint` code 0. |
-| Suite Vitest | PASS | `pnpm test`, 71 fichiers, 385 réussis, 0 échoué, 0 ignoré. Durée de la dernière suite locale 41,69 s. |
+| Suite Vitest | PASS | `pnpm test`, 71 fichiers, 389 réussis, 0 échoué, 0 ignoré. Durée de la dernière suite locale 42,46 s. |
 | Build Electron | PASS | `pnpm build` code 0, main, preload et renderer produits. Le rendu de production Vite a transformé 3544 modules. |
 | Compilation de la composition de rendu | PASS | Appel du bundler Remotion verrouillé sur `src/remotion/index.ts`, répertoire autonome comprenant index.html, bundle.js et polices. |
-| E2E Electron | PASS | `pnpm test:e2e:electron` sur le build, profil isolé, Xorg et sandbox Chromium active. 14/14 réussis, sortie du processus 0. Les 12 contrôles historiques sont présents. Les deux ajouts parcourent sélection d’un média, copie/import, puis création et ouverture de l’exemple. Seul le choix du fichier dans la boîte système est automatisé côté main. |
+| E2E Electron | PASS | `pnpm test:e2e:electron` sur le build, profil isolé, Xorg et sandbox Chromium active. 15/15 réussis, sortie du processus 0. Les 12 contrôles historiques sont présents. Les trois ajouts couvrent sélection et copie d’un média, création et ouverture de l’exemple puis sauvegarde, modification, restauration et réouverture avec vérification du titre et du point de sécurité. Le clic de choix de fichier et l’accord à la confirmation de restauration sont automatisés. |
 | UX et navigation | PASS | Inspection des captures de l’accueil et de l’éditeur à 1366 × 768, correction du contraste clair, de la largeur des cartes et des libellés. Le test vérifie débordement horizontal à l’accueil, navigation clavier des onglets, Ctrl+S, réouverture et absence d’erreur fatale. |
 | Données et reprise | PASS | La suite exerce création de base, réouverture, migration d’un manifeste ancien avec snapshot, contrôle de corruption, sauvegarde et restauration, conflits de fichiers, audit, reprise et nettoyage. La réouverture par l’interface retrouve le titre modifié. |
 | Erreurs des moteurs et robustesse | PASS | Tests des coordinateurs et du système de fichiers incluant espace insuffisant simulé, annulation et reprise. Ce résultat concerne les cas automatisés. |
-| RAM, latence de démarrage et disque réellement rempli | NOT RUN | Aucun benchmark représentatif du poste Windows ni saturation physique du disque. |
+| Récupération dans Electron | PASS | Profil isolé, deux copies du projet, troncature du SQLite d’une copie à 256 octets. Refus en français sans perdre la modification ni fermer la session, puis restauration de la copie saine, dix titres comparés et audit sain. |
+| Arrêt brutal du processus Electron | PASS | Double ouverture refusée sans libérer le verrou. Après modification confirmée par SQLite et SIGKILL du processus principal de test, relance après 32 s. Incident détecté, dix scènes et titre modifié retrouvés. Verrou libéré à la fermeture normale. |
+| Mesure ponctuelle Linux | PASS | Sur ce même essai, 1 015 ms du lancement Playwright à l’accueil visible, 32 ms pour ouvrir le projet via IPC, 20 et 8 ms pour les deux sauvegardes, 19 ms pour restaurer. Somme des jeux de travail des processus Electron après audit de 502 796 Kio, pages partagées potentiellement comptées plusieurs fois. |
+| RAM et démarrage sur le poste cible, disque réellement rempli | NOT RUN | Aucun benchmark représentatif du poste Windows ni saturation physique du disque. |
 | Isolation Electron et IPC | PASS | Options de fenêtre sécurisées, API preload nominative, refus des nouvelles fenêtres et de la navigation, restriction du document émetteur des IPC. Test IPC de refus et contrôle Electron de l’absence de Node dans le renderer. |
 | Dépendances de production | FAIL | `pnpm audit --prod --json`, 42 avis sur le graphe verrouillé pour 371 dépendances comptées. 3 critiques, 14 élevés, 20 modérés, 5 faibles. Leur exploitabilité dans chaque parcours SCPT reste à qualifier. |
 | Identité des ressources Piper | PASS | Trois SHA-256 recalculés (exécutable, modèle, JSON) conformes à `resources/PIPER-SOURCES.md`. |
@@ -67,4 +70,4 @@ Le [run Windows nº 2](https://github.com/DANIELKIKUNDA/SCPT/actions/runs/482168
 | Rendus et export du run nº 2 | NOT RUN | Le délai a expiré avant la première demande de rendu. |
 | Contrôle corrigé en local | PASS | Le test commun vérifie le compteur permanent et les dix lignes de la liste, plus le compteur de barre d’outils lorsqu’il est affiché. 14/14 sur Electron avec l’exemple aux formats 1366 × 768 et 1024 × 700. |
 
-Le résultat de la nouvelle exécution se consulte dans les [contrôles de la PR nº 1](https://github.com/DANIELKIKUNDA/SCPT/pull/1/checks). Le scénario vérifie aussi la durée, les dimensions et les codecs du nouvel export après réouverture.
+Le résultat de la nouvelle exécution se consulte dans les [contrôles de la PR nº 1](https://github.com/DANIELKIKUNDA/SCPT/pull/1/checks). Le scénario vérifie aussi la durée, les dimensions et les codecs du nouvel export après réouverture. Pour le dernier candidat, le script compare en plus les empreintes SHA-256 du PCM décodé et mesure la similarité des deux vidéos horizontales par FFmpeg. Le seuil supplémentaire retenu pour la Phase 14 est un SSIM global d’au moins 0,999. La valeur de référence historique est 0,999986. Le comparateur a été vérifié localement sur des fichiers de contrôle silencieux identiques et divergents. Les résultats du candidat Windows et l’identifiant complet du commit sont consignés dans la [PR nº 1](https://github.com/DANIELKIKUNDA/SCPT/pull/1).

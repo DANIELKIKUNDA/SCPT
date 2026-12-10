@@ -1,3 +1,4 @@
+const { compareExports } = require('./compare-phase13-exports.cjs')
 const { checkExampleScenes } = require('./check-example-scenes.cjs')
 const { _electron: electron } = require('playwright-core')
 const { copyFileSync, mkdirSync, writeFileSync } = require('node:fs')
@@ -184,6 +185,9 @@ async function main() {
       return { format, source: item.technique.cheminFichier, destination, technique: item.technique }
     })
 
+    const comparison = compareExports(copiedExports[0].destination,
+      join(exportDir, 'phase13-logarithmes-16x9-reproduction.mp4'))
+    console.log('[PHASE13] Comparaison décodée', JSON.stringify(comparison))
     const summary = {
       baseline: '5eb98e4d081e19514ea1142a22ecffefe343418e',
       generatedAt: new Date().toISOString(),
@@ -199,6 +203,7 @@ async function main() {
       renders: renderResults,
       exports: exportResults,
       reproduction: {
+        comparison,
         render: reproducedRender,
         export: reproducedExport,
         sameResolution: reproducedExport.technique.largeur === exportResults[0].technique.largeur && reproducedExport.technique.hauteur === exportResults[0].technique.hauteur,

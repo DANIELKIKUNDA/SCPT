@@ -213,6 +213,13 @@ function App(): JSX.Element {
         project={activeProject}
         reduceMotion={reduceMotion}
         onClose={closeEditor}
+        onRestored={async (error) => {
+          // The main process has already closed this session. Never write the old scenes back.
+          resetEditor()
+          setActiveProject(null)
+          await loadProjects()
+          setFormError(error ?? null)
+        }}
         onSave={async () => {
           try { await saveEditor() } catch (error) {
             useEditorStore.getState().setError(error instanceof Error ? error.message : 'Sauvegarde impossible')
