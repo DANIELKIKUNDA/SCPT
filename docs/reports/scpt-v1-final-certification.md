@@ -52,3 +52,19 @@ Les trois avis critiques sont [Remotion GHSA-2jqp-f4gr-44fr](https://github.com/
 3. Après avoir copié le profil fermé, désinstaller depuis les applications Windows. Vérifier la disparition des raccourcis puis réinstaller et rouvrir le même projet. Conserver le SHA, la version Windows et le résultat de ces contrôles.
 
 Le workflow de la branche candidate prévoit la construction NSIS, la vérification, l’installation silencieuse dans un dossier isolé, les E2E sur la copie installée et la désinstallation. Le résultat du run doit être lu indépendamment du succès local. Aucun installateur n’est publié par le workflow.
+
+## Première exécution Windows du candidat
+
+Le [run Windows nº 2](https://github.com/DANIELKIKUNDA/SCPT/actions/runs/48216853219) a testé le commit applicatif `16c9c6e0e4c23668b4f2dbd7321279297975d0a0`. L’installateur a été produit dans le runner de contrôle. Son empreinte SHA-256 était `46C7FFA37410DDF8F353B81FE372CED7FD3DA2A66B734A05B3927975D70832F5`. Cette empreinte est propre au run nº 2. L’installateur temporaire ne constitue pas un artefact de diffusion.
+
+| Contrôle | État | Preuve |
+|---|---|---|
+| CI Windows nº 2 | FAIL | Le contrôle de visibilité du compteur de scènes a expiré pendant le parcours Phase 13. |
+| TypeScript, lint, Vitest et build | PASS | Étapes 6 à 9 terminées avec succès, 385/385 tests. |
+| NSIS x64 et vérification du paquet | PASS | 31/31 contrôles, installateur identifié par SHA-256. |
+| Installation silencieuse et E2E de la copie installée | PASS | Le processus installé a lancé et terminé les 14 contrôles, sortie 0. |
+| Génération Piper, sélection et sous-titres | PASS | Le scénario a franchi le contrôle des 18 segments et la création des deux formats avant de rouvrir l’exemple. |
+| Rendus et export du run nº 2 | NOT RUN | Le délai a expiré avant la première demande de rendu. |
+| Contrôle corrigé en local | PASS | Le test commun vérifie le compteur permanent et les dix lignes de la liste, plus le compteur de barre d’outils lorsqu’il est affiché. 14/14 sur Electron avec l’exemple aux formats 1366 × 768 et 1024 × 700. |
+
+Le résultat de la nouvelle exécution se consulte dans les [contrôles de la PR nº 1](https://github.com/DANIELKIKUNDA/SCPT/pull/1/checks). Le scénario vérifie aussi la durée, les dimensions et les codecs du nouvel export après réouverture.

@@ -5,6 +5,7 @@
  * The suite uses an isolated Electron userData directory so it never touches a
  * user's real SCPT catalogue, preferences, projects or recovery data.
  */
+const { checkExampleScenes } = require('./check-example-scenes.cjs')
 const { _electron: electron } = require('playwright-core')
 const { mkdtempSync, rmSync } = require('node:fs')
 const { tmpdir } = require('node:os')
@@ -203,7 +204,10 @@ async function main() {
     await assertStep('OUVERTURE_EXEMPLE_LOGARITHMES', async () => {
       await window.getByRole('button', { name: /Projets/ }).first().click()
       await window.getByRole('button', { name: 'Créer l’exemple « Les logarithmes »' }).click()
-      await window.getByRole('banner').getByText('10 scènes', { exact: true }).waitFor()
+      await checkExampleScenes(window, 10)
+      await window.setViewportSize({ width: 1024, height: 700 })
+      await checkExampleScenes(window, 10)
+      await window.setViewportSize({ width: 1366, height: 768 })
       await window.getByRole('region', { name: 'Liste des scènes' }).getByText('La courbe de f(x) = log₂(x)', { exact: true }).click()
       await window.getByRole('region', { name: 'Prévisualisation Remotion' }).waitFor()
       if (process.env.SCPT_E2E_SCREENSHOTS) {

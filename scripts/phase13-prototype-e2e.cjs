@@ -1,3 +1,4 @@
+const { checkExampleScenes } = require('./check-example-scenes.cjs')
 const { _electron: electron } = require('playwright-core')
 const { copyFileSync, mkdirSync, writeFileSync } = require('node:fs')
 const { dirname, join, resolve } = require('node:path')
@@ -121,7 +122,7 @@ async function main() {
     await projectRow.getByRole('button', { name: /Ouvrir/i }).click()
     const previewPanel = page.locator('.preview-panel')
     await previewPanel.waitFor({ state: 'visible', timeout: 30_000 })
-    await page.locator('.scene-count').filter({ hasText: `${scenes.length} scènes` }).waitFor({ timeout: 30_000 })
+    await checkExampleScenes(page, scenes.length)
     const previewScreenshot = join(artifactRoot, 'phase13-preview.png')
     await previewPanel.screenshot({ path: previewScreenshot })
     timings.previewSeconds = elapsed(previewStart)
@@ -167,6 +168,15 @@ async function main() {
     timings.reproductionSeconds = elapsed(reproductionStart)
 
     const projectDir = join(userDataDir, 'projects', projectId)
+    const reproduction = reproducedExport.technique
+    const reference = exportResults[0].technique
+    if (reproduction.largeur !== reference.largeur || reproduction.hauteur !== reference.hauteur ||
+        reproduction.dureeMs !== reference.dureeMs || reproduction.codecVideo !== reference.codecVideo ||
+        reproduction.codecAudio !== reference.codecAudio) {
+      throw new Error('La reproduction diffère du premier export en durée, dimensions ou codecs.')
+    }
+    copyFileSync(join(projectDir, ...reproduction.cheminFichier.split('/')),
+      join(exportDir, 'phase13-logarithmes-16x9-reproduction.mp4'))
     const copiedExports = exportResults.map((item) => {
       const format = declinations.find((declination) => declination.id === item.declinaisonId).format
       const destination = join(exportDir, format === 'HORIZONTAL_16_9' ? 'phase13-logarithmes-16x9.mp4' : 'phase13-logarithmes-9x16.mp4')
@@ -175,7 +185,7 @@ async function main() {
     })
 
     const summary = {
-      baseline: 'b33e6591e1a6b5b084b52c2f4f02453fdc355291',
+      baseline: '5eb98e4d081e19514ea1142a22ecffefe343418e',
       generatedAt: new Date().toISOString(),
       project: reopened,
       projectId,
@@ -202,7 +212,7 @@ async function main() {
     writeFileSync(join(artifactRoot, 'phase13-evidence.json'), JSON.stringify(summary, null, 2), 'utf8')
     await ipc(page, 'projectsClose', projectId)
     if (consoleErrors.length || pageErrors.length || mainFatalErrors.length) throw new Error(JSON.stringify(summary.errors))
-    console.log(JSON.stringify({ projectId, sceneCount: reopenedScenes.length, timings: summary.timings, copiedExports }, null, 2))
+    console.log(JSON.stringify({ projectId, sceneCount: reopenedScenes.length, subtitles: reopenedSubtitles.segments.length, timings: summary.timings, copiedExports, reproduction }, null, 2))
   } finally {
     await app.close().catch(() => undefined)
   }
