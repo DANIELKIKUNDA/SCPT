@@ -28,6 +28,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Environment and production dependency audit
+        shell: pwsh
+        run: |
+          pnpm env:check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm audit --prod --audit-level=low
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
       - name: TypeScript typecheck
         run: pnpm typecheck
 

@@ -10,6 +10,7 @@ try {
   }
   execFileSync(process.execPath, [resolve('node_modules/electron-vite/bin/electron-vite.js'), 'build'], { stdio: 'inherit' })
   await bundle({ entryPoint: resolve('src/remotion/index.ts'), outDir: resolve('out/remotion') })
+  execFileSync(process.execPath, ['scripts/generate-third-party-notices.mjs'], { stdio: 'inherit' })
   execFileSync(process.execPath, [require.resolve('electron-builder/cli.js'), '--win', '--publish', 'never'], { stdio: 'inherit' })
 } finally {
   // pnpm does not execute postpackage:win when the build fails.

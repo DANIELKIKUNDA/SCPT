@@ -1,6 +1,6 @@
 {
   "name": "scpt",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "author": "SCPT",
   "description": "SCPT — Studio de Création Pédagogique et Technique",
   "main": "./out/main/index.js",
@@ -26,53 +26,53 @@
     "postinstall": "node scripts/postinstall.mjs",
     "env:check": "node scripts/env-check.js",
     "test:e2e:electron": "node scripts/run-phase12-e2e.mjs",
-    "verify:win-package": "node scripts/verify-windows-package.mjs"
+    "verify:win-package": "node scripts/verify-windows-package.mjs",
+    "licenses:generate": "node scripts/generate-third-party-notices.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",
     "@dnd-kit/sortable": "10.0.0",
-    "@hookform/resolvers": "3.9.1",
+    "@hookform/resolvers": "7.0.13",
     "@monaco-editor/react": "4.7.0",
-    "@remotion/bundler": "4.0.0",
-    "@remotion/player": "4.0.0",
-    "@remotion/renderer": "4.0.0",
-    "better-sqlite3": "11.7.0",
+    "@remotion/bundler": "4.0.549",
+    "@remotion/player": "4.0.549",
+    "@remotion/renderer": "4.0.549",
+    "better-sqlite3": "13.2.0",
     "chokidar": "4.0.3",
     "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.2",
     "execa": "9.6.1",
     "ffmpeg-static": "5.3.0",
-    "ffprobe-static": "3.1.0",
-    "file-type": "20.4.1",
+    "file-type": "21.3.4",
     "fs-extra": "^11.4.0",
-    "katex": "0.16.0",
+    "katex": "0.19.1",
     "lucide-react": "0.468.0",
     "mime-types": "3.0.2",
     "monaco-editor": "0.50.0",
-    "music-metadata": "11.14.0",
+    "music-metadata": "11.16.1",
     "p-limit": "7.3.1",
     "p-queue": "9.3.3",
     "pino": "^10.3.1",
     "proper-lockfile": "^4.1.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-hook-form": "7.54.2",
-    "react-katex": "3.0.0",
+    "react-hook-form": "7.93.0",
+    "react-katex": "3.1.0",
     "react-resizable-panels": "3.0.6",
     "recharts": "2.15.0",
-    "remotion": "4.0.0",
+    "remotion": "4.0.549",
     "sanitize-filename": "1.6.3",
-    "sharp": "0.34.5",
+    "sharp": "0.35.6",
     "sonner": "2.0.3",
     "ulid": "^3.0.2",
     "wavesurfer.js": "7.12.11",
-    "zod": "^4.4.3",
+    "zod": "4.6.7",
     "zustand": "5.0.3"
   },
   "devDependencies": {
     "@electron-toolkit/preload": "^3.0.1",
     "@electron-toolkit/utils": "^3.0.0",
-    "@electron/rebuild": "^4.2.0",
+    "@electron/rebuild": "4.2.1",
     "@eslint/js": "^9.14.0",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.1.0",
@@ -83,11 +83,11 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
-    "@vitest/coverage-v8": "^2.1.8",
+    "@vitest/coverage-v8": "4.1.12",
     "drizzle-kit": "^0.31.10",
-    "electron": "^33.2.1",
-    "electron-builder": "^25.1.8",
-    "electron-vite": "^2.3.0",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
     "eslint": "^9.14.0",
     "eslint-plugin-react-hooks": "^5.0.0",
     "eslint-plugin-react-refresh": "^0.4.14",
@@ -97,8 +97,9 @@
     "prettier": "^3.4.2",
     "typescript": "^5.7.3",
     "typescript-eslint": "^8.18.0",
-    "vite": "5.4.21",
-    "vitest": "^2.1.8"
+    "vite": "7.3.8",
+    "vitest": "4.1.12",
+    "electron-builder-squirrel-windows": "26.18.0"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -106,7 +107,14 @@
       "esbuild",
       "better-sqlite3",
       "ffmpeg-static"
-    ]
+    ],
+    "overrides": {
+      "react-katex>katex": "0.19.1",
+      "@esbuild-kit/core-utils>esbuild": "0.28.1",
+      "tar@>=7 <8": "8.1.7",
+      "minimatch@>=9 <11": "11.0.12",
+      "@electron/asar": "4.3.4"
+    }
   },
   "build": {
     "appId": "com.scpt.app",
@@ -118,7 +126,9 @@
     "files": [
       "out/**/*",
       "!out/remotion/**/*",
-      "package.json"
+      "package.json",
+      "!out/third-party/**/*",
+      "!node_modules/better-sqlite3/build/Release/*.node.*"
     ],
     "extraResources": [
       {
@@ -140,11 +150,18 @@
       {
         "from": "build/icon.png",
         "to": "branding/scpt-icon.png"
+      },
+      {
+        "from": "out/third-party",
+        "to": "third-party"
+      },
+      {
+        "from": "resources/legal",
+        "to": "resources/legal"
       }
     ],
     "asarUnpack": [
       "node_modules/ffmpeg-static/**/*",
-      "node_modules/ffprobe-static/**/*",
       "node_modules/better-sqlite3/**/*",
       "node_modules/sharp/**/*",
       "node_modules/@img/**/*",

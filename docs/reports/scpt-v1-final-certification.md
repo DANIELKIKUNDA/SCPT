@@ -1,4 +1,43 @@
-# SCPT V1 — décision de certification, Phase 14
+# SCPT V1 — certification Phase 14
+
+**Candidat courant : 1.0.0-rc.2. Gel public 1.0.0 : BLOCKED.**
+Contrôles de cette révision effectués le 11 décembre 2026, à partir du commit
+`212b663d33710ea3bf76e19e62dffdbbe5393b20`. La baseline fonctionnelle demeure
+`5eb98e4d081e19514ea1142a22ecffefe343418e` ; main était
+`7c65170ab4bf84174e66082d03450e75cccd2ea7` au début de la mission.
+
+Les résultats RC.1 conservés plus bas sont **historiques** et ne certifient pas
+les nouveaux binaires RC.2. L'identifiant du commit portant ce rapport est
+accessible par `git log -1 --format=%H -- docs/reports/scpt-v1-final-certification.md`.
+
+## Contrôles locaux RC.2
+
+Debian 13 x64, Node 24.24.0, pnpm 9.15.9, Electron 45.7.0,
+better-sqlite3 13.2.0 / SQLite 3.54.1, Remotion 4.0.549.
+Le [relevé structuré](phase14-rc2-checks.json) donne commandes, codes de sortie,
+durées et empreintes des journaux. Le [rapport de sécurité](phase14-dependency-remediation.md)
+explique les mises à jour et l'alerte restante.
+
+| Contrôle | État | Preuve et portée |
+|---|---|---|
+| Installation verrouillée | PASS | `pnpm install --frozen-lockfile`, ouverture réelle de SQLite dans Node et Electron, caches versionnés conservés. |
+| Environnement, TypeScript et lint | PASS | Commandes canoniques terminées avec code 0. |
+| Tests | PASS | `pnpm test`, 72 fichiers, 391 réussis, 0 échoué. Encodage et inspection audio réels ajoutés. |
+| Build | PASS | `pnpm build`, main, preload et renderer produits. Les avertissements de commentaires PURE de Zod n'interrompent pas la compilation. |
+| Compilation de la composition Remotion | PASS | Bundler 4.0.549 exécuté sur `src/remotion/index.ts`, composition locale produite. |
+| E2E Electron local | PASS | `pnpm test:e2e:electron`, 15/15 ; profils isolés, application réelle sous Xorg, sauvegarde, restauration, exemple, fermeture et réouverture. Aucune désactivation du sandbox. |
+| Audit npm production | PASS | 0 avis sur 393 dépendances comptées. |
+| Audit npm complet | FAIL | 1 avis modéré dans l'outillage Squirrel, 0 élevé, 0 critique. Détail et chemins conservés dans le relevé de sécurité. |
+| Génération des notices | PASS | `pnpm licenses:generate` : 330 paquets inventoriés sur Linux. 16 dossiers restent explicitement à examiner ; ce succès technique ne valide pas les licences. |
+| Configuration Windows | PASS | `pnpm verify:win-package --config-only`, 17/17. |
+| Construction Windows dans Work Linux | BLOCKED | `pnpm package:win` refuse les binaires de la mauvaise plateforme et restaure le cache SQLite Node. |
+| Vérification des artefacts Windows dans Work Linux | FAIL | `pnpm verify:win-package` code 1 en l’absence de Setup et de dossier Windows ; ce constat local ne remplace pas le contrôle CI Windows. |
+| Installation interactive Windows 11 | MANUAL WINDOWS VALIDATION REQUIRED | Après résolution des conditions de diffusion : assistant, raccourcis, écoute hors ligne et données après désinstallation/réinstallation. |
+| Packaging et Phase 13 Windows RC.2 | NOT RUN | Résultat à établir sur le commit poussé ; le succès Windows RC.1 ci-dessous ne vaut pas pour RC.2. |
+| Licences de diffusion publique | BLOCKED | Éligibilité personnelle de Daniel à la Free License établie ; distribution du studio, sources GPL, avis natifs et droits d'icônes restent à compléter. Voir l'inventaire de distribution. |
+| Gel 1.0.0 | BLOCKED | RC conservée, sans tag final ni début de Phase 15. |
+
+# Historique du candidat RC.1
 
 **Version examinée** `1.0.0-rc.1`. **Gel public 1.0.0** **BLOCKED**. Contrôles locaux achevés le 11 décembre 2026. La branche de validation est `release/phase14-rc`. Le hash du commit qui porte ce rapport se retrouve par `git log -1 --format=%H -- docs/reports/scpt-v1-final-certification.md`. Le manifeste associé est [disponible ici](../../PHASE14_PATCH_MANIFEST.md).
 

@@ -1,0 +1,32 @@
+[
+  {
+    "path": "resources/piper/windows-x64/espeak-ng.dll",
+    "sha256": "9588480f8197df62fd8461a8431f8eaec6e8e7749c5ffcbe7fee656fe40a2189",
+    "bytes": 380928
+  },
+  {
+    "path": "resources/piper/windows-x64/libtashkeel_model.ort",
+    "sha256": "9f27090af3e0f661913af048a739632a3f577b3233512551d8c90580ccad4aa8",
+    "bytes": 10261536
+  },
+  {
+    "path": "resources/piper/windows-x64/onnxruntime.dll",
+    "sha256": "a630f67f4a82b6689e4178bf81d362d945522dd907b2a92cb43cebf72c83a06f",
+    "bytes": 9271704
+  },
+  {
+    "path": "resources/piper/windows-x64/onnxruntime_providers_shared.dll",
+    "sha256": "71705b9bd76baced583eb37fe5ec2101946b4de50f1e9bdb156109f7e8082980",
+    "bytes": 22424
+  },
+  {
+    "path": "resources/piper/windows-x64/piper.exe",
+    "sha256": "96f3da3811151580073e40bb4dd20eb0fb8115f5f5f76e2fb54282b3edfa5c1f",
+    "bytes": 509952
+  },
+  {
+    "path": "resources/piper/windows-x64/piper_phonemize.dll",
+    "sha256": "4b5f344b2f31204a8a94a0bf485f93e4971671e81188a0d67f326e113bfb0b2e",
+    "bytes": 407040
+  }
+]

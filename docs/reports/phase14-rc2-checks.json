@@ -1,0 +1,136 @@
+{
+  "date": "2026-12-11",
+  "version": "1.0.0-rc.2",
+  "parentCommit": "212b663d33710ea3bf76e19e62dffdbbe5393b20",
+  "environment": {
+    "platform": "Debian 13 x64",
+    "node": "24.24.0",
+    "pnpm": "9.15.9",
+    "electron": "45.7.0",
+    "sqlite": "3.54.1"
+  },
+  "lockfileSha256": "b3315bcf0f18e4a788a24aec97e486aa96cb7c41f02ea602c6ac4bdb1460e19f",
+  "checks": [
+    {
+      "check": "install-frozen",
+      "command": [
+        "pnpm",
+        "install",
+        "--frozen-lockfile"
+      ],
+      "exitCode": 0,
+      "seconds": 9.06,
+      "log": "dist/security/final-install-frozen.log",
+      "logSha256": "c32af2c3c7dacb6f314adf14e103bbe722c5fe97de0463082c5061f81ad7621b",
+      "status": "PASS"
+    },
+    {
+      "check": "environment",
+      "command": [
+        "pnpm",
+        "env:check"
+      ],
+      "exitCode": 0,
+      "seconds": 0.55,
+      "log": "dist/security/final-environment.log",
+      "logSha256": "0f46426a0154d4b318b5c67d5f3d8219930ab9f3303952204216ce9964f142c8",
+      "status": "PASS"
+    },
+    {
+      "check": "typecheck",
+      "command": [
+        "pnpm",
+        "typecheck"
+      ],
+      "exitCode": 0,
+      "seconds": 6.17,
+      "log": "dist/security/final-typecheck.log",
+      "logSha256": "2686cfb47994e1621282ff40821b7a616bd521f3e0c5af4bb2121050c004cdc0",
+      "status": "PASS"
+    },
+    {
+      "check": "lint",
+      "command": [
+        "pnpm",
+        "lint"
+      ],
+      "exitCode": 0,
+      "seconds": 4.71,
+      "log": "dist/security/final-lint.log",
+      "logSha256": "f9a740a1d407c4dc70728f2a487370b2c1e905027a5927e39bf021e18aa12c3e",
+      "status": "PASS"
+    },
+    {
+      "check": "test",
+      "command": [
+        "pnpm",
+        "test"
+      ],
+      "exitCode": 0,
+      "seconds": 63.2,
+      "log": "dist/security/final-test.log",
+      "logSha256": "be33aa3fa64412e337b0ed2db6a7eb979a0701cfc7e761fc50b0ce542f7ac9ff",
+      "status": "PASS"
+    },
+    {
+      "check": "build",
+      "command": [
+        "pnpm",
+        "build"
+      ],
+      "exitCode": 0,
+      "seconds": 41.7,
+      "log": "dist/security/final-build.log",
+      "logSha256": "a2e4d8938298a8a0fa0405d2d5ad9b57d49d0b3f6d797bbc08e1cbbe40b447dd",
+      "status": "PASS"
+    },
+    {
+      "check": "notices",
+      "command": [
+        "pnpm",
+        "licenses:generate"
+      ],
+      "exitCode": 0,
+      "seconds": 1.32,
+      "log": "dist/security/final-notices.log",
+      "logSha256": "2d4bb1eaaf55196194f17eddaad861b6d70e983fbb51c8342b3639ff6cd92197",
+      "status": "PASS"
+    },
+    {
+      "check": "windows-config",
+      "command": [
+        "pnpm",
+        "verify:win-package",
+        "--config-only"
+      ],
+      "exitCode": 0,
+      "seconds": 0.6,
+      "log": "dist/security/final-windows-config.log",
+      "logSha256": "6f51df708771012ee141afc73367c07150654b1659dbd30dffa90236a4013696",
+      "status": "PASS"
+    },
+    {
+      "check": "electron-e2e",
+      "command": [
+        "bash",
+        "dist/preuves/run-display.sh",
+        "pnpm",
+        "test:e2e:electron"
+      ],
+      "exitCode": 0,
+      "seconds": 52.21,
+      "log": "dist/security/final-electron-e2e.log",
+      "logSha256": "074b8d32283e48099c844b018447210cd73c40b86dd46d84c1adec4eff2ffa03",
+      "status": "PASS"
+    }
+  ],
+  "vitest": {
+    "files": 72,
+    "passed": 391,
+    "failed": 0
+  },
+  "electronE2E": {
+    "passed": 15,
+    "failed": 0
+  }
+}

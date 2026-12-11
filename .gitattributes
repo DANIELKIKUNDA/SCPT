@@ -1,0 +1,3 @@
+# Preserve upstream notice bytes and reproducible lockfile hashes on Windows.
+resources/legal/** -text
+pnpm-lock.yaml text eol=lf
