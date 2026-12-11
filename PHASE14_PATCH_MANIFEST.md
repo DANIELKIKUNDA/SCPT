@@ -16,3 +16,7 @@
 | Documentation | README, guide d’utilisation et de récupération, inventaire de distribution et rapport de certification. |
 
 Le lockfile reste identifiable par SHA-256 `886f7d8a54c470f5f207a9325d9e020bbb59b5cab50b923e6794dcdb1d9d9305`. Les changements ne modifient ni le schéma des projets ni le format du manifeste. Le répertoire `dist/`, les journaux de travail et les exécutables générés sont exclus du commit. Le spike Playwright historique est conservé dans le dépôt et exclu du paquet Windows.
+
+## Révision applicative vérifiée
+
+Le commit `0ba4307ca1eaef86494bb6ad964b7e0df904e5df` contient les corrections applicatives testées par le [run Windows nº 5](https://github.com/DANIELKIKUNDA/SCPT/actions/runs/48716948758), terminé avec succès. Il réussit 390 tests, 15 contrôles Electron installés et le scénario audiovisuel complet. Le commit suivant ne met à jour que ce manifeste et le rapport avec les résultats, sans modifier le candidat testé. La V1 reste RC et son gel public est bloqué pour les raisons consignées dans le rapport.

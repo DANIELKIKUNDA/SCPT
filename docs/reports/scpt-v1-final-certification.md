@@ -83,3 +83,49 @@ Le résultat de la nouvelle exécution se consulte dans les [contrôles de la PR
 | Cause de l’arrêt NSIS nº 4 | BLOCKED | Le code de sortie seul ne permet pas d’identifier le module fautif. Le workflow capture désormais les événements Windows en cas d’échec. Aucun essai en échec n’est transformé en succès par une relance automatique. |
 
 SHA-256 du Setup temporaire nº 4, non publié, `0118B39F6A99E817B6D4E9B0480C6A327556068CC8EA3DFDACA4765EC9A9F094`. Les résultats du commit corrigé sont reportés dans les contrôles et le compte rendu de la PR nº 1. Le résultat global de chaque exécution doit être distingué des étapes réussies.
+
+## Verdict du dernier candidat Windows
+
+Le [run nº 5](https://github.com/DANIELKIKUNDA/SCPT/actions/runs/48716948758), terminé le 11 décembre 2026, a testé le commit applicatif `0ba4307ca1eaef86494bb6ad964b7e0df904e5df`. Son [job Windows](https://github.com/DANIELKIKUNDA/SCPT/actions/runs/48716948758/job/149753699442) est terminé avec succès. Le commit documentaire qui ajoute cette section ne modifie aucun fichier applicatif, test ou workflow. Il utilise `[skip ci]` pour éviter de reconstruire à nouveau le même candidat.
+
+| Contrôle | État | Preuve |
+|---|---|---|
+| CI Windows du commit applicatif | PASS | Toutes les étapes ont réussi. |
+| Installation verrouillée, TypeScript, lint et build Windows | PASS | Étapes 5, 6, 7 et 9 du job. |
+| Tests Windows | PASS | 71 fichiers, 390 tests réussis, 0 échoué. |
+| Construction NSIS et vérification | PASS | Setup x64 créé, 31/31 contrôles réussis. |
+| Installation silencieuse | PASS | Processus NSIS terminé avec succès, puis lancement de SCPT.exe depuis le dossier d’installation isolé. |
+| E2E du programme installé | PASS | 15/15, y compris la restauration après modification, puis fermeture Electron avec code 0. |
+| Non-régression Phase 13 | PASS | Dix scènes, narration Piper réelle, 18 segments validés, deux déclinaisons, aperçu, trois rendus Remotion et trois exports FFmpeg. Fermeture/réouverture et contrôles de persistance réussis. |
+| Reproduction décodée | PASS | Durée, dimensions et codecs identiques, audio PCM identique par SHA-256 et SSIM vidéo de 1. Les deux MP4 horizontaux ont aussi le même SHA-256 dans cette exécution. |
+| Désinstallation silencieuse | PASS | Le bloc final du workflow a vérifié le code de sortie du désinstalleur et l’absence de SCPT.exe. |
+| Installation interactive Windows 11 | MANUAL WINDOWS VALIDATION REQUIRED | Assistant, raccourcis, écoute et conservation des données sur le poste physique à vérifier après autorisation de diffusion. |
+| Absence d’un nouvel arrêt NSIS dans ce run | PASS | L’incident 0xC0000005 du run nº 4 ne s’est pas reproduit. Sa cause reste indéterminée. |
+| Sécurité des dépendances verrouillées | FAIL | L’audit de production décrit plus haut conserve 42 avis, dont 3 critiques. Le succès des tests ne résout pas ces avis. |
+| Redistribution publique | BLOCKED | Les conditions et notices recensées dans l’inventaire de distribution restent à établir. |
+| Gel SCPT 1.0.0 | BLOCKED | Version conservée en 1.0.0-rc.1. Aucun tag 1.0.0, aucune fusion sur main et aucun installateur public. |
+
+### Mesures Windows du scénario logarithmes
+
+| Mesure | Résultat |
+|---|---:|
+| Création, voix, sous-titres et déclinaisons | 3,5 s |
+| Aperçu et capture | 0,4 s |
+| Rendu 16:9 | 144,4 s |
+| Rendu 9:16 | 138,4 s |
+| Premier export 16:9 | 14,1 s |
+| Premier export 9:16 | 14,1 s |
+| Réouverture et lecture des données | 0,1 s |
+| Nouveau rendu et export après réouverture | 152,5 s |
+| Scénario complet, comparaison incluse | 471,6 s |
+
+Les MP4 vérifiés durent 63 834 ms, à 30 images/s, en H.264/yuv420p avec audio AAC 48 kHz. Les dimensions sont de 1920 × 1080 et 1080 × 1920. Ces mesures concernent le runner GitHub Windows et ne représentent pas un benchmark du PC de Daniel.
+
+| Élément temporaire du run nº 5 | SHA-256 |
+|---|---|
+| SCPT Setup 1.0.0-rc.1.exe | `F811E7EB30996B24C4B7A6CBD891C9DE3CED33358B741A6F2F61E7EBD907B4F0` |
+| MP4 horizontal et reproduction | `e8e2d064c5162195109c0a222b8dc15e0e351355efbc24094aeec637a0248aab` |
+| MP4 vertical | `26631968f7647e10ca2743d7f092a3b43984e2fe763673692f74eb93f4200775` |
+| Audio horizontal décodé | `bafbd25793a05447aaf8fd0c6b85b856bf120db609a70a660f51d5e9c82b25d5` |
+
+Les exécutables et vidéos sont restés dans le runner de contrôle. Le workflow ne publie pas ces fichiers. Le Setup n’est pas signé avec un certificat éditeur. Le rendu exige Chrome local, comme indiqué dans le guide. La validation ci-dessus établit le fonctionnement du candidat testé et ne lève pas les blocages de diffusion.
