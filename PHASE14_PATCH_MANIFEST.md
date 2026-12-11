@@ -11,6 +11,7 @@
 | Sauvegardes | `src/main/reliability/project-backup.ts` contrôle l’identité et l’inventaire du snapshot. `src/renderer/src/stores/save-editor.ts` sérialise sauvegardes automatiques et manuelles. Le gestionnaire de fiabilité contrôle le point avant fermeture, conserve le verrou en cas de refus et empêche la réécriture des anciennes scènes après restauration. |
 | Interface | Accueil, éditeur, styles, messages de rendu et d’export, état du service local, présentation du sélecteur des médias et affichage des erreurs. |
 | Exemple | `src/main/examples/logarithmes.json`, générateur SQLite et test de réouverture. Un bouton crée une copie éditable. Le harnais Phase 13 utilise la même définition. |
+| Reprise des exports | Le coordinateur FFmpeg est réactivé à la réouverture, y compris sans tâche interrompue, pour accepter un nouvel export. Un test protège ce scénario. |
 | Preuves | Parcours Electron étendu à la sélection d’une image et à l’exemple. Sélecteur natif automatisé au niveau de la boîte système. Le scénario de production accepte aussi un exécutable installé. Le test de restauration réouvre le projet modifié. `scripts/compare-phase13-exports.cjs` vérifie les deux exports horizontaux après décodage audio et vidéo. |
 | Documentation | README, guide d’utilisation et de récupération, inventaire de distribution et rapport de certification. |
 

@@ -1,7 +1,7 @@
 const { compareExports } = require('./compare-phase13-exports.cjs')
 const { checkExampleScenes } = require('./check-example-scenes.cjs')
 const { _electron: electron } = require('playwright-core')
-const { copyFileSync, mkdirSync, writeFileSync } = require('node:fs')
+const { copyFileSync, mkdirSync, writeFileSync, existsSync, readFileSync } = require('node:fs')
 const { dirname, join, resolve } = require('node:path')
 
 const root = process.cwd()
@@ -26,17 +26,22 @@ async function ipc(page, method, argument) {
 
 async function waitForTerminal(page, listMethod, projectId, itemId, timeoutMs) {
   const deadline = now() + timeoutMs
+  let lastStatus
   while (now() < deadline) {
     const items = await ipc(page, listMethod, projectId)
     const item = items.find((candidate) => candidate.id === itemId)
     if (!item) throw new Error(`${listMethod}: item ${itemId} disappeared`)
+    if (item.statut !== lastStatus) {
+      lastStatus = item.statut
+      console.log('[PHASE13]', listMethod, itemId, item.statut, item.progression)
+    }
     if (item.statut === 'termine') return item
     if (item.statut === 'echoue' || item.statut === 'annule') {
       throw new Error(`${listMethod}: ${item.statut}: ${item.diagnostic || 'sans diagnostic'}`)
     }
     await page.waitForTimeout(2000)
   }
-  throw new Error(`${listMethod}: timeout after ${timeoutMs}ms`)
+  throw new Error(`${listMethod}: timeout after ${timeoutMs}ms, last status ${lastStatus}`)
 }
 
 async function main() {
@@ -218,6 +223,13 @@ async function main() {
     await ipc(page, 'projectsClose', projectId)
     if (consoleErrors.length || pageErrors.length || mainFatalErrors.length) throw new Error(JSON.stringify(summary.errors))
     console.log(JSON.stringify({ projectId, sceneCount: reopenedScenes.length, subtitles: reopenedSubtitles.segments.length, timings: summary.timings, copiedExports, reproduction }, null, 2))
+  } catch (error) {
+    const log = join(userDataDir, 'logs', 'scpt.log')
+    if (existsSync(log)) {
+      console.error('[PHASE13] Derniers événements du profil de test')
+      console.error(readFileSync(log, 'utf8').split(/\r?\n/).slice(-50).join('\n'))
+    }
+    throw error
   } finally {
     await app.close().catch(() => undefined)
   }

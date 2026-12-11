@@ -1520,6 +1520,8 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
 
   async function ensureFinalExportRecovery(projectId: string): Promise<void> {
     if (finalExportRecoveryPerformed.has(projectId)) return
+    // Even with no unfinished exports, reopening must allow future requests.
+    finalExportCoordinator?.resumeProject(projectId)
     const active = await getFinalExportRepo(projectId).findByStatuses(
       ProjetAudiovisuelId.from(projectId),
       ['demande', 'en_attente', 'en_preparation', 'en_encodage', 'en_verification']

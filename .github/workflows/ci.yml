@@ -53,8 +53,13 @@ jobs:
           $setup = Get-Item "dist/SCPT Setup ${version}.exe"
           Get-FileHash $setup.FullName -Algorithm SHA256
           $install = Join-Path $env:RUNNER_TEMP "SCPT-Candidate"
+          $installStarted = Get-Date
           $process = Start-Process $setup.FullName -ArgumentList "/S /currentuser /D=$install" -Wait -PassThru
-          if ($process.ExitCode) { throw "Installation NSIS en échec ($($process.ExitCode))" }
+          if ($process.ExitCode) {
+            Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=$installStarted; Level=2} -ErrorAction SilentlyContinue |
+              Select-Object TimeCreated, ProviderName, Message | Format-List
+            throw "Installation NSIS en échec ($($process.ExitCode))"
+          }
           $env:SCPT_E2E_EXECUTABLE = Join-Path $install "SCPT.exe"
           try {
             node scripts/phase12-electron-e2e.cjs

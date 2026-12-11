@@ -1,6 +1,6 @@
 # SCPT V1 — décision de certification, Phase 14
 
-**Version examinée** `1.0.0-rc.1`. **Gel public 1.0.0** **BLOCKED**. Contrôles locaux achevés le 10 décembre 2026. La branche de validation est `release/phase14-rc`. Le hash du commit qui porte ce rapport se retrouve par `git log -1 --format=%H -- docs/reports/scpt-v1-final-certification.md`. Le manifeste associé est [disponible ici](../../PHASE14_PATCH_MANIFEST.md).
+**Version examinée** `1.0.0-rc.1`. **Gel public 1.0.0** **BLOCKED**. Contrôles locaux achevés le 11 décembre 2026. La branche de validation est `release/phase14-rc`. Le hash du commit qui porte ce rapport se retrouve par `git log -1 --format=%H -- docs/reports/scpt-v1-final-certification.md`. Le manifeste associé est [disponible ici](../../PHASE14_PATCH_MANIFEST.md).
 
 ## Historique vérifié
 
@@ -12,7 +12,7 @@
 
 ## Contrôles sur le candidat
 
-Environnement local Debian 13 x64, Node 24.22.3, pnpm 9.15.9, Electron 33.4.11, better-sqlite3 11.7.0, Remotion 4.0.0. Les essais utilisent des profils temporaires et des bases SQLite réelles. Les tests unitaires disposent aussi de doubles documentés aux frontières des moteurs.
+Environnement local Debian 13 x64, Node 24.24.0 (24.22.3 pour les essais du 10 décembre), pnpm 9.15.9, Electron 33.4.11, better-sqlite3 11.7.0, Remotion 4.0.0. Les essais utilisent des profils temporaires et des bases SQLite réelles. Les tests unitaires disposent aussi de doubles documentés aux frontières des moteurs.
 
 | Contrôle | État | Preuve et portée |
 |---|---|---|
@@ -20,7 +20,7 @@ Environnement local Debian 13 x64, Node 24.22.3, pnpm 9.15.9, Electron 33.4.11, 
 | Environnement | PASS | `pnpm env:check` code 0. |
 | TypeScript | PASS | `pnpm typecheck` code 0. Deux compilations explicites, processus principal/preload et interface/Remotion. |
 | Lint | PASS | `pnpm lint` code 0. |
-| Suite Vitest | PASS | `pnpm test`, 71 fichiers, 389 réussis, 0 échoué, 0 ignoré. Durée de la dernière suite locale 42,46 s. |
+| Suite Vitest | PASS | `pnpm test`, 71 fichiers, 390 réussis, 0 échoué, 0 ignoré. Durée de la dernière suite locale 39,82 s. |
 | Build Electron | PASS | `pnpm build` code 0, main, preload et renderer produits. Le rendu de production Vite a transformé 3544 modules. |
 | Compilation de la composition de rendu | PASS | Appel du bundler Remotion verrouillé sur `src/remotion/index.ts`, répertoire autonome comprenant index.html, bundle.js et polices. |
 | E2E Electron | PASS | `pnpm test:e2e:electron` sur le build, profil isolé, Xorg et sandbox Chromium active. 15/15 réussis, sortie du processus 0. Les 12 contrôles historiques sont présents. Les trois ajouts couvrent sélection et copie d’un média, création et ouverture de l’exemple puis sauvegarde, modification, restauration et réouverture avec vérification du titre et du point de sécurité. Le clic de choix de fichier et l’accord à la confirmation de restauration sont automatisés. |
@@ -71,3 +71,15 @@ Le [run Windows nº 2](https://github.com/DANIELKIKUNDA/SCPT/actions/runs/482168
 | Contrôle corrigé en local | PASS | Le test commun vérifie le compteur permanent et les dix lignes de la liste, plus le compteur de barre d’outils lorsqu’il est affiché. 14/14 sur Electron avec l’exemple aux formats 1366 × 768 et 1024 × 700. |
 
 Le résultat de la nouvelle exécution se consulte dans les [contrôles de la PR nº 1](https://github.com/DANIELKIKUNDA/SCPT/pull/1/checks). Le scénario vérifie aussi la durée, les dimensions et les codecs du nouvel export après réouverture. Pour le dernier candidat, le script compare en plus les empreintes SHA-256 du PCM décodé et mesure la similarité des deux vidéos horizontales par FFmpeg. Le seuil supplémentaire retenu pour la Phase 14 est un SSIM global d’au moins 0,999. La valeur de référence historique est 0,999986. Le comparateur a été vérifié localement sur des fichiers de contrôle silencieux identiques et divergents. Les résultats du candidat Windows et l’identifiant complet du commit sont consignés dans la [PR nº 1](https://github.com/DANIELKIKUNDA/SCPT/pull/1).
+
+## Résultats Windows des exécutions suivantes
+
+| Contrôle | État | Preuve et portée |
+|---|---|---|
+| CI nº 3 sur `7bba860fa818338662ee64ff7a389637bbe4df3d` | FAIL | [Exécution](https://github.com/DANIELKIKUNDA/SCPT/actions/runs/48594250532). 385 tests réussis, paquet vérifié 31/31, installation réussie et 14/14 E2E installés. Le scénario a terminé les deux premiers exports, la réouverture et le rendu de reproduction, puis a dépassé 15 minutes sur le dernier export. |
+| CI nº 4 sur `07152926d102d51da23ec4de1dd6675590e9f5d1` | FAIL | [Exécution](https://github.com/DANIELKIKUNDA/SCPT/actions/runs/48596610518). 389/389 tests, typecheck, lint, build et 31/31 vérifications du paquet réussis. L’installateur a quitté avec `-1073741819`, soit une violation d’accès `0xC0000005`. |
+| E2E installés de l’exécution nº 4 | NOT RUN | Arrêt de l’installateur avant lancement de la copie installée. |
+| Correction de la reprise de la file d’export | PASS | Analyse du code correspondant au délai du run nº 3. La fermeture met la file en pause. La réouverture sans tâche inachevée omettait de la réactiver, laissant les futures demandes en attente. Réactivation explicite, test de non-régression ajouté, suite locale 390/390. |
+| Cause de l’arrêt NSIS nº 4 | BLOCKED | Le code de sortie seul ne permet pas d’identifier le module fautif. Le workflow capture désormais les événements Windows en cas d’échec. Aucun essai en échec n’est transformé en succès par une relance automatique. |
+
+SHA-256 du Setup temporaire nº 4, non publié, `0118B39F6A99E817B6D4E9B0480C6A327556068CC8EA3DFDACA4765EC9A9F094`. Les résultats du commit corrigé sont reportés dans les contrôles et le compte rendu de la PR nº 1. Le résultat global de chaque exécution doit être distingué des étapes réussies.
