@@ -1,0 +1,63 @@
+name: Personal Windows installer (encrypted)
+on:
+  push:
+    branches: [delivery/personal-rc2-20261212]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d537bbf2546a88f44d177d8671058a239d1e241d
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - name: Build verified RC.2
+        shell: pwsh
+        run: |
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm env:check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm package:win
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm verify:win-package
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $setup = Get-Item 'dist/SCPT Setup 1.0.0-rc.2.exe'
+          Get-FileHash $setup.FullName -Algorithm SHA256
+          $install = Join-Path $env:RUNNER_TEMP 'SCPT-Personal-Test'
+          $process = Start-Process $setup.FullName -ArgumentList "/S /currentuser /D=$install" -Wait -PassThru
+          if ($process.ExitCode) { throw "Installation failed: $($process.ExitCode)" }
+          $env:SCPT_E2E_EXECUTABLE = Join-Path $install 'SCPT.exe'
+          try {
+            node scripts/phase12-electron-e2e.cjs
+            if ($LASTEXITCODE) { throw 'Installed application failed E2E' }
+          } finally {
+            $uninstaller = Get-ChildItem $install -Filter 'Uninstall*.exe' | Select-Object -First 1
+            if (!$uninstaller) { throw 'Uninstaller missing' }
+            $result = Start-Process $uninstaller.FullName -ArgumentList "/S _?=$install" -Wait -PassThru
+            if ($result.ExitCode -or (Test-Path $env:SCPT_E2E_EXECUTABLE)) { throw 'Uninstall failed' }
+          }
+      - name: Encrypt installer for personal transfer
+        shell: pwsh
+        run: |
+          @'
+          const fs=require('node:fs'),crypto=require('node:crypto');const {pipeline}=require('node:stream/promises');(async()=>{const [src,dst]=process.argv.slice(2);const key=crypto.randomBytes(32),iv=crypto.randomBytes(12);const wrapped=crypto.publicEncrypt({key:"-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAyM8d+/03ALR8ffcNbfNq\nxYD4UsucdQubenKUGT2pWMMH3m63VsuFmPIxBlqP2eqLqXjKq9q3nIDqcri+l2Kr\nfequjCzhGLyQV9m6681EzFy9Py6Rr8cZ66OHBbrnv+GaFVsOMki3o2M5GJVZvBeK\nhQMXvKkhKGAn2qqhN8T58ay5RaxSAjhuLoOKxPZsfMdP6vJnEb837hV+9SvjGgy6\nYLjVbPIGnlevy4YIoB/WsIku/m31g9zZ+VEnNIMMfz9enz3PIJWpbBhTs5Q4+hCv\nFswB+SHdJkkvw0XLrBfmdt+8F1eQxyjUn+U0jxpqa0tKeVFiouEWEq8dsB0QWFv6\nQi2LBKrdc2HwRu/7WUT/CUxjcSJP9+qRBcspdVoG8UqSJPruoLMhBkYPJlTMiRUp\n6mDcPAOOeizuBhjchjxXgccbJIe4w/2lZsLHrQQkJFrVPCyOfKau0fS21uEjSskR\n2Wz1OvuZ/JBpSphihdWRKqWYB4zJxDnFEmH/eqpMZPhjAgMBAAE=\n-----END PUBLIC KEY-----",oaepHash:'sha256'},key);const cipher=crypto.createCipheriv('aes-256-gcm',key,iv);const header=Buffer.concat([wrapped,iv]);fs.writeFileSync(dst,header,{flag:'wx'});await pipeline(fs.createReadStream(src),cipher,fs.createWriteStream(dst,{flags:'a'}));fs.appendFileSync(dst,cipher.getAuthTag());})().catch(e=>{console.error(e.message);process.exitCode=1});
+          '@ | Set-Content -Encoding utf8 "$env:RUNNER_TEMP/encrypt.cjs"
+          node "$env:RUNNER_TEMP/encrypt.cjs" 'dist/SCPT Setup 1.0.0-rc.2.exe' 'dist/scpt-personal.enc'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scpt-personal-encrypted
+          path: dist/scpt-personal.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
