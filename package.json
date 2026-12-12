@@ -134,7 +134,8 @@
     "extraResources": [
       {
         "from": "resources/piper",
-        "to": "resources/piper"
+        "to": "resources/piper",
+        "filter": ["**/*", "!windows-x64/libtashkeel_model.ort"]
       },
       {
         "from": "resources/voices",

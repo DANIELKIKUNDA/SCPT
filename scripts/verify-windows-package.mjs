@@ -51,6 +51,7 @@ if (!process.argv.includes('--config-only')) {
     'resources/legal/onnxruntime-1.14.1-ThirdPartyNotices.txt',
     'app.asar.unpacked/node_modules/better-sqlite3/build/Release/better_sqlite3.node'
   ]) check(existsSync(join(resources, file)), file)
+  check(!existsSync(join(resources, 'resources/piper/windows-x64/libtashkeel_model.ort')), 'Arabic-only model excluded')
   const inventoryPath = join(resources, 'third-party/inventory.json')
   if (existsSync(inventoryPath)) {
     const inventory = JSON.parse(readFileSync(inventoryPath, 'utf8'))

@@ -41,11 +41,16 @@ async function visit(name, parent, optional = false) {
   await mkdir(join(output, 'licenses', folder), { recursive: true })
   async function collect(directory, prefix = '', depth = 0) {
     for (const file of await readdir(directory, { withFileTypes: true })) {
+      if (pkg.name === 'victory-vendor' && file.isDirectory() &&
+          ((!prefix && file.name === 'lib-vendor') || prefix === 'lib-vendor')) {
+        await collect(join(directory, file.name), join(prefix, file.name), depth + 1)
+        continue
+      }
       const rel = join(prefix, file.name)
       if (file.isDirectory() && depth < 2 && /^(licenses?|legal|notices?)$/i.test(file.name)) {
         await collect(join(directory, file.name), rel, depth + 1)
       } else if (file.isFile() && (/^(licen[cs]e|copying|notice|copyright|third[-_]party[-_]notices?)([._-]|$)/i.test(file.name) ||
-          /\.LICENSE$/i.test(file.name) || prefix)) {
+          /\.LICENSE$/i.test(file.name) || (prefix && !prefix.startsWith('lib-vendor')))) {
         const data = await readFile(join(directory, file.name))
         const target = join('licenses', folder, rel)
         await mkdir(dirname(join(output, target)), { recursive: true })
@@ -66,7 +71,7 @@ async function visit(name, parent, optional = false) {
     }
   }
   const supplement = supplements[key]
-  if (!entry.files.length && supplement) {
+  if (supplement) {
     const data = await readFile(join(root, 'resources/legal/npm', supplement.file))
     const sha256 = createHash('sha256').update(data).digest('hex')
     if (sha256 !== supplement.sha256) throw new Error('Notice supplémentaire altérée : ' + key)

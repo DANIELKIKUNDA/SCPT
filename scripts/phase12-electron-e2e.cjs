@@ -217,14 +217,24 @@ async function main() {
 
     await assertStep('RESTAURATION_EXEMPLE_APRES_MODIFICATION', async () => {
       const title = window.getByPlaceholder('Titre de la scène')
-      const original = await title.inputValue()
-      if (!original) throw new Error('Titre de départ vide')
+      const original = 'La courbe de f(x) = log₂(x)'
+      // React Hook Form updates the field after the scene list selection.
+      // Assert the exact known scene before editing and after reopening.
+      async function expectTitle(value) {
+        await window.waitForFunction(
+          (expected) => document.querySelector('input[placeholder="Titre de la scène"]')?.value === expected,
+          value, { timeout: 5000 }
+        )
+        if (await title.inputValue() !== value) throw new Error('Titre de scène inattendu')
+      }
+      await expectTitle(original)
       await window.getByRole('tab', { name: 'Fiabilité' }).click()
       const panel = window.getByRole('region', { name: 'Fiabilité et récupération' })
       await panel.getByRole('button', { name: 'Créer un point de récupération' }).click()
       const manual = panel.locator('.reliability-backup-row').filter({ hasText: 'Manuelle' })
       await manual.waitFor()
       await title.fill('Modification avant restauration')
+      await expectTitle('Modification avant restauration')
       // Only automate the confirmation. The renderer must flush this pending
       // edit before the main process creates its real pre-restore snapshot.
       await window.evaluate(() => {
@@ -239,7 +249,7 @@ async function main() {
       await example.getByRole('button', { name: /Ouvrir/ }).click({ timeout: 20000 })
       await checkExampleScenes(window, 10)
       await window.getByRole('region', { name: 'Liste des scènes' }).getByText(original, { exact: true }).click()
-      if (await title.inputValue() !== original) throw new Error('Titre non restauré')
+      await expectTitle(original)
       await window.getByRole('tab', { name: 'Fiabilité' }).click()
       await panel.getByText('Avant restauration', { exact: true }).waitFor()
     })

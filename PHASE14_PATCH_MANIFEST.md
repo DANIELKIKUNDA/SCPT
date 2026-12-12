@@ -47,3 +47,14 @@ Le run Windows nº 6 a échoué avant les tests sur une installation sans cache.
 Le verrouillage de node-gyp 13.2.0 permet l'utilisation de tar 8 sans revenir
 à une version vulnérable. Node 24.15.0 minimum dans la branche 24.x pour la
 construction. Nouvelle empreinte SHA-256 du lockfile `6d249e49a2431d62482c5e7980964ce07104316fd9e26a518ab460771b3e2811`.
+
+### Paquet français et restauration
+
+Le paquet exclut le modèle arabe libtashkeel, sans toucher au fichier source.
+Le vérificateur exige son absence, puis vérifie les cinq exécutables et DLL
+Piper conservés. Les notices ajoutées couvrent Drizzle, Victory et ses
+bibliothèques D3, esbuild Windows, les avis libvips et les textes types SPDX.
+Le contrôle Electron compare le titre de la courbe connu avant modification,
+la valeur modifiée, puis le titre rétabli après fermeture et réouverture.
+Le rapport de distribution indique la source de marque et le statut de la
+demande de clarification Remotion envoyée avec autorisation.

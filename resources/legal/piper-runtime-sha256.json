@@ -5,11 +5,6 @@
     "bytes": 380928
   },
   {
-    "path": "resources/piper/windows-x64/libtashkeel_model.ort",
-    "sha256": "9f27090af3e0f661913af048a739632a3f577b3233512551d8c90580ccad4aa8",
-    "bytes": 10261536
-  },
-  {
     "path": "resources/piper/windows-x64/onnxruntime.dll",
     "sha256": "a630f67f4a82b6689e4178bf81d362d945522dd907b2a92cb43cebf72c83a06f",
     "bytes": 9271704

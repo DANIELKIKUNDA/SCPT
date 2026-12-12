@@ -10,6 +10,8 @@ eSpeak NG sous GPLv3. La licence MIT du moteur ne remplace pas celle des DLL.
 ONNX Runtime 1.14.1, fmt 10.0.0 et spdlog 1.12.0 sont les versions déclarées
 par les fichiers de construction amont du moteur et de sa phonémisation.
 Les notices libtashkeel et piper-phonemize proviennent de leurs dépôts amont.
+Le modèle arabe est exclu du paquet. Piper ne l'active que pour la voix
+eSpeak ar, comme indiqué dans https://github.com/rhasspy/piper/blob/2023.11.14-2/src/cpp/main.cpp#L165
 La licence du code libtashkeel n'établit pas à elle seule celle du modèle ORT.
 
 La fiche de la voix précise SIWIS, CC BY 4.0 pour le jeu de données, et le
@@ -26,7 +28,15 @@ distincte. Leurs versions doivent être vérifiées séparément.
 
 **La collecte de notices n'est pas une certification de redistribution.**
 La fourniture des sources correspondantes des binaires GPL, leurs scripts
-de construction et les droits du modèle de diacritisation restent des
+de construction restent des
 conditions de diffusion publique à résoudre. Le paquet candidat demeure
 réservé aux contrôles internes tant que ces conditions ne sont pas établies.
 Voir `docs/distribution-v1.md` dans le dépôt SCPT.
+
+Les références SPDX 3.27.0 sont les textes types complémentaires. GPL version 2
+correspond au minimum indiqué pour FFmpeg de Remotion (GPLv2+), LGPL version 3
+à libvips (LGPLv3+), WTFPL à truncate-utf8-bytes. Les mentions « ou ultérieure »
+restent applicables. Le texte MIT générique accompagne les paquets déclarés MIT
+dont le texte manque, notamment react-katex et des sous-paquets Remotion.
+L'inventaire donne les auteurs déclarés. Un texte type ne permet pas d'établir
+le titulaire des droits. Ces dossiers restent signalés pour examen.

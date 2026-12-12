@@ -1,7 +1,7 @@
 # SCPT V1 — certification Phase 14
 
 **Candidat courant : 1.0.0-rc.2. Gel public 1.0.0 : BLOCKED.**
-Contrôles de cette révision effectués le 11 décembre 2026, à partir du commit
+Contrôles effectués les 11 et 12 décembre 2026, à partir du commit
 `212b663d33710ea3bf76e19e62dffdbbe5393b20`. La baseline fonctionnelle demeure
 `5eb98e4d081e19514ea1142a22ecffefe343418e` ; main était
 `7c65170ab4bf84174e66082d03450e75cccd2ea7` au début de la mission.
@@ -14,7 +14,7 @@ accessible par `git log -1 --format=%H -- docs/reports/scpt-v1-final-certificati
 
 Debian 13 x64, Node 24.24.0, pnpm 9.15.9, Electron 45.7.0,
 better-sqlite3 13.2.0 / SQLite 3.54.1, Remotion 4.0.549.
-Le [relevé structuré](phase14-rc2-checks.json) donne commandes, codes de sortie,
+Le [relevé structuré initial du 11 décembre](phase14-rc2-checks.json) donne commandes, codes de sortie,
 durées et empreintes des journaux. Le [rapport de sécurité](phase14-dependency-remediation.md)
 explique les mises à jour et l'alerte restante.
 
@@ -28,7 +28,7 @@ explique les mises à jour et l'alerte restante.
 | E2E Electron local | PASS | `pnpm test:e2e:electron`, 15/15 ; profils isolés, application réelle sous Xorg, sauvegarde, restauration, exemple, fermeture et réouverture. Aucune désactivation du sandbox. |
 | Audit npm production | PASS | 0 avis sur 393 dépendances comptées. |
 | Audit npm complet | FAIL | 1 avis modéré dans l'outillage Squirrel, 0 élevé, 0 critique. Détail et chemins conservés dans le relevé de sécurité. |
-| Génération des notices | PASS | `pnpm licenses:generate` : 330 paquets inventoriés sur Linux. 16 dossiers restent explicitement à examiner ; ce succès technique ne valide pas les licences. |
+| Génération des notices | PASS | `pnpm licenses:generate` : 330 paquets inventoriés sur Linux. 16 dossiers initialement à examiner, puis 14 après ajout de notices ; ce succès technique ne valide pas les licences. |
 | Configuration Windows | PASS | `pnpm verify:win-package --config-only`, 17/17. |
 | Construction Windows dans Work Linux | BLOCKED | `pnpm package:win` refuse les binaires de la mauvaise plateforme et restaure le cache SQLite Node. |
 | Vérification des artefacts Windows dans Work Linux | FAIL | `pnpm verify:win-package` code 1 en l’absence de Setup et de dossier Windows ; ce constat local ne remplace pas le contrôle CI Windows. |
@@ -37,6 +37,17 @@ explique les mises à jour et l'alerte restante.
 | Packaging et Phase 13 Windows RC.2 | NOT RUN | La première CI s’est arrêtée avant ces étapes. Le succès Windows RC.1 ne vaut pas pour RC.2. |
 | Licences de diffusion publique | BLOCKED | Éligibilité personnelle de Daniel à la Free License établie ; distribution du studio, sources GPL, avis natifs et droits d'icônes restent à compléter. Voir l'inventaire de distribution. |
 | Gel 1.0.0 | BLOCKED | RC conservée, sans tag final ni début de Phase 15. |
+
+## Vérifications complémentaires du 12 décembre
+
+| Contrôle | État | Preuve |
+|---|---|---|
+| Correction du run 6 | PASS | `99d5270592b1c32c2e335a47be1422069bb6dce1`, node-gyp 13.2.0, téléchargement et vérification des en-têtes Node 24.23.0 dans un dossier neuf, installation verrouillée, environnement, types, lint, 391/391 tests, build et 15/15 E2E sur le build local. |
+| [Run Windows nº 7](https://github.com/DANIELKIKUNDA/SCPT/actions/runs/48935706692) | FAIL | Installation des dépendances corrigée, audit production, types, lint, 391/391, build, NSIS 43/43 et installation réussis. 14/15 E2E sur la copie installée. Échec du contrôle du titre restauré avant le scénario vidéo. SHA-256 du Setup temporaire `3329376CB407773F60171156066FE594F75F1059CCB401BAFC53B0CC1EB032F7`. |
+| Première lecture du titre du paquet Linux | FAIL | 14/15, la liste contenait le titre restauré mais la lecture immédiate du champ après sélection ne le retrouvait pas. |
+| Parcours renforcé sur le même paquet Linux | PASS | Trois exécutions consécutives à 15/15 avec vérification de la valeur connue avant modification, de la modification et de la valeur après réouverture. Attente de 5 s maximum par valeur. |
+| Composition et paquet de contrôle Linux | PASS | Compilation de la composition puis Electron Builder en mode répertoire avec la distribution Electron installée. 331 notices vérifiées par SHA-256. Le filtre conserve 361 fichiers Piper sur 362. Seul le modèle de diacritisation arabe est écarté. |
+| Demande de clarification à Remotion | PASS | Message envoyé avec autorisation le 12 décembre. La réponse sur la distribution du studio reste attendue. |
 
 # Historique du candidat RC.1
 

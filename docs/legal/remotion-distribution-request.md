@@ -1,12 +1,12 @@
 # Demande de clarification — Remotion 4 dans SCPT
 
-**État : BLOCKED** pour la diffusion publique ; ce texte est préparé, pas envoyé.
+**État : BLOCKED** pour la diffusion publique ; demande envoyée le 12 décembre 2026, en attente de réponse.
 L'éditeur a confirmé le 11 décembre 2026 qu'il porte SCPT à titre personnel.
 La condition d'éligibilité « individual » de la licence gratuite est donc remplie
 pour son propre usage. Le point restant est la distribution du studio compilé.
 Les conditions annoncées pour Remotion 5 ne sont pas appliquées à Remotion 4.
 
-Destinataire proposé : `hi@remotion.dev` (contact indiqué dans la documentation).
+Destinataire : `hi@remotion.dev` (contact indiqué dans la documentation).
 Objet : Clarification of Remotion 4 license for offline Electron application distribution
 
 Hello,
@@ -35,4 +35,4 @@ Thank you.
 - https://www.remotion.dev/docs/terms-4-0
 - https://www.remotion.dev/docs/license/faq — modèles personnalisables autorisés.
 
-Aucun achat, engagement contractuel ni message externe n'a été effectué.
+Cette demande de clarification ne comporte aucun engagement d’achat.
