@@ -33,7 +33,8 @@ explique les mises à jour et l'alerte restante.
 | Construction Windows dans Work Linux | BLOCKED | `pnpm package:win` refuse les binaires de la mauvaise plateforme et restaure le cache SQLite Node. |
 | Vérification des artefacts Windows dans Work Linux | FAIL | `pnpm verify:win-package` code 1 en l’absence de Setup et de dossier Windows ; ce constat local ne remplace pas le contrôle CI Windows. |
 | Installation interactive Windows 11 | MANUAL WINDOWS VALIDATION REQUIRED | Après résolution des conditions de diffusion : assistant, raccourcis, écoute hors ligne et données après désinstallation/réinstallation. |
-| Packaging et Phase 13 Windows RC.2 | NOT RUN | Résultat à établir sur le commit poussé ; le succès Windows RC.1 ci-dessous ne vaut pas pour RC.2. |
+| Première CI Windows RC.2 | FAIL | Run 48835046070, commit `d620e0730a10711dd1b32aa8645af9101839a132`. Installation arrêtée : node-gyp 12 emploie l’ancienne API de flux tar, incompatible avec tar 8. |
+| Packaging et Phase 13 Windows RC.2 | NOT RUN | La première CI s’est arrêtée avant ces étapes. Le succès Windows RC.1 ne vaut pas pour RC.2. |
 | Licences de diffusion publique | BLOCKED | Éligibilité personnelle de Daniel à la Free License établie ; distribution du studio, sources GPL, avis natifs et droits d'icônes restent à compléter. Voir l'inventaire de distribution. |
 | Gel 1.0.0 | BLOCKED | RC conservée, sans tag final ni début de Phase 15. |
 

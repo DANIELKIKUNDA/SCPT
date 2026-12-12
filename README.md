@@ -11,7 +11,7 @@ SCPT permet à un enseignant de composer une leçon, de la narrer et d’en expo
 
 ## Développement et vérification
 
-Installez Node.js 24.x et pnpm 9.15.9. SQLite 13 fournit un binaire Node-API pour les plateformes prises en charge. Lancez les commandes depuis la racine du dépôt.
+Installez Node.js 24.15 ou ultérieur dans la branche 24.x et pnpm 9.15.9. SQLite 13 fournit un binaire Node-API pour les plateformes prises en charge. Lancez les commandes depuis la racine du dépôt.
 
 ```sh
 pnpm install --frozen-lockfile

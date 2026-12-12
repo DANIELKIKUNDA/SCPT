@@ -24,7 +24,7 @@ Le commit `0ba4307ca1eaef86494bb6ad964b7e0df904e5df` contient les corrections ap
 ## Révision RC.2 — sécurité et notices
 
 Départ de cette révision : `212b663d33710ea3bf76e19e62dffdbbe5393b20`.
-Lockfile RC.2 SHA-256 : `b3315bcf0f18e4a788a24aec97e486aa96cb7c41f02ea602c6ac4bdb1460e19f`.
+Lockfile initial RC.2 SHA-256 : `b3315bcf0f18e4a788a24aec97e486aa96cb7c41f02ea602c6ac4bdb1460e19f`.
 
 - `package.json`, lockfile et scripts SQLite : versions corrigées, caches liés aux
   versions de runtime et vérification Node-API dans les deux processus.
@@ -40,3 +40,10 @@ Aucun schéma SQLite ni format de projet ne change. Les 391 tests locaux et les
 15 E2E Electron réussissent. Les contrôles Windows de la RC.2 et leurs éventuelles
 corrections sont consignés dans le rapport final. Aucun fichier de cache, de
 journal, de node_modules ou de build n'entre dans cette révision.
+
+### Correction d'installation du 12 décembre
+
+Le run Windows nº 6 a échoué avant les tests sur une installation sans cache.
+Le verrouillage de node-gyp 13.2.0 permet l'utilisation de tar 8 sans revenir
+à une version vulnérable. Node 24.15.0 minimum dans la branche 24.x pour la
+construction. Nouvelle empreinte SHA-256 du lockfile `6d249e49a2431d62482c5e7980964ce07104316fd9e26a518ab460771b3e2811`.

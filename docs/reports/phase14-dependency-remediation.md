@@ -4,7 +4,7 @@ Les mises à jour sont limitées à la sécurité, à la compatibilité des outi
 construction et aux notices. Aucune fonction SCPT V2 n'est activée. La liste
 exacte des versions et dépendances transitives est fixée par `pnpm-lock.yaml`.
 
-| Contrôle | État | Résultat du 11 décembre 2026 |
+| Contrôle | État | Résultat du 12 décembre 2026 |
 |---|---|---|
 | Audit npm de production | PASS | 393 dépendances comptées, 0 alerte. La RC.1 conservait 42 avis, dont 3 critiques. |
 | Audit npm complet | FAIL | 944 dépendances comptées : 1 avis modéré, 0 élevé, 0 critique. Le relevé complet avant correction comptait 200 avis. |
@@ -43,7 +43,7 @@ version 14 modifierait son API à callbacks ; ce remplacement n'a pas été impo
 
 ## Reproduction
 
-Utiliser Node 24.x et pnpm 9.15.9. Exécuter `pnpm install --frozen-lockfile`,
+Utiliser Node 24.x à partir de 24.15.0 et pnpm 9.15.9. Exécuter `pnpm install --frozen-lockfile`,
 puis les commandes canoniques décrites dans le README. `pnpm licenses:generate`
 produit l'inventaire local. Le packaging génère cet inventaire sur Windows et
 vérifie version, plateforme, empreinte du lockfile, notices et ressources Piper.
@@ -51,3 +51,7 @@ La CI exige également un audit de production sans alerte.
 
 Les droits de distribution et les contrôles physiques Windows restent décrits
 dans le rapport de certification. Une suite réussie ne les remplace pas.
+
+Le 12 décembre, la récupération dans un dossier neuf des en-têtes de Node
+24.23.0 avec node-gyp 13.2.0 a réussi, y compris la vérification SHA-256.
+Le verrouillage de cet outil corrige le défaut découvert par le run Windows nº 6.
