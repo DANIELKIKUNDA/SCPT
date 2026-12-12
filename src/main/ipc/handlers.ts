@@ -1,4 +1,4 @@
-import { ipcMain, app, dialog, shell, type IpcMainInvokeEvent } from 'electron'
+import { ipcMain, app, dialog, shell, BrowserWindow, type IpcMainInvokeEvent } from 'electron'
 import { writeLogarithmScenes, logarithmProject } from '../examples/logarithmes'
 import { z } from 'zod'
 import { IPC_CHANNELS } from '../../shared/ipc/channels'
@@ -45,7 +45,7 @@ import { ImportNarrationUseCase } from '../../contexts/projects/application/use-
 import { SelectFinalNarrationTakeUseCase } from '../../contexts/projects/application/use-cases/narration/select-final-take.use-case'
 import { ReadNarrationAudioUseCase } from '../../contexts/projects/application/use-cases/narration/read-narration-audio.use-case'
 import { NarrationFilesystem } from '../../contexts/projects/infrastructure/narration/narration-filesystem'
-import { PiperGenerationAdapter, defaultFrenchVoice, defaultPiperExecutable } from '../../contexts/projects/infrastructure/narration/piper-generation-adapter'
+import { PiperGenerationAdapter, frenchVoices, defaultPiperExecutable } from '../../contexts/projects/infrastructure/narration/piper-generation-adapter'
 import type { PisteNarration } from '../../contexts/projects/domain/aggregates/piste-narration'
 import { createDrizzleSubtitleRepository } from '../../contexts/projects/infrastructure/persistence/drizzle-subtitle-repository'
 import { GetSubtitleTrackUseCase } from '../../contexts/projects/application/use-cases/subtitles/get-subtitle-track.use-case'
@@ -172,6 +172,15 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
       logger.error({ err }, 'system:ping failed')
       return ipcFailure(ErrorCodes.INTERNAL_ERROR, 'Ping failed')
     }
+  })
+
+  handle(IPC_CHANNELS.SYSTEM_RESET_VIEW, (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    if (!win) return ipcFailure(ErrorCodes.IPC_ERROR, 'Fenêtre indisponible')
+    win.setFullScreen(false)
+    win.webContents.setZoomFactor(1)
+    if (win.isMaximized()) win.unmaximize()
+    return ipcSuccess({ reset: true })
   })
 
   handle(IPC_CHANNELS.SYSTEM_GET_APP_INFO, () => {
@@ -777,7 +786,7 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
     return new PiperGenerationAdapter(
       projectDir,
       defaultPiperExecutable(appRoot),
-      [defaultFrenchVoice(appRoot)]
+      frenchVoices(appRoot)
     )
   }
 
@@ -801,7 +810,7 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
     projectId: z.string().min(1),
     langue: z.string().min(1).max(10),
     texte: z.string().min(1).max(100000),
-    voixId: z.literal('fr_FR-siwis-medium'),
+    voixId: z.enum(['fr_FR-siwis-medium', 'fr_FR-upmc-jessica', 'fr_FR-upmc-pierre']),
     sceneId: z.string().min(1).nullable().optional()
   })
   const NarrationImportSchema = z.object({

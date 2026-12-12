@@ -174,6 +174,7 @@ export function EditorWorkspace({ project, reduceMotion, onClose, onSave, onRest
         </div>
 
         <div className="editor-topbar-actions">
+          <button className="icon-btn labeled" title="Taille normale (Ctrl+0)" onClick={() => void window.electronAPI?.systemResetView?.()}>Taille normale</button>
           <button
             className="icon-btn labeled"
             onClick={() => void onSave()}

@@ -18,3 +18,7 @@ Le candidat `1.0.0-rc.2` reste destiné aux contrôles internes. **Redistributio
 Les scripts d'installation peuvent télécharger des dépendances **pendant la construction**. Les notices ajoutées ne provoquent aucun téléchargement dans l'application installée. Les fonctionnalités essentielles et les données restent locales.
 
 Références : [Piper et empreintes](../resources/PIPER-SOURCES.md), [avis natifs](../resources/legal/README.md), [licence Remotion 4.0.549](https://unpkg.com/remotion@4.0.549/LICENSE.md), [conditions Remotion 4](https://www.remotion.dev/docs/terms-4-0), [licence FFmpeg dans Remotion](https://www.remotion.dev/docs/miscellaneous/ffmpeg-license), [obligations FFmpeg](https://ffmpeg.org/legal.html).
+
+### Voix supplémentaires RC.4
+
+Le modèle UPMC medium comporte deux locuteurs (Jessica et Pierre). Fiche originale et licence CC BY-SA 4.0 du corpus sont incluses avec le modèle. La source Piper Voices est épinglée au commit `03b8afc6a42ab34599a268d00c874e0024f4345c` ; téléchargement de développement par `node scripts/prepare-voice-resources.mjs`, vérification SHA-256 et taille avant packaging. Les obligations de redistribution de la chaîne native et de Remotion restent BLOCKED ; aucune publication publique du Setup.

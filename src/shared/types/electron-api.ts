@@ -325,6 +325,7 @@ export interface ReliabilityOverviewDto {
 export interface ElectronAPI {
   systemPing: () => Promise<IpcResult<{ message: 'pong'; timestamp: number }>>
   onMenuCommand?: (callback: (command: 'new-project' | 'projects' | 'save') => void) => () => void
+  systemResetView?: () => Promise<IpcResult<{ reset: boolean }>>
   systemGetAppInfo: () => Promise<IpcResult<{
     name: string
     version: string

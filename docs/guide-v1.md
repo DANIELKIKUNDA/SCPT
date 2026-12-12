@@ -4,12 +4,12 @@
 
 Le poste cible est Windows 11 x64. Le dimensionnement prévu est de quatre cœurs, 8 Go de mémoire, 10 Go libres **hors projets** et un écran de 1366 × 768. Pour travailler en 1080p, la configuration recommandée est de six cœurs, 16 Go de mémoire, un SSD avec 30 Go libres et un écran de 1920 × 1080. Le rendu et les copies de sécurité requièrent de l’espace supplémentaire. Ces configurations sont des objectifs du produit.
 
-Utilisez l’installateur correspondant au candidat approuvé par votre établissement. Vérifiez son empreinte SHA-256 lorsqu’elle est fournie. Ouvrez **SCPT Setup 1.0.0-rc.3.exe**, choisissez l’installation pour votre compte et confirmez le dossier. Démarrez **SCPT** depuis le Bureau ou le menu Démarrer. L’utilisateur final peut travailler sans Node.js, pnpm ni dépôt source. Prévoyez Google Chrome installé localement pour le rendu. Un administrateur peut indiquer un autre exécutable Chromium compatible avec la variable `SCPT_RENDER_BROWSER`.
+Utilisez l’installateur correspondant au candidat approuvé par votre établissement. Vérifiez son empreinte SHA-256 lorsqu’elle est fournie. Ouvrez **SCPT Setup 1.0.0-rc.4.exe**, choisissez l’installation pour votre compte et confirmez le dossier. Démarrez **SCPT** depuis le Bureau ou le menu Démarrer. L’utilisateur final peut travailler sans Node.js, pnpm ni dépôt source. Prévoyez Google Chrome installé localement pour le rendu. Un administrateur peut indiquer un autre exécutable Chromium compatible avec la variable `SCPT_RENDER_BROWSER`.
 
 ## Préparer la première leçon
 
 1. Sur l’accueil, choisissez **Créer l’exemple « Les logarithmes »** pour ouvrir une copie personnelle des dix scènes. Elle contient le texte des voix, les formules et les six points de la courbe. La prise audio, les sous-titres minutés et les exports se produisent sur le poste.
-2. Pour partir d’une page vide, choisissez **Nouveau projet**, puis renseignez le titre, le type de vidéo, l’objectif, le public et la langue source. Cliquez sur **Créer et ouvrir**.
+2. Pour partir d’une page vide, choisissez **Nouveau projet**, puis renseignez le titre et le type de vidéo dans la fenêtre centrale. Cliquez sur **Continuer**, puis précisez l’objectif, le public et la langue source. Cliquez sur **Créer et ouvrir**.
 3. Choisissez un type et ajoutez une scène avec **Nouvelle scène**. Modifiez le titre, le contenu visible, la durée en millisecondes, la transition et le texte à lire. Les scènes acceptent le texte, les formules KaTeX, les diagrammes, le code et les images. La liste sert à les remettre dans l’ordre.
 4. Dans **Médias**, cliquez sur **Importer un média**, choisissez le fichier et renseignez ses droits. Pour l’afficher, sélectionnez une scène image et cliquez sur **Associer**. Si un fichier interne est signalé manquant, utilisez **Remplacer**. Le studio conserve une copie de la source dans le projet.
 5. Utilisez **Sauvegarder** ou **Ctrl+S**. Attendez **Sauvegardé**. Le studio enregistre aussi les modifications après une courte pause. **Projets** ferme le projet puis revient au catalogue.
@@ -18,7 +18,7 @@ Utilisez l’installateur correspondant au candidat approuvé par votre établis
 
 | Étape | Action et résultat attendu |
 |---|---|
-| Narration | Dans **Narration**, relisez le texte, puis choisissez **Générer avec Piper**, ou importez une voix WAV/MP3. Écoutez les prises et sélectionnez la prise finale. |
+| Narration | Dans **Narration**, relisez le texte, sélectionnez SIWIS, Jessica ou Pierre, puis choisissez **Générer la voix**, ou importez une voix WAV/MP3. Écoutez les prises et sélectionnez la prise finale. |
 | Sous-titres | Cliquez sur **Synchroniser**, corrigez les segments et leurs temps, puis **Valider**. La piste validée peut être exportée en SRT ou VTT. Après un changement de voix, resynchronisez-la. |
 | Aperçu | Dans le lecteur, choisissez **Scène** ou **Projet**. Utilisez **Lecture**, **Pause**, **Début** et les zones sûres pour vérifier les titres et sous-titres. |
 | Formats | Dans **Formats**, créez la déclinaison 16:9 (1920 × 1080), 9:16 (1080 × 1920) ou 1:1 (1080 × 1080). Vérifiez l’aperçu, validez la déclinaison puis marquez-la **Prête**. Après modification de la source, revérifiez sa version. |
@@ -59,3 +59,5 @@ le numéro du dernier candidat personnel. La vérification exige Internet,
 les fonctions essentielles restent locales. Le Setup privé est fourni
 séparément. Fermez le logiciel avant de l'installer et conservez une copie
 de sauvegarde de vos projets.
+
+**Affichage :** le bouton Taille normale restaure la fenêtre et le zoom. F11 bascule le plein écran, Échap le quitte et Ctrl+0 restaure la taille normale.

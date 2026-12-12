@@ -12,6 +12,7 @@ const { tmpdir } = require('node:os')
 const { dirname, join } = require('node:path')
 
 const results = []
+let screenshotWindow
 const testRunId = Date.now()
 const userDataDir = mkdtempSync(join(tmpdir(), 'scpt-phase12-e2e-'))
 
@@ -26,6 +27,11 @@ async function assertStep(name, fn) {
     record(name, true, typeof detail === 'string' ? detail : '')
   } catch (error) {
     record(name, false, error instanceof Error ? error.message : String(error))
+  } finally {
+    if (screenshotWindow && process.env.SCPT_E2E_SCREENSHOTS) {
+      require('node:fs').mkdirSync(process.env.SCPT_E2E_SCREENSHOTS, { recursive: true })
+      await screenshotWindow.screenshot({ path: join(process.env.SCPT_E2E_SCREENSHOTS, name + '.png') })
+    }
   }
 }
 
@@ -60,6 +66,7 @@ async function main() {
 
   try {
     const window = await app.firstWindow({ timeout: 30_000 })
+    screenshotWindow = window
     window.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()) })
     window.on('pageerror', (error) => pageErrors.push(String(error)))
 
@@ -103,11 +110,37 @@ async function main() {
       await window.screenshot({ path: join(process.env.SCPT_E2E_SCREENSHOTS, 'accueil.png') })
     }
 
+    await assertStep('AFFICHAGE_RETOUR_TAILLE_NORMALE', async () => {
+      await app.evaluate(({ BrowserWindow }) => {
+        const win = BrowserWindow.getAllWindows()[0]
+        win.webContents.setZoomFactor(1.5)
+        win.setFullScreen(true)
+      })
+      await window.getByRole('button', { name: 'Taille normale' }).click()
+      const deadline = Date.now() + 5000
+      let state
+      do {
+        state = await app.evaluate(({ BrowserWindow }) => {
+          const win = BrowserWindow.getAllWindows()[0]
+          return { fullscreen: win.isFullScreen(), zoom: win.webContents.getZoomFactor() }
+        })
+        if (!state.fullscreen && state.zoom === 1) break
+        await window.waitForTimeout(100)
+      } while (Date.now() < deadline)
+      if (state.fullscreen || state.zoom !== 1) throw new Error(JSON.stringify(state))
+      await window.setViewportSize({ width: 1366, height: 768 })
+    })
+
     await assertStep('E2E_04_CREATE_AND_OPEN_PROJECT', async () => {
       await window.getByRole('button', { name: 'Nouveau projet' }).first().click()
       const title = `E2E Phase 12 ${testRunId}`
+      const wizard = window.getByRole('dialog')
+      await wizard.waitFor()
+      if (process.env.SCPT_E2E_SCREENSHOTS) await window.screenshot({ path: join(process.env.SCPT_E2E_SCREENSHOTS, 'assistant-projet-etape-1.png') })
       await window.getByPlaceholder('Ex. Comprendre les logarithmes').fill(title)
       await window.getByPlaceholder('Cours, démonstration, publicité…').fill('démonstration')
+      await window.getByRole('button', { name: 'Continuer' }).click()
+      if (process.env.SCPT_E2E_SCREENSHOTS) await window.screenshot({ path: join(process.env.SCPT_E2E_SCREENSHOTS, 'assistant-projet-etape-2.png') })
       await window.getByPlaceholder('Quel résultat voulez-vous obtenir ?').fill('Valider le parcours Electron réel')
       await window.getByPlaceholder('Ex. Élèves de 4e secondaire').fill('Certification Phase 12')
       await window.getByRole('button', { name: /Créer et ouvrir/ }).click()
@@ -238,6 +271,27 @@ async function main() {
       await window.setViewportSize({ width: 1366, height: 768 })
       return '1366×650 et 1024×620, commandes et assistant accessibles'
     })
+
+    if (process.platform === 'win32') {
+      await assertStep('VOIX_LOCALES_PIERRE_ET_JESSICA', async () => {
+        await window.getByRole('tab', { name: 'Narration' }).click()
+        await window.getByRole('button', { name: 'Agrandir les outils' }).click()
+        for (const [id, label] of [['fr_FR-upmc-pierre', 'Pierre'], ['fr_FR-upmc-jessica', 'Jessica']]) {
+          await window.getByLabel('Voix de narration').selectOption(id)
+          await window.getByLabel('Texte de narration').fill('Bonjour. Ceci est une narration pédagogique de contrôle de la voix française.')
+          await window.getByRole('button', { name: 'Générer la voix' }).click()
+          await window.getByText(new RegExp(label + ' ·')).waitFor({ timeout: 120000 })
+          const listen = window.getByRole('button', { name: 'Écouter la narration' })
+          await listen.scrollIntoViewIfNeeded()
+          await window.waitForFunction(() => !document.querySelector('button[aria-label="Écouter la narration"]')?.disabled)
+          await listen.click()
+          await window.getByRole('button', { name: 'Mettre en pause' }).waitFor({ timeout: 4000 })
+          await window.getByRole('button', { name: 'Mettre en pause' }).click()
+          if (process.env.SCPT_E2E_SCREENSHOTS) await window.screenshot({ path: join(process.env.SCPT_E2E_SCREENSHOTS, 'voix-' + label + '.png') })
+        }
+        await window.getByRole('button', { name: 'Afficher les scènes' }).click()
+      })
+    }
 
     await assertStep('RESTAURATION_EXEMPLE_APRES_MODIFICATION', async () => {
       const title = window.getByPlaceholder('Titre de la scène')

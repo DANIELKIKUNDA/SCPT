@@ -1,5 +1,5 @@
 import { saveEditor } from './stores/save-editor'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Archive, ArrowRight, Clapperboard, Film, FolderOpen, MonitorPlay, Moon, Plus, Settings2, Sparkles, Sun, WandSparkles } from 'lucide-react'
 import type { ProjectDto, ProjectSummaryDto } from '../../shared/types/electron-api'
 import { EditorWorkspace } from './components/editor/EditorWorkspace'
@@ -16,6 +16,8 @@ function App(): JSX.Element {
   const [activeProject, setActiveProject] = useState<ProjectDto | null>(null)
   const [creatingProject, setCreatingProject] = useState(false)
   const [showCreateForm, setShowCreateForm] = useState(false)
+  const [createStep, setCreateStep] = useState(1)
+  const createDialog = useRef<HTMLDialogElement>(null)
   const [formTitre, setFormTitre] = useState('')
   const [formType, setFormType] = useState('')
   const [formObjectif, setFormObjectif] = useState('')
@@ -23,6 +25,16 @@ function App(): JSX.Element {
   const [formLangue, setFormLangue] = useState('fr')
   const [formError, setFormError] = useState<string | null>(null)
   const [showOnboarding, setShowOnboarding] = useState(() => localStorage.getItem('scpt:onboarding-complete') !== '1')
+
+  useEffect(() => {
+    const dialog = createDialog.current
+    if (showCreateForm && dialog && !dialog.open) {
+      setCreateStep(1)
+      setFormError(null)
+      dialog.showModal()
+    }
+    if (!showCreateForm && dialog?.open) dialog.close()
+  }, [showCreateForm, activeProject])
 
   const setProjectId = useEditorStore((state) => state.setProjectId)
   const setScenes = useEditorStore((state) => state.setScenes)
@@ -252,6 +264,7 @@ function App(): JSX.Element {
           <span><strong>SCPT</strong><small>Studio de Création Pédagogique et Technique</small></span>
         </div>
         <div className="home-topbar-actions">
+          <button className="btn btn-sm" onClick={() => void window.electronAPI?.systemResetView?.()} title="Quitter le plein écran et rétablir le zoom">Taille normale</button>
           <span className={`system-pill ${pingStatus === 'connecté' ? 'online' : ''}`}><span className="system-dot" /> Local · {pingStatus}</span>
           <button className="topbar-icon" title="Préférences" onClick={() => document.getElementById('preferences')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' })}><Settings2 size={17} /></button>
         </div>
@@ -300,19 +313,22 @@ function App(): JSX.Element {
               <button className="btn btn-primary" onClick={() => setShowCreateForm(!showCreateForm)}><Plus size={16} /> {showCreateForm ? 'Fermer' : 'Nouveau projet'}</button>
             </div>
 
-            {showCreateForm && (
-              <form className="create-form premium-form" onSubmit={(event) => { event.preventDefault(); void handleCreateProject() }}>
-                <div className="form-heading"><div><strong>Créer un projet audiovisuel</strong><span>Définissez l’intention. Vous affinerez la mise en scène dans le studio.</span></div></div>
-                <div className="form-grid">
-                  <label><span>Titre du projet</span><input placeholder="Ex. Comprendre les logarithmes" value={formTitre} onChange={(event) => setFormTitre(event.target.value)} className="form-input" required /></label>
-                  <label><span>Type</span><input placeholder="Cours, démonstration, publicité…" value={formType} onChange={(event) => setFormType(event.target.value)} className="form-input" required /></label>
-                  <label className="span-2"><span>Objectif</span><textarea placeholder="Quel résultat voulez-vous obtenir ?" value={formObjectif} onChange={(event) => setFormObjectif(event.target.value)} className="form-input" rows={3} required /></label>
+            <dialog ref={createDialog} className="project-wizard" aria-labelledby="wizard-title" onCancel={(event) => { if (creatingProject) event.preventDefault(); else setShowCreateForm(false) }}>
+              <form onSubmit={(event) => { event.preventDefault(); if (createStep === 1) setCreateStep(2); else void handleCreateProject() }}>
+                <div className="wizard-header"><span className="section-kicker">NOUVEAU PROJET · ÉTAPE {createStep}/2</span><h2 id="wizard-title">{createStep === 1 ? 'Donnons un nom à votre vidéo' : 'À qui s’adresse votre vidéo ?'}</h2><p>{createStep === 1 ? 'Choisissez un titre et un type de production.' : 'Précisez son objectif, son public et sa langue.'}</p></div>
+                {formError && <p role="alert" className="error-msg">{formError}</p>}
+                <div className="wizard-progress"><span className="active">1 · Identité</span><span className={createStep === 2 ? 'active' : ''}>2 · Pédagogie</span></div>
+                {createStep === 1 ? <div className="form-grid">
+                  <label className="span-2"><span>Titre du projet</span><input autoFocus placeholder="Ex. Comprendre les logarithmes" value={formTitre} onChange={(event) => setFormTitre(event.target.value)} className="form-input" required /></label>
+                  <label className="span-2"><span>Type de vidéo</span><input list="project-types" placeholder="Cours, démonstration, publicité…" value={formType} onChange={(event) => setFormType(event.target.value)} className="form-input" required /><datalist id="project-types"><option value="Cours pédagogique"/><option value="Démonstration"/><option value="Exercice corrigé"/><option value="Présentation"/></datalist></label>
+                </div> : <div className="form-grid">
+                  <label className="span-2"><span>Objectif</span><textarea autoFocus placeholder="Quel résultat voulez-vous obtenir ?" value={formObjectif} onChange={(event) => setFormObjectif(event.target.value)} className="form-input" rows={3} required /></label>
                   <label><span>Public cible</span><input placeholder="Ex. Élèves de 4e secondaire" value={formPublic} onChange={(event) => setFormPublic(event.target.value)} className="form-input" required /></label>
                   <label><span>Langue source</span><input placeholder="fr" value={formLangue} onChange={(event) => setFormLangue(event.target.value)} className="form-input" maxLength={10} required /></label>
-                </div>
-                <div className="form-actions"><button type="button" className="btn btn-ghost" onClick={() => setShowCreateForm(false)}>Annuler</button><button type="submit" disabled={creatingProject} className="btn btn-primary">Créer et ouvrir <ArrowRight size={16} /></button></div>
+                </div>}
+                <div className="form-actions wizard-actions"><button type="button" className="btn btn-ghost" disabled={creatingProject} onClick={() => setShowCreateForm(false)}>Annuler</button>{createStep === 2 && <button type="button" className="btn" onClick={() => setCreateStep(1)} disabled={creatingProject}>Précédent</button>}<button type="submit" disabled={creatingProject} className="btn btn-primary">{createStep === 1 ? 'Continuer' : 'Créer et ouvrir'} <ArrowRight size={16}/></button></div>
               </form>
-            )}
+            </dialog>
 
 
             {projectsLoading && <div className="project-skeletons"><i /><i /><i /></div>}

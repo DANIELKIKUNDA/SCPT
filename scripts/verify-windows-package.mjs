@@ -42,6 +42,10 @@ if (!process.argv.includes('--config-only')) {
     'app.asar', 'remotion/index.html', 'remotion/bundle.js', 'branding/scpt-icon.png',
     'resources/piper/windows-x64/piper.exe', 'resources/voices/fr/fr_FR-siwis-medium/model.onnx',
     'resources/voices/fr/fr_FR-siwis-medium/model.onnx.json',
+    'resources/voices/fr/fr_FR-upmc-medium/model.onnx',
+    'resources/voices/fr/fr_FR-upmc-medium/model.onnx.json',
+    'resources/voices/fr/fr_FR-upmc-medium/MODEL_CARD',
+    'resources/voices/fr/fr_FR-upmc-medium/LICENSE-CC-BY-SA-4.0.txt',
     'app.asar.unpacked/node_modules/ffmpeg-static/ffmpeg.exe',
     'app.asar.unpacked/node_modules/@remotion/compositor-win32-x64-msvc/remotion.exe',
     'app.asar.unpacked/node_modules/@remotion/compositor-win32-x64-msvc/ffmpeg.exe',
@@ -65,6 +69,7 @@ if (!process.argv.includes('--config-only')) {
       return existsSync(file) && digest(file) === entry.sha256
     }), 'all inventoried notice files exist with matching SHA-256')
     console.log(`Notice dossiers requiring legal review: ${inventory.packagesRequiringReview.length}`)
+    check(digest(join(resources, 'resources/voices/fr/fr_FR-upmc-medium/model.onnx')) === '5fb1f33170653efe62f5d209d7c89743c5402e24e6010cb0b66cd39ec836e315', 'UPMC voice model SHA-256')
     const runtime = JSON.parse(readFileSync(join(root, 'resources/legal/piper-runtime-sha256.json'), 'utf8'))
     check(runtime.every((entry) => {
       const file = join(resources, entry.path)

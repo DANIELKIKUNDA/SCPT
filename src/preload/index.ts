@@ -11,6 +11,7 @@ const electronAPI: ElectronAPI = {
     ipcRenderer.on('scpt:menu-command', listener)
     return () => ipcRenderer.removeListener('scpt:menu-command', listener)
   },
+  systemResetView: () => ipcRenderer.invoke(IPC_CHANNELS.SYSTEM_RESET_VIEW),
   systemGetAppInfo: () => ipcRenderer.invoke(IPC_CHANNELS.SYSTEM_GET_APP_INFO),
   preferencesGet: (key) => ipcRenderer.invoke(IPC_CHANNELS.PREFERENCES_GET, key),
   preferencesSet: (data) => ipcRenderer.invoke(IPC_CHANNELS.PREFERENCES_SET, data),

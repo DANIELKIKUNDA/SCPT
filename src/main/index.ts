@@ -77,6 +77,14 @@ function createWindow(): void {
     logger.info('Main window shown')
   })
 
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return
+    if ((input.key === 'Escape' && mainWindow.isFullScreen()) || (input.control && input.key === '0')) {
+      event.preventDefault()
+      mainWindow.setFullScreen(false)
+      mainWindow.webContents.setZoomFactor(1)
+    }
+  })
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   mainWindow.webContents.on('will-navigate', (event) => event.preventDefault())
   mainWindow.webContents.on('will-redirect', (event) => event.preventDefault())
@@ -102,7 +110,7 @@ app.whenReady().then(() => {
       { type: 'separator' }, { role: 'cut', label: 'Couper' }, { role: 'copy', label: 'Copier' },
       { role: 'paste', label: 'Coller' }, { role: 'selectAll', label: 'Tout sélectionner' }
     ] },
-    { label: 'Affichage', submenu: [{ role: 'resetZoom', label: 'Taille normale' }, { role: 'zoomIn', label: 'Agrandir' }, { role: 'zoomOut', label: 'Réduire' }, { type: 'separator' }, { role: 'togglefullscreen', label: 'Plein écran' }] },
+    { label: 'Affichage', submenu: [{ label: 'Taille normale (Ctrl+0)', accelerator: 'CmdOrCtrl+0', click: () => { const win = BrowserWindow.getFocusedWindow(); win?.setFullScreen(false); win?.webContents.setZoomFactor(1) } }, { role: 'zoomIn', label: 'Zoom avant' }, { role: 'zoomOut', label: 'Zoom arrière' }, { type: 'separator' }, { label: 'Agrandir / restaurer la fenêtre', click: () => { const win = BrowserWindow.getFocusedWindow(); if (win?.isMaximized()) win.unmaximize(); else win?.maximize() } }, { role: 'togglefullscreen', label: 'Plein écran (Échap pour quitter)', accelerator: 'F11' }] },
     { label: 'Aide', submenu: [{ label: 'Premiers pas', click: () => { void dialog.showMessageBox({ type: 'info', title: 'Premiers pas avec SCPT', message: 'Créer votre première vidéo', detail: 'Créez un projet ou ouvrez l’exemple des logarithmes. Ajoutez et organisez les scènes. Utilisez ensuite l’assistant dans l’atelier de production : voix, sous-titres, formats, préparation et export MP4.' }) } }, { label: 'Vérifier les mises à jour', click: () => { void checkPersonalUpdate() } }, { label: 'À propos de SCPT', click: () => { void dialog.showMessageBox({ type: 'info', title: 'À propos de SCPT', message: 'SCPT ' + app.getVersion(), detail: 'Studio de Création Pédagogique et Technique — fonctionne localement.' }) } }] }
   ]))
   registerIpcHandlers((event) => {
