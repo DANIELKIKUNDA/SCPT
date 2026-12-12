@@ -58,3 +58,7 @@ Le contrôle Electron compare le titre de la courbe connu avant modification,
 la valeur modifiée, puis le titre rétabli après fermeture et réouverture.
 Le rapport de distribution indique la source de marque et le statut de la
 demande de clarification Remotion envoyée avec autorisation.
+
+### Commit applicatif RC.2 vérifié sous Windows
+
+`d537bbf2546a88f44d177d8671058a239d1e241d` — [run 8](https://github.com/DANIELKIKUNDA/SCPT/actions/runs/48936498008), 391/391 tests, NSIS 44/44, 15/15 E2E installés et Phase 13 réussie. Le fichier [phase14-windows-rc2.json](docs/reports/phase14-windows-rc2.json) contient les empreintes. Le dernier commit documentaire est identifiable par `git log -1 --format=%H -- docs/reports/phase14-windows-rc2.json`. La version publique 1.0.0 reste bloquée.

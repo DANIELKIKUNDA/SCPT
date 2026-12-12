@@ -1,6 +1,31 @@
 # SCPT V1 — certification Phase 14
 
 **Candidat courant : 1.0.0-rc.2. Gel public 1.0.0 : BLOCKED.**
+**Validation technique Windows du 12 décembre 2026 — PASS.** La révision applicative
+`d537bbf2546a88f44d177d8671058a239d1e241d` a réussi le [run nº 8](https://github.com/DANIELKIKUNDA/SCPT/actions/runs/48936498008/job/150510994844).
+Les [preuves Windows](phase14-windows-rc2.json) reprennent les mesures et empreintes du journal sans chemins du runner.
+Le commit documentaire suivant ne modifie aucun code testé.
+
+| Contrôle final RC.2 | État | Preuve |
+|---|---|---|
+| Installation verrouillée et sécurité npm production | PASS | Installation neuve Windows, environnement correct, aucune alerte de production signalée. |
+| Types, lint, tests et build Windows | PASS | 72 fichiers, 391 réussites et aucun échec. |
+| NSIS Windows x64 | PASS | 44/44, incluant les empreintes des notices et du runtime Piper et l’absence du modèle arabe. |
+| Installation et désinstallation silencieuses | PASS | Lancement du programme installé, contrôle du code de sortie et de la suppression de SCPT.exe. |
+| Application installée | PASS | 15/15, dont titre rétabli et point de sécurité après modification. |
+| Phase 13 | PASS | 10 scènes, Piper, 18 sous-titres, aperçu, deux formats, trois rendus et trois exports avec réouverture. Scénario de 556,6 s. |
+| Reproduction après réouverture | PASS | Vidéo SSIM 1, audio PCM identique et même SHA-256 des deux MP4 horizontaux. |
+| Comparaison entre voix régénérées de deux runs | NOT RUN | Les MP4 du run 8 durent 61,500 s contre 63,834 s au run 5. Le scénario répartit la durée réelle de chaque nouvelle prise entre les dix scènes. La cause exacte de la variation entre prises reste inconnue. La reproduction vérifiée réutilise la prise sauvegardée. |
+| Audit complet de l’outillage | FAIL | Un avis modéré Squirrel, aucun critique ou élevé. |
+| Diffusion et gel | BLOCKED | 325 paquets inventoriés sous Windows, 12 dossiers à examiner. Voir [licences et sources](../distribution-v1.md). Aucun Setup public, aucune signature éditeur ni tag final. |
+| Poste Windows 11 physique | MANUAL WINDOWS VALIDATION REQUIRED | Assistant interactif, raccourcis, écoute hors ligne, conservation après réinstallation. |
+
+L'empreinte du Setup temporaire est `21B5F57BDEFEEF73FA4D6AEE336D4C8AEFD869E1747F006DA765AFDC1055695C`.
+Ce fichier a été produit dans le runner sans publication. Pour une nouvelle construction,
+utiliser l'empreinte de cette nouvelle construction. Ne pas comparer deux installateurs de runs différents.
+
+## Contrôles et incidents précédant le run 8
+
 Contrôles effectués les 11 et 12 décembre 2026, à partir du commit
 `212b663d33710ea3bf76e19e62dffdbbe5393b20`. La baseline fonctionnelle demeure
 `5eb98e4d081e19514ea1142a22ecffefe343418e` ; main était
@@ -101,7 +126,7 @@ Les trois avis critiques sont [Remotion GHSA-2jqp-f4gr-44fr](https://github.com/
 
 À effectuer sur une version dont la diffusion est autorisée, avec le Setup et son SHA-256 publiés pour le même commit.
 
-1. Sur Windows 11 x64, comparer le résultat de `Get-FileHash -Algorithm SHA256 '.\SCPT Setup 1.0.0-rc.1.exe'` au SHA-256 livré. Installer pour le compte courant dans un dossier choisi.
+1. Sur Windows 11 x64, comparer le résultat de `Get-FileHash -Algorithm SHA256 '.\SCPT Setup 1.0.0-rc.2.exe'` au SHA-256 livré. Installer pour le compte courant dans un dossier choisi.
 2. Déconnecter Internet. Ouvrir SCPT depuis Démarrer, créer l’exemple, générer une prise Piper et l’écouter. Produire et lire un MP4 avec voix. Quitter puis ouvrir par le raccourci Bureau et retrouver le projet.
 3. Après avoir copié le profil fermé, désinstaller depuis les applications Windows. Vérifier la disparition des raccourcis puis réinstaller et rouvrir le même projet. Conserver le SHA, la version Windows et le résultat de ces contrôles.
 
@@ -135,7 +160,7 @@ Le résultat de la nouvelle exécution se consulte dans les [contrôles de la PR
 
 SHA-256 du Setup temporaire nº 4, non publié, `0118B39F6A99E817B6D4E9B0480C6A327556068CC8EA3DFDACA4765EC9A9F094`. Les résultats du commit corrigé sont reportés dans les contrôles et le compte rendu de la PR nº 1. Le résultat global de chaque exécution doit être distingué des étapes réussies.
 
-## Verdict du dernier candidat Windows
+## Verdict historique Windows RC.1
 
 Le [run nº 5](https://github.com/DANIELKIKUNDA/SCPT/actions/runs/48716948758), terminé le 11 décembre 2026, a testé le commit applicatif `0ba4307ca1eaef86494bb6ad964b7e0df904e5df`. Son [job Windows](https://github.com/DANIELKIKUNDA/SCPT/actions/runs/48716948758/job/149753699442) est terminé avec succès. Le commit documentaire qui ajoute cette section ne modifie aucun fichier applicatif, test ou workflow. Il utilise `[skip ci]` pour éviter de reconstruire à nouveau le même candidat.
 
