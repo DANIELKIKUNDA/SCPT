@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Ban, CheckCircle2, Clock3, FileText, Film, Play, RefreshCw, RotateCcw } from 'lucide-react'
 import type { DeclinaisonDto, ProjectDto, RenderJobDto, RenderJobStatusDto } from '../../../../shared/types/electron-api'
-import { unwrapIpc } from '../../lib/ipc'
+import { describeDiagnostic, unwrapIpc } from '../../lib/ipc'
 
 interface RenderingPanelProps {
   project: ProjectDto
@@ -12,7 +12,7 @@ const STATUS_LABELS: Record<RenderJobStatusDto, string> = {
   demande: 'Demandé',
   en_attente: 'En attente',
   en_preparation: 'Préparation',
-  en_composition: 'Composition Remotion',
+  en_composition: 'Préparation des scènes',
   en_encodage: 'Encodage intermédiaire',
   en_verification: 'Vérification',
   termine: 'Terminé',
@@ -117,14 +117,14 @@ export function RenderingPanel({ project, declinaisons }: RenderingPanelProps): 
   }
 
   return (
-    <section className="rendering-panel studio-tool-panel" aria-label="Rendus Remotion">
+    <section className="rendering-panel studio-tool-panel" aria-label="Préparation vidéo">
       <div className="tool-stage-banner">
         <div><span className="tool-stage-kicker">05 · PRODUCTION</span><strong>File de rendu locale</strong><small>Transformez uniquement les déclinaisons validées en rendus intermédiaires vérifiables et relançables.</small></div>
         <div className="tool-stage-metrics"><span><b>{readyDeclinaisons.length}</b> prêtes</span><span><b>{jobs.filter((job) => job.statut === 'termine').length}</b> terminées</span><span className={!hasActiveJob ? 'is-ready' : ''}><b>{hasActiveJob ? '●' : '✓'}</b> {hasActiveJob ? 'en cours' : 'disponible'}</span></div>
       </div>
       <div className="rendering-heading">
         <div>
-          <h3><Film size={16} /> Rendu intermédiaire Remotion</h3>
+          <h3><Film size={16} /> Préparer la vidéo</h3>
           <p>Une seule tâche est rendue à la fois. Les sorties restent locales au projet.</p>
         </div>
         <button className="icon-btn labeled" onClick={() => void loadJobs()} disabled={loading}>
@@ -183,7 +183,7 @@ export function RenderingPanel({ project, declinaisons }: RenderingPanelProps): 
                 <p className="render-output"><CheckCircle2 size={13} /> {job.cheminFichier}</p>
               )}
               {job.diagnostic && job.statut !== 'termine' && (
-                <p className="render-diagnostic">{job.diagnostic}</p>
+                <p className="render-diagnostic">{describeDiagnostic(job.diagnostic)}</p>
               )}
 
               <div className="render-job-actions">

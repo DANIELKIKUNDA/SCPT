@@ -1,97 +1,66 @@
-// SCPT Phase 2 — Rebuild better-sqlite3 for Node (tests) & Electron (runtime)
-//
-// WHY DUAL BINARIES ARE NECESSARY:
-// Electron 33.4.11 embeds Node 20.18.3 (ABI 130).
-// Tests run under Node 24 (ABI 137).
-// better-sqlite3 is not purely N-API; its compiled .node embeds NODE_MODULE_VERSION.
-// A binary compiled for ABI 130 won't load under ABI 137, and vice versa.
-//
-// Since both `pnpm test` (Node 24) and `pnpm dev`/`pnpm build` (Electron 33)
-// share the same workspace, we maintain two binaries and swap automatically.
-//
-// MECHANISM (no manual patching):
-// 1. Remove prebuilds → force source build
-// 2. node-gyp rebuild → Node 24 binary → saved as .node.node24
-// 3. electron-rebuild → Electron 33 binary → saved as .node.electron33
-// 4. Leave Node 24 binary active (tests run immediately after install)
-//
-// At runtime (pnpm dev), electron-vite uses the installed Electron which
-// auto-rebuilds via @electron/rebuild if needed. The binary is replaced
-// by the Electron rebuild during pnpm package:win or pnpm dev startup.
-//
-// To switch manually if needed:
-//   pnpm exec electron-rebuild --version=33.4.11 --only=better-sqlite3
-//   (restores Node: copy .node.node24 → .node)
-
-import { execSync } from 'child_process'
-import { existsSync, rmSync, copyFileSync } from 'fs'
-import { join, dirname } from 'path'
-import { createRequire } from 'module'
+import { execFileSync } from 'node:child_process'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { createRequire } from 'node:module'
+import { rebuild } from '@electron/rebuild'
+import { sqliteBinaries as binaries } from './sqlite-binary-paths.mjs'
 
 const require = createRequire(import.meta.url)
-const cwd = process.cwd()
+if (process.versions.node.split('.')[0] !== '24') {
+  throw new Error('La construction de SCPT nécessite Node 24.')
+}
 
-function findPkgDir() {
+// Probe in separate processes so native modules are unloaded before replacement.
+function checkNode() {
+  execFileSync(process.execPath, ['-e', "require('better-sqlite3')(':memory:').close()"],
+    { cwd: binaries.packageDir })
+}
+
+const sqliteVersion = require('better-sqlite3/package.json').version
+if (Number(sqliteVersion.split('.')[0]) >= 13) {
+  // Since v13 the upstream addon uses Node-API 10, shared by Node and Electron.
+  // Keep the existing swap hooks and verify both runtimes before caching it.
+  const prebuild = require(join(binaries.packageDir, 'lib', 'binding.js')).getPrebuildPath()
+  if (!prebuild) throw new Error('Binaire SQLite Node-API absent pour cette plateforme.')
+  mkdirSync(dirname(binaries.active), { recursive: true })
+  copyFileSync(prebuild, binaries.active)
+  checkNode()
+  execFileSync(require('electron'), ['-e', "const db=require('better-sqlite3')(':memory:'); console.log('SQLite', db.prepare('select sqlite_version() as v').get().v, 'Electron', process.versions.electron, 'Node-API', process.versions.napi); db.close()"],
+    { cwd: process.cwd(), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, stdio: 'inherit' })
+  copyFileSync(prebuild, binaries.node)
+  copyFileSync(prebuild, binaries.electron)
+} else if (existsSync(binaries.node) && existsSync(binaries.electron)) {
+  copyFileSync(binaries.node, binaries.active)
+  checkNode()
+} else {
   try {
-    return dirname(dirname(require.resolve('better-sqlite3', { paths: [cwd] })))
-  } catch { return null }
-}
-
-const pkgDir = findPkgDir()
-if (!pkgDir) { console.log('[scpt] postinstall: better-sqlite3 not found'); process.exit(0) }
-
-const prebuilds = join(pkgDir, 'prebuilds')
-const build = join(pkgDir, 'build')
-const nodeBin = join(build, 'Release', 'better_sqlite3.node')
-const nodeBackup = join(build, 'Release', 'better_sqlite3.node.node24')
-const electronBackup = join(build, 'Release', 'better_sqlite3.node.electron33')
-
-// If both backups exist, restore Node binary and skip rebuild
-if (existsSync(nodeBackup) && existsSync(electronBackup)) {
-  copyFileSync(nodeBackup, nodeBin)
-  console.log('[scpt] postinstall: restored Node 24 binary (backups exist)')
-  process.exit(0)
-}
-
-// Clean prebuilds to force source build
-if (existsSync(prebuilds)) {
-  rmSync(prebuilds, { recursive: true, force: true })
-}
-if (existsSync(build)) {
-  rmSync(build, { recursive: true, force: true })
-}
-
-// Step 1: Build for Node 24 (pnpm's implicit postinstall will trigger this)
-if (!existsSync(nodeBin)) {
-  try {
-    execSync('npx --no-install node-gyp rebuild --release', {
-      cwd: pkgDir, stdio: 'inherit', shell: true
-    })
-  } catch { /* pnpm already built it */ }
-}
-
-if (existsSync(nodeBin)) {
-  copyFileSync(nodeBin, nodeBackup)
-  console.log('[scpt] postinstall: saved Node 24 binary')
-}
-
-// Step 2: Rebuild for Electron 33
-try {
-  execSync('pnpm exec electron-rebuild --version=33.4.11 --only=better-sqlite3', {
-    cwd, stdio: 'inherit'
-  })
-  if (existsSync(nodeBin)) {
-    copyFileSync(nodeBin, electronBackup)
-    console.log('[scpt] postinstall: saved Electron 33 binary')
+    checkNode()
+  } catch {
+    execFileSync(process.execPath, [require.resolve('node-gyp/bin/node-gyp.js'), 'rebuild', '--release'],
+      { cwd: binaries.packageDir, stdio: 'inherit' })
+    checkNode()
   }
-} catch (err) {
-  console.error('[scpt] postinstall: Electron rebuild failed —', err.message)
+  // electron-rebuild can remove the whole build directory.
+  const work = mkdtempSync(join(tmpdir(), 'scpt-abi-'))
+  const saved = join(work, 'node')
+  try {
+    copyFileSync(binaries.active, saved)
+    try {
+      await rebuild({
+        buildPath: process.cwd(),
+        electronVersion: binaries.electronVersion,
+        onlyModules: ['better-sqlite3'],
+        force: true
+      })
+      copyFileSync(binaries.active, binaries.electron)
+    } finally {
+      mkdirSync(dirname(binaries.active), { recursive: true })
+      copyFileSync(saved, binaries.node)
+      copyFileSync(saved, binaries.active)
+    }
+    checkNode()
+  } finally {
+    rmSync(work, { recursive: true, force: true })
+  }
 }
-
-// Step 3: Restore Node binary so tests work
-if (existsSync(nodeBackup)) {
-  copyFileSync(nodeBackup, nodeBin)
-  console.log('[scpt] postinstall: restored Node 24 binary (tests ready)')
-}
-
-console.log('[scpt] postinstall: done')

@@ -1,0 +1,79 @@
+{
+  "retrieved": "2026-12-11",
+  "files": [
+    {
+      "file": "espeak-ng-GPL-3.0.txt",
+      "url": "https://raw.githubusercontent.com/rhasspy/espeak-ng/0f65aa301e0d6bae5e172cc74197d32a6182200f/COPYING",
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+    },
+    {
+      "file": "ffmpeg-b6.1.1-win32-x64-LICENSE.txt",
+      "url": "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-win32-x64.LICENSE",
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+    },
+    {
+      "file": "ffmpeg-b6.1.1-win32-x64-README.txt",
+      "url": "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-win32-x64.README",
+      "sha256": "a636a7183c58006351acbaf35303c0ed85c6e1320fd4e80de453ba6157de6311"
+    },
+    {
+      "file": "fmt-10.0.0-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/fmtlib/fmt/10.0.0/LICENSE.rst",
+      "sha256": "07580f2a3b35709ce703d523f447b242f6dfec7582a8c0df102c7fa2849375f8"
+    },
+    {
+      "file": "fr_FR-siwis-medium-MODEL_CARD.txt",
+      "url": "https://huggingface.co/rhasspy/piper-voices/raw/main/fr/fr_FR/siwis/medium/MODEL_CARD",
+      "sha256": "f75d76ec577b5e7a49a7462883d31ef65383022387818a9a0b75bdaf90b9010c"
+    },
+    {
+      "file": "libtashkeel-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/mush42/libtashkeel/main/LICENSE",
+      "sha256": "98dbc9a6a01badb391f2b64161742cb9cd8fcdc5cfc97486be0d49c47e98d1a8"
+    },
+    {
+      "file": "onnxruntime-1.14.1-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/v1.14.1/LICENSE",
+      "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+    },
+    {
+      "file": "onnxruntime-1.14.1-ThirdPartyNotices.txt",
+      "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/v1.14.1/ThirdPartyNotices.txt",
+      "sha256": "cc63920441c5681cfb1663caf1de1858349b517fc1bed9ca669a85bc526cd13e"
+    },
+    {
+      "file": "piper-phonemize-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/rhasspy/piper-phonemize/master/LICENSE.md",
+      "sha256": "13746d509d74e55ea2265fbef204bb7cdbf84a8315b0207e988326cb54387028"
+    },
+    {
+      "file": "spdlog-1.12.0-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/gabime/spdlog/v1.12.0/LICENSE",
+      "sha256": "a7241a379cb98d37788f82c2fc2e484c3ae85dae881fd3406f0637644850926f"
+    },
+    {
+      "file": "SPDX-GPL-2.0-only.txt",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.27.0/text/GPL-2.0-only.txt",
+      "sha256": "aaf135472f81c5b4a0dca9367e5bb5e9750032b5bebe5442b36e4c0a47430df3",
+      "retrieved": "2026-12-12"
+    },
+    {
+      "file": "SPDX-LGPL-3.0-only.txt",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.27.0/text/LGPL-3.0-only.txt",
+      "sha256": "996af0513df21f7496288951c41428a03c174e9e4a9d63665c57d670f845ccb1",
+      "retrieved": "2026-12-12"
+    },
+    {
+      "file": "SPDX-WTFPL.txt",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.27.0/text/WTFPL.txt",
+      "sha256": "13d8825a59e5e546d41e8711405d0f335a9934362a47c04a3b4280fa7932dc4a",
+      "retrieved": "2026-12-12"
+    },
+    {
+      "file": "SPDX-MIT.txt",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.27.0/text/MIT.txt",
+      "sha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5",
+      "retrieved": "2026-12-12"
+    }
+  ]
+}

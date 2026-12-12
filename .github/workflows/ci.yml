@@ -28,6 +28,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Environment and production dependency audit
+        shell: pwsh
+        run: |
+          pnpm env:check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm audit --prod --audit-level=low
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
       - name: TypeScript typecheck
         run: pnpm typecheck
 
@@ -39,3 +47,57 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      # Expensive release checks run only on the Phase 14 integration request.
+      - name: Verify Windows candidate and installed desktop
+        id: verified_setup
+        if: github.event_name == 'pull_request' && github.head_ref == 'release/phase14-rc'
+        shell: pwsh
+        run: |
+          pnpm package:win
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm verify:win-package
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $setup = Get-Item "dist/SCPT Setup ${version}.exe"
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Get-FileHash $setup.FullName -Algorithm SHA256
+          $install = Join-Path $env:RUNNER_TEMP "SCPT-Candidate"
+          $installStarted = Get-Date
+          $process = Start-Process $setup.FullName -ArgumentList "/S /currentuser /D=$install" -Wait -PassThru
+          if ($process.ExitCode) {
+            Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=$installStarted; Level=2} -ErrorAction SilentlyContinue |
+              Select-Object TimeCreated, ProviderName, Message | Format-List
+            throw "Installation NSIS en échec ($($process.ExitCode))"
+          }
+          $env:SCPT_E2E_EXECUTABLE = Join-Path $install "SCPT.exe"
+          try {
+            node scripts/phase12-electron-e2e.cjs
+            if ($LASTEXITCODE) { throw "Échec du parcours Electron installé" }
+            node scripts/phase13-prototype-e2e.cjs
+            if ($LASTEXITCODE) { throw "Échec du parcours logarithmes installé" }
+          } finally {
+            $uninstaller = Get-ChildItem $install -Filter "Uninstall*.exe" | Select-Object -First 1
+            if (!$uninstaller) { throw "Désinstalleur introuvable" }
+            $result = Start-Process $uninstaller.FullName -ArgumentList "/S _?=$install" -Wait -PassThru
+            if ($result.ExitCode -or (Test-Path $env:SCPT_E2E_EXECUTABLE)) { throw "Désinstallation incomplète" }
+          }
+
+      # Personal validation only: only encrypted content leaves the runner.
+      - name: Encrypt RC.3 installer for personal delivery
+        if: steps.verified_setup.outputs.version == '1.0.0-rc.3'
+        shell: pwsh
+        run: |
+          @'
+          const fs=require('node:fs'),crypto=require('node:crypto');const {pipeline}=require('node:stream/promises');(async()=>{const [src,dst]=process.argv.slice(2);const key=crypto.randomBytes(32),iv=crypto.randomBytes(12);const wrapped=crypto.publicEncrypt({key:"-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAtKM1J72XTGQFlhLiKfz8\nGV0SHLL4Kwuo78/zWW4MzBLiOHzIL6GO1Bu1x9qaB2HEcZDKBOakeM0OaYi1EfLK\nZ2TtzLE6SIy1AAsg/4EKaCucdN72WExy9tmk3cJ1qq9G4yNUKUQguOgJi6xt1TE7\ncSbO8K4L+Bdcbpc5pP20mt/Ip/5xVBdQj9VHRr/FXw4n3W8spqnGOlRJp3m6Oqid\nsiuTMOvAQE45GJWatppfjYzo0KJkpNKk6JvXE90rcra03qwI+duXFVu0jDnNbUm/\naTvG5gcfsCeZ811F4JUeS5V/+/sqetsYm0/b5Dze5tiUz+O9DFAj4EQhuINKzmd2\nLySXmeocOgT+MOh5AUUB+RdI+P20dxQ3NhcepEUxTHIUAERpLjYOiE+bTsnqpm+S\nA6Z2cu6fu0i0e98BJZyWmc1db8wCmRKrgTKot6SRoKThgTjt+GP/DX+0T2vKjQOj\nkj5LoWilFgCnv/WGlrvaFfuiIkhXrx5BWA/TRc+FHyNhAgMBAAE=\n-----END PUBLIC KEY-----",oaepHash:'sha256'},key);const cipher=crypto.createCipheriv('aes-256-gcm',key,iv);const header=Buffer.concat([wrapped,iv]);fs.writeFileSync(dst,header,{flag:'wx'});await pipeline(fs.createReadStream(src),cipher,fs.createWriteStream(dst,{flags:'a'}));fs.appendFileSync(dst,cipher.getAuthTag());})().catch(e=>{console.error(e.message);process.exitCode=1});
+          '@ | Set-Content -Encoding utf8 "$env:RUNNER_TEMP/encrypt.cjs"
+          node "$env:RUNNER_TEMP/encrypt.cjs" 'dist/SCPT Setup 1.0.0-rc.3.exe' 'dist/scpt-personal.enc'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: steps.verified_setup.outputs.version == '1.0.0-rc.3'
+        with:
+          name: scpt-rc3-personal-encrypted
+          path: dist/scpt-personal.enc
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error

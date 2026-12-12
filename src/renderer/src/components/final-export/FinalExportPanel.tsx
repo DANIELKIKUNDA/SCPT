@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Ban, CheckCircle2, FileText, FolderOpen, Play, RefreshCw, RotateCcw, Video } from 'lucide-react'
 import type { DeclinaisonDto, FinalExportDto, ProjectDto, RenderJobDto } from '../../../../shared/types/electron-api'
-import { unwrapIpc } from '../../lib/ipc'
+import { describeDiagnostic, unwrapIpc } from '../../lib/ipc'
 
 interface FinalExportPanelProps {
   project: ProjectDto
@@ -12,7 +12,7 @@ const STATUS_LABELS: Record<FinalExportDto['statut'], string> = {
   demande: 'Demandé',
   en_attente: 'En attente',
   en_preparation: 'Préparation',
-  en_encodage: 'Encodage FFmpeg',
+  en_encodage: 'Création du fichier vidéo',
   en_verification: 'Vérification FFprobe',
   termine: 'Terminé',
   echoue: 'Échoué',
@@ -210,7 +210,7 @@ export function FinalExportPanel({ project, declinaisons }: FinalExportPanelProp
                 </div>
               )}
 
-              {item.diagnostic && item.statut !== 'termine' && <p className="final-export-diagnostic">{item.diagnostic}</p>}
+              {item.diagnostic && item.statut !== 'termine' && <p className="final-export-diagnostic">{describeDiagnostic(item.diagnostic)}</p>}
 
               <div className="final-export-actions">
                 {item.actif && <button className="btn danger" onClick={() => void cancelExport(item)}><Ban size={13} /> Annuler</button>}

@@ -1,63 +1,30 @@
 # SCPT — Studio de Création Pédagogique et Technique
 
-Application de bureau Electron + React + TypeScript.
+SCPT permet à un enseignant de composer une leçon, de la narrer et d’en exporter une vidéo MP4 sur son ordinateur. Le catalogue et les projets utilisent SQLite. Le studio, les voix et les médias fonctionnent localement. Le rendu utilise un navigateur Chromium disponible sur le poste.
 
-## Phase 0 — Initialisation du dépôt
+**Cible Windows 11 x64 · Version candidate 1.0.0-rc.3.** Le verdict de la Phase 14 et les réserves de distribution figurent dans le [rapport de certification](docs/reports/scpt-v1-final-certification.md).
 
-Cette phase établit le socle technique minimal :
+- [Installer et utiliser le studio](docs/guide-v1.md)
+- [Ressources distribuées et licences](docs/distribution-v1.md)
+- [Manifeste de la Phase 14](PHASE14_PATCH_MANIFEST.md)
+- [Preuves historiques du prototype « Les logarithmes »](docs/reports/phase13-prototype-validation.md)
 
-- Electron avec contextIsolation et nodeIntegration: false
-- React 18 avec TypeScript strict
-- electron-vite pour le build
-- Vitest pour les tests
-- ESLint + Prettier pour la qualité de code
-- CI GitHub Actions avec Node.js 24 et pnpm
+## Développement et vérification
 
-## Prérequis
+Installez Node.js 24.15 ou ultérieur dans la branche 24.x et pnpm 9.15.9. SQLite 13 fournit un binaire Node-API pour les plateformes prises en charge. Lancez les commandes depuis la racine du dépôt.
 
-- **Node.js 24.x** (canonique pour le projet)
-- **pnpm** (le package manager est épinglé dans `package.json`)
-
-## Installation
-
-```bash
+```sh
 pnpm install --frozen-lockfile
+pnpm env:check
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+pnpm test:e2e:electron
 ```
 
-## Scripts disponibles
+`pnpm dev` ouvre le studio. Les commandes de bascule SQLite sont conservées. À l’installation, le binaire Node-API de SQLite 13 est réellement ouvert dans Node et Electron avant la mise en cache pour ces deux environnements. Exécutez les opérations qui remplacent le binaire actif l’une après l’autre.
 
-| Commande | Description |
-|---|---|
-| `pnpm dev` | Lance Electron en mode développement |
-| `pnpm build` | Build de production (main, preload, renderer) |
-| `pnpm typecheck` | Vérification TypeScript |
-| `pnpm lint` | Linting ESLint |
-| `pnpm format` | Formatage Prettier |
-| `pnpm test` | Tests Vitest |
-| `pnpm test:watch` | Tests Vitest en mode watch |
-| `pnpm package:win` | Packaging Windows (electron-builder) |
+Sur Windows x64, `pnpm package:win` prépare la composition Remotion puis l’installateur NSIS dans `dist/`. `pnpm verify:win-package` exige les artefacts. L’option `--config-only` contrôle uniquement les paramètres. Le scénario de référence se lance avec `node scripts/run-phase13-prototype.mjs` et utilise un profil de validation séparé dans `dist/phase13/`.
 
-## Structure
-
-```
-src/
-├── main/           # Processus principal Electron
-│   └── index.ts
-├── preload/        # Preload sécurisé (contextBridge)
-│   └── index.ts
-└── renderer/       # Interface React
-    ├── index.html
-    └── src/
-        ├── App.tsx
-        ├── App.test.tsx
-        ├── main.tsx
-        ├── global.d.ts
-        └── styles.css
-```
-
-## Licence
-
-Propriétaire — SCPT
-## Phase 12
-
-Le spike Playwright temporaire a été remplacé par `scripts/phase12-electron-e2e.cjs` et la commande reproductible `pnpm test:e2e:electron`. Voir `docs/reports/phase12-electron-e2e-implementation.md`.
+SCPT est un logiciel propriétaire. Les composants tiers conservent leurs conditions respectives.

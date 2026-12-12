@@ -66,8 +66,12 @@ export class FinalExportCoordinator {
     })
   }
 
-  async recoverProject(projectId: string): Promise<number> {
+  resumeProject(projectId: string): void {
     this.pausedProjects.delete(projectId)
+  }
+
+  async recoverProject(projectId: string): Promise<number> {
+    this.resumeProject(projectId)
     const context = this.options.contextFor(projectId)
     const items = await context.finalExports.findByStatuses(ProjetAudiovisuelId.from(projectId), [...ACTIVE_STATUSES])
     let recovered = 0

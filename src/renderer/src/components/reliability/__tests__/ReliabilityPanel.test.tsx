@@ -82,6 +82,23 @@ describe('ReliabilityPanel', () => {
     await waitFor(() => expect(onRestored).toHaveBeenCalledTimes(1))
   })
 
+  it.each(['IPC_ERROR', 'RESTORE_REOPEN_REQUIRED'])('handles a restore failure according to session state (%s)', async (code) => {
+    const message = 'Restauration impossible.'
+    installApi(overview(), {
+      reliabilityRestoreBackup: async () => ({ ok: false, error: { code, message } })
+    })
+    const onRestored = vi.fn(async () => undefined)
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<ReliabilityPanel project={project} onRestored={onRestored} />)
+    fireEvent.click(await screen.findByRole('button', { name: /restaurer/i }))
+    if (code === 'RESTORE_REOPEN_REQUIRED') {
+      await waitFor(() => expect(onRestored).toHaveBeenCalledWith(message))
+    } else {
+      expect(await screen.findByRole('alert')).toHaveTextContent(message)
+      expect(onRestored).not.toHaveBeenCalled()
+    }
+  })
+
   it('disables destructive cleanup and restore actions while a task is active', async () => {
     const value = overview({
       tasks: [{

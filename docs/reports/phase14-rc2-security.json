@@ -1,0 +1,79 @@
+{
+  "date": "2026-12-12",
+  "version": "1.0.0-rc.2",
+  "lockfileSha256": "6d249e49a2431d62482c5e7980964ce07104316fd9e26a518ab460771b3e2811",
+  "commands": {
+    "final-all": "pnpm audit --json",
+    "final-prod": "pnpm audit --prod --json"
+  },
+  "results": {
+    "before": {
+      "metadata": {
+        "vulnerabilities": {
+          "info": 0,
+          "low": 16,
+          "moderate": 82,
+          "high": 95,
+          "critical": 7
+        },
+        "dependencies": 1007,
+        "devDependencies": 0,
+        "optionalDependencies": 0,
+        "totalDependencies": 1007
+      },
+      "sha256": "a5ae4b0e9df1cc7e495d3ff2ae5ef44e02bd182c23c388353bf0f651bd81d37c",
+      "advisories": []
+    },
+    "final-all": {
+      "metadata": {
+        "vulnerabilities": {
+          "info": 0,
+          "low": 0,
+          "moderate": 1,
+          "high": 0,
+          "critical": 0
+        },
+        "dependencies": 944,
+        "devDependencies": 0,
+        "optionalDependencies": 0,
+        "totalDependencies": 944
+      },
+      "sha256": "0bf4b1967e22c011db57e7c423957bfe5c19590067459fa86976a00b0a2a2e05",
+      "advisories": [
+        {
+          "id": 1251594,
+          "url": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g",
+          "module": "glob",
+          "severity": "moderate",
+          "patchedVersions": ">=14.0.6",
+          "findings": [
+            {
+              "version": "7.2.3",
+              "paths": [
+                ". > electron-builder@26.18.0 > app-builder-lib@26.18.0 > electron-builder-squirrel-windows@26.18.0 > electron-winstaller@5.4.0 > temp@0.9.4 > rimraf@2.6.3 > glob@7.2.3",
+                ". > electron-builder-squirrel-windows@26.18.0 > electron-winstaller@5.4.0 > temp@0.9.4 > rimraf@2.6.3 > glob@7.2.3"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "final-prod": {
+      "metadata": {
+        "vulnerabilities": {
+          "info": 0,
+          "low": 0,
+          "moderate": 0,
+          "high": 0,
+          "critical": 0
+        },
+        "dependencies": 393,
+        "devDependencies": 0,
+        "optionalDependencies": 0,
+        "totalDependencies": 393
+      },
+      "sha256": "957831288744899804a15ac82c37245c36f991f863c40498bc9fe06f485e47b2",
+      "advisories": []
+    }
+  }
+}

@@ -248,7 +248,7 @@ export function resolveRemotionEntryPoint(appRoot: string): string {
   const resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath ?? appRoot
   const candidates = [
     resolve(appRoot, 'src', 'remotion', 'index.ts'),
-    resolve(resourcesPath, 'remotion', 'index.ts')
+    resolve(resourcesPath, 'remotion', 'index.html')
   ]
   const found = candidates.find((candidate) => existsSync(candidate))
   if (!found) throw new Error('RENDER_ENTRY_POINT_MISSING')

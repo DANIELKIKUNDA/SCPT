@@ -324,6 +324,7 @@ export interface ReliabilityOverviewDto {
 
 export interface ElectronAPI {
   systemPing: () => Promise<IpcResult<{ message: 'pong'; timestamp: number }>>
+  onMenuCommand?: (callback: (command: 'new-project' | 'projects' | 'save') => void) => () => void
   systemGetAppInfo: () => Promise<IpcResult<{
     name: string
     version: string
@@ -370,16 +371,16 @@ export interface ElectronAPI {
   scenesDelete: (input: { sceneId: string; projetId: string }) => Promise<IpcResult<{ deleted: boolean }>>
   scenesDuplicate: (input: { sceneId: string; projetId: string }) => Promise<IpcResult<SceneDto>>
   scenesReorder: (input: { projetId: string; orderedIds: string[] }) => Promise<IpcResult<{ reordered: boolean }>>
-  mediaImport: (input: { sourcePath: string; projetId: string }) => Promise<IpcResult<MediaDto & { thumbnailPath: string | null }>>
+  mediaImport: (input: { projetId: string }) => Promise<IpcResult<(MediaDto & { thumbnailPath: string | null }) | null>>
   mediaList: (projetId: string) => Promise<IpcResult<MediaDto[]>>
   mediaAssociate: (input: { sceneId: string; mediaId: string; projetId: string }) => Promise<IpcResult<{ associated: boolean }>>
   mediaMarkMissing: (input: { mediaId: string; projetId: string }) => Promise<IpcResult<{ id: string; statut: string }>>
-  mediaReplace: (input: { mediaId: string; projetId: string; sourcePath: string }) => Promise<IpcResult<{
+  mediaReplace: (input: { mediaId: string; projetId: string }) => Promise<IpcResult<{
     id: string
     cheminRelatif: string
     statut: string
     thumbnailPath: string | null
-  }>>
+  } | null>>
   mediaUpdateRights: (input: { mediaId: string; projetId: string; droits: MediaDto['droits'] }) => Promise<IpcResult<MediaDto>>
   narrationGet: (input: { projectId: string; langue: string }) => Promise<IpcResult<NarrationTrackDto>>
   narrationGenerate: (input: {

@@ -5,10 +5,11 @@
  * The suite uses an isolated Electron userData directory so it never touches a
  * user's real SCPT catalogue, preferences, projects or recovery data.
  */
+const { checkExampleScenes } = require('./check-example-scenes.cjs')
 const { _electron: electron } = require('playwright-core')
 const { mkdtempSync, rmSync } = require('node:fs')
 const { tmpdir } = require('node:os')
-const { join } = require('node:path')
+const { dirname, join } = require('node:path')
 
 const results = []
 const testRunId = Date.now()
@@ -34,13 +35,14 @@ async function main() {
   console.log(`[E2E] launching ${electronPath}`)
   const app = await electron.launch({
     executablePath: electronPath,
+    chromiumSandbox: true,
     args: [
       ...(packagedExecutable ? [] : [process.cwd()]),
       `--user-data-dir=${userDataDir}`,
       '--disable-gpu',
       '--disable-software-rasterizer'
     ],
-    cwd: process.cwd(),
+    cwd: packagedExecutable ? dirname(packagedExecutable) : process.cwd(),
     env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined },
     timeout: 90_000
   })
@@ -94,6 +96,12 @@ async function main() {
       }
       return JSON.stringify(layout)
     })
+
+    if (process.env.SCPT_E2E_SCREENSHOTS) {
+      const { mkdirSync } = require('node:fs')
+      mkdirSync(process.env.SCPT_E2E_SCREENSHOTS, { recursive: true })
+      await window.screenshot({ path: join(process.env.SCPT_E2E_SCREENSHOTS, 'accueil.png') })
+    }
 
     await assertStep('E2E_04_CREATE_AND_OPEN_PROJECT', async () => {
       await window.getByRole('button', { name: 'Nouveau projet' }).first().click()
@@ -152,6 +160,25 @@ async function main() {
       return `${tabs.length}/7 outils ouverts`
     })
 
+    await assertStep('IMPORT_IMAGE_VIA_NATIVE_SELECTION', async () => {
+      // Automate only the OS picker. The click, preload, IPC, file copy, thumbnail
+      // and SQLite record all use the running application.
+      await app.evaluate(({ dialog }, path) => {
+        const original = dialog.showOpenDialog
+        dialog.showOpenDialog = async () => {
+          dialog.showOpenDialog = original
+          return { canceled: false, filePaths: [path] }
+        }
+      }, join(__dirname, '..', 'build', 'icon.png'))
+      await window.getByRole('tab', { name: 'Médias' }).click()
+      await window.getByTitle('Importer un média', { exact: true }).click()
+      await window.getByText('icon.png', { exact: true }).waitFor()
+    })
+
+    if (process.env.SCPT_E2E_SCREENSHOTS) {
+      await window.screenshot({ path: join(process.env.SCPT_E2E_SCREENSHOTS, 'editeur.png') })
+    }
+
     await assertStep('E2E_09_CLOSE_REOPEN_PERSISTENCE', async () => {
       await window.getByRole('button', { name: /Projets/ }).first().click()
       await window.getByRole('heading', { name: 'Vos projets' }).waitFor({ timeout: 20_000 }).catch(async () => {
@@ -174,6 +201,83 @@ async function main() {
       return 'Ctrl+S OK'
     })
 
+    await assertStep('OUVERTURE_EXEMPLE_LOGARITHMES', async () => {
+      await window.getByRole('button', { name: /Projets/ }).first().click()
+      await window.getByRole('button', { name: 'Créer l’exemple « Les logarithmes »' }).click()
+      await checkExampleScenes(window, 10)
+      await window.setViewportSize({ width: 1024, height: 700 })
+      await checkExampleScenes(window, 10)
+      await window.setViewportSize({ width: 1366, height: 768 })
+      await window.getByRole('region', { name: 'Liste des scènes' }).getByText('La courbe de f(x) = log₂(x)', { exact: true }).click()
+      await window.getByRole('region', { name: 'Aperçu vidéo' }).waitFor()
+      if (process.env.SCPT_E2E_SCREENSHOTS) {
+        await window.screenshot({ path: join(process.env.SCPT_E2E_SCREENSHOTS, 'logarithmes.png') })
+      }
+    })
+
+    await assertStep('OUTILS_ACCESSIBLES_PETIT_ECRAN', async () => {
+      for (const [width, height] of [[1366, 650], [1024, 620]]) {
+        await window.setViewportSize({ width, height })
+        await window.getByRole('tab', { name: 'Narration' }).click()
+        const controls = window.locator('.narration-player-controls')
+        await controls.scrollIntoViewIfNeeded()
+        const reachable = await controls.evaluate((el) => {
+          const r = el.getBoundingClientRect()
+          const list = document.querySelector('.narration-take-list')
+          const workspace = document.querySelector('.editor-workspace')
+          return r.top >= 0 && r.bottom <= innerHeight + 1 && getComputedStyle(list).display !== 'none' &&
+            workspace.getBoundingClientRect().bottom <= innerHeight + 1
+        })
+        if (!reachable) throw new Error(`Commandes inaccessibles à ${width}×${height}`)
+        await window.getByRole('button', { name: 'Agrandir les outils' }).click()
+        await window.getByRole('button', { name: 'Suivant' }).click()
+        if ((await window.getByRole('tab', { name: 'Sous-titres' }).getAttribute('aria-selected')) !== 'true') throw new Error('Assistant : navigation incorrecte')
+        await window.getByRole('button', { name: 'Précédent' }).click()
+        await window.getByRole('button', { name: 'Afficher les scènes' }).click()
+      }
+      await window.setViewportSize({ width: 1366, height: 768 })
+      return '1366×650 et 1024×620, commandes et assistant accessibles'
+    })
+
+    await assertStep('RESTAURATION_EXEMPLE_APRES_MODIFICATION', async () => {
+      const title = window.getByPlaceholder('Titre de la scène')
+      const original = 'La courbe de f(x) = log₂(x)'
+      // React Hook Form updates the field after the scene list selection.
+      // Assert the exact known scene before editing and after reopening.
+      async function expectTitle(value) {
+        await window.waitForFunction(
+          (expected) => document.querySelector('input[placeholder="Titre de la scène"]')?.value === expected,
+          value, { timeout: 5000 }
+        )
+        if (await title.inputValue() !== value) throw new Error('Titre de scène inattendu')
+      }
+      await expectTitle(original)
+      await window.getByRole('tab', { name: 'Fiabilité' }).click()
+      const panel = window.getByRole('region', { name: 'Fiabilité et récupération' })
+      await panel.getByRole('button', { name: 'Créer un point de récupération' }).click()
+      const manual = panel.locator('.reliability-backup-row').filter({ hasText: 'Manuelle' })
+      await manual.waitFor()
+      await title.fill('Modification avant restauration')
+      await expectTitle('Modification avant restauration')
+      // Only automate the confirmation. The renderer must flush this pending
+      // edit before the main process creates its real pre-restore snapshot.
+      await window.evaluate(() => {
+        const confirm = window.confirm
+        window.confirm = (message) => {
+          window.confirm = confirm
+          return message.startsWith('Restaurer le point ')
+        }
+      })
+      await manual.getByRole('button', { name: 'Restaurer' }).click()
+      const example = window.locator('.project-item').filter({ hasText: 'Les logarithmes' })
+      await example.getByRole('button', { name: /Ouvrir/ }).click({ timeout: 20000 })
+      await checkExampleScenes(window, 10)
+      await window.getByRole('region', { name: 'Liste des scènes' }).getByText(original, { exact: true }).click()
+      await expectTitle(original)
+      await window.getByRole('tab', { name: 'Fiabilité' }).click()
+      await panel.getByText('Avant restauration', { exact: true }).waitFor()
+    })
+
     await assertStep('E2E_11_RENDERER_AND_MAIN_NO_FATAL_ERRORS', async () => {
       if (consoleErrors.length || pageErrors.length || mainFatalErrors.length) {
         throw new Error(JSON.stringify({
@@ -185,11 +289,11 @@ async function main() {
       return '0 renderer/page/main fatal errors'
     })
   } finally {
-    await app.close().catch(() => undefined)
+    await app.close()
   }
 
   await new Promise((resolve) => setTimeout(resolve, 300))
-  record('E2E_12_CLEAN_ELECTRON_CLOSE', electronProcess.exitCode !== null, `exitCode=${electronProcess.exitCode}`)
+  record('E2E_12_CLEAN_ELECTRON_CLOSE', electronProcess.exitCode === 0, `exitCode=${electronProcess.exitCode}`)
 
   const failed = results.filter((item) => !item.pass)
   console.log(`\nSCPT PHASE 12 ELECTRON E2E: ${results.length - failed.length}/${results.length} PASS`)

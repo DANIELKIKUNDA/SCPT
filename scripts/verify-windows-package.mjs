@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { join, resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '..')
@@ -30,11 +31,46 @@ check(pkg.build?.nsis?.createDesktopShortcut === 'always', 'Desktop shortcut ena
 
 const version = pkg.version
 const setup = join(root, 'dist', `SCPT Setup ${version}.exe`)
-if (process.argv.includes('--artifacts')) {
+if (!process.argv.includes('--config-only')) {
   check(existsSync(setup), `installer exists: dist/SCPT Setup ${version}.exe`)
   if (existsSync(setup)) check(statSync(setup).size > 0, 'installer is non-empty')
   check(existsSync(`${setup}.blockmap`), `blockmap exists: dist/SCPT Setup ${version}.exe.blockmap`)
-  check(existsSync(join(root, 'dist', 'win-unpacked', 'SCPT.exe')), 'portable packaged executable exists')
+  const unpacked = join(root, 'dist', 'win-unpacked')
+  const resources = join(unpacked, 'resources')
+  check(existsSync(join(unpacked, 'SCPT.exe')), 'application SCPT.exe')
+  for (const file of [
+    'app.asar', 'remotion/index.html', 'remotion/bundle.js', 'branding/scpt-icon.png',
+    'resources/piper/windows-x64/piper.exe', 'resources/voices/fr/fr_FR-siwis-medium/model.onnx',
+    'resources/voices/fr/fr_FR-siwis-medium/model.onnx.json',
+    'app.asar.unpacked/node_modules/ffmpeg-static/ffmpeg.exe',
+    'app.asar.unpacked/node_modules/@remotion/compositor-win32-x64-msvc/remotion.exe',
+    'app.asar.unpacked/node_modules/@remotion/compositor-win32-x64-msvc/ffmpeg.exe',
+    'app.asar.unpacked/node_modules/@remotion/compositor-win32-x64-msvc/ffprobe.exe',
+    'third-party/inventory.json', 'third-party/Electron-LICENSE', 'third-party/Electron-LICENSES.chromium.html',
+    'resources/legal/piper-runtime-sha256.json', 'resources/legal/espeak-ng-GPL-3.0.txt',
+    'resources/legal/onnxruntime-1.14.1-ThirdPartyNotices.txt',
+    'app.asar.unpacked/node_modules/better-sqlite3/build/Release/better_sqlite3.node'
+  ]) check(existsSync(join(resources, file)), file)
+  check(!existsSync(join(resources, 'resources/piper/windows-x64/libtashkeel_model.ort')), 'Arabic-only model excluded')
+  const inventoryPath = join(resources, 'third-party/inventory.json')
+  if (existsSync(inventoryPath)) {
+    const inventory = JSON.parse(readFileSync(inventoryPath, 'utf8'))
+    const digest = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
+    check(inventory.version === version && inventory.platform === 'win32' && inventory.arch === 'x64',
+      'notice inventory identifies this Windows x64 candidate')
+    check(inventory.lockfileSha256 === digest(join(root, 'pnpm-lock.yaml')), 'notice inventory matches the lockfile')
+    const notices = inventory.packages.flatMap((entry) => entry.files)
+    check(notices.length > 0 && notices.every((entry) => {
+      const file = join(resources, 'third-party', entry.path)
+      return existsSync(file) && digest(file) === entry.sha256
+    }), 'all inventoried notice files exist with matching SHA-256')
+    console.log(`Notice dossiers requiring legal review: ${inventory.packagesRequiringReview.length}`)
+    const runtime = JSON.parse(readFileSync(join(root, 'resources/legal/piper-runtime-sha256.json'), 'utf8'))
+    check(runtime.every((entry) => {
+      const file = join(resources, entry.path)
+      return existsSync(file) && digest(file) === entry.sha256
+    }), 'Piper runtime files match the recorded SHA-256')
+  }
 }
 
 for (const item of checks) console.log(`${item.condition ? 'PASS' : 'FAIL'}  ${item.label}`)

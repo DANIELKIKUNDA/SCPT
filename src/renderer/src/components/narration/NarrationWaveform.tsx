@@ -100,8 +100,8 @@ export function NarrationWaveform({ projectId, takeId }: NarrationWaveformProps)
       {!takeId && <p className="narration-wave-placeholder">Sélectionnez une prise pour l’écouter.</p>}
       {error && <p className="narration-wave-error" role="alert">{error}</p>}
       <div className="narration-player-controls">
-        <button className="icon-btn" onClick={() => void togglePlayback()} disabled={!ready} title={playing ? 'Pause' : 'Lire'}>
-          {playing ? <Pause size={15} /> : <Play size={15} />}
+        <button className="icon-btn" onClick={() => void togglePlayback()} disabled={!ready} aria-label={playing ? 'Mettre en pause' : 'Écouter la narration'} title={playing ? 'Pause' : 'Écouter la narration'}>
+          {playing ? <Pause size={15} /> : <Play size={15} />} {playing ? 'Pause' : 'Écouter'}
         </button>
         <button className="icon-btn" onClick={restart} disabled={!ready} title="Retour au début">
           <RotateCcw size={14} />

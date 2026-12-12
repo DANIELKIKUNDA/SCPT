@@ -1,8 +1,20 @@
 import { existsSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
 import { rm } from 'node:fs/promises'
 import { bundle } from '@remotion/bundler'
 import { makeCancelSignal, renderMedia, selectComposition } from '@remotion/renderer'
 import type { MoteurRenduPort, RenderEngineRequest, RenderEngineResult } from '../../application/ports/moteur-rendu.port'
+
+// Windows CreateProcess and its DLL loader need physical paths outside ASAR.
+// Use Remotion's public binariesDirectory option instead of mutating its module.
+let packagedBinariesDirectory: string | null = null
+export function configurePackagedCompositor(appPath: string): void {
+  const directory = join(appPath + '.unpacked', 'node_modules', '@remotion/compositor-win32-x64-msvc')
+  for (const executable of ['remotion.exe', 'ffmpeg.exe', 'ffprobe.exe']) {
+    if (!existsSync(join(directory, executable))) throw new Error('RENDER_ENGINE_MISSING')
+  }
+  packagedBinariesDirectory = directory
+}
 
 function cancelledError(): Error {
   return new Error('RENDER_CANCELLED')
@@ -32,7 +44,8 @@ export class RemotionRenderAdapter implements MoteurRenduPort {
       serveUrl,
       id: request.compositionId,
       inputProps: request.inputProps,
-      browserExecutable: request.browserExecutable
+      browserExecutable: request.browserExecutable,
+      binariesDirectory: packagedBinariesDirectory
     })
     if (options.signal.aborted) throw cancelledError()
 
@@ -48,6 +61,7 @@ export class RemotionRenderAdapter implements MoteurRenduPort {
         outputLocation: request.outputPath,
         inputProps: request.inputProps,
         browserExecutable: request.browserExecutable,
+        binariesDirectory: packagedBinariesDirectory,
         cancelSignal: cancellation.cancelSignal,
         onProgress: ({ progress }: { progress: number }) => {
           void options.onProgress({ progress })
@@ -77,6 +91,8 @@ export class RemotionRenderAdapter implements MoteurRenduPort {
   }
 
   private ensureBundle(entryPoint: string): Promise<string> {
+    // The installed composition is immutable and already compiled during packaging.
+    if (basename(entryPoint) === 'index.html') return Promise.resolve(dirname(entryPoint))
     if (this.bundlePromise && this.bundleEntryPoint === entryPoint) return this.bundlePromise
     this.bundleEntryPoint = entryPoint
     this.bundlePromise = bundle({ entryPoint })

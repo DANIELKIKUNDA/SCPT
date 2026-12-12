@@ -12,7 +12,7 @@ describe('App — Phase 12 premium shell', () => {
   it('présente la proposition de valeur du studio', () => {
     render(<App />)
     expect(screen.getByText(/Transformez vos idées en/)).toBeDefined()
-    expect(screen.getByText(/Studio audiovisuel local-first/)).toBeDefined()
+    expect(screen.getByText(/Studio audiovisuel hors ligne/)).toBeDefined()
   })
 
   it('expose les actions principales', () => {

@@ -141,7 +141,7 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
             ) : (
               <>
                 <button className="btn btn-sm" onClick={() => void importAudio()}><Import size={13} /> Importer WAV/MP3</button>
-                <button className="btn btn-sm btn-primary" onClick={() => void generate()} disabled={!text.trim()}><Mic2 size={13} /> Générer avec Piper</button>
+                <button className="btn btn-sm btn-primary" onClick={() => void generate()} disabled={!text.trim()}><Mic2 size={13} /> Générer la voix</button>
               </>
             )}
           </div>
@@ -153,7 +153,7 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
           aria-label="Texte de narration"
         />
         <div className="narration-hint">
-          <span>Voix : Français · SIWIS Medium</span>
+          <span>Voix française · Qualité standard</span>
           <button className="text-button" onClick={() => { setText(suggestedText); setTextTouched(false) }}>Reprendre le texte des scènes</button>
           {working && <span className="narration-working"><Loader2 size={13} className="spin" /> Génération en cours…</span>}
         </div>
@@ -180,7 +180,7 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
               >
                 <span className="take-main">
                   <strong>Prise {take.ordre}</strong>
-                  <small>{take.source === 'piper' ? 'Piper' : 'Import'} · {formatDuration(take.dureeMs)}</small>
+                  <small>{take.source === 'piper' ? 'Voix générée' : 'Audio importé'} · {formatDuration(take.dureeMs)}</small>
                 </span>
                 {final ? (
                   <span className="final-badge"><CheckCircle2 size={13} /> Finale</span>
@@ -189,7 +189,7 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
                     type="button"
                     className="take-select-final"
                     onClick={(event) => { event.stopPropagation(); void selectFinal(take.id) }}
-                  >Retenir</button>
+                  >Choisir</button>
                 )}
               </article>
             )
