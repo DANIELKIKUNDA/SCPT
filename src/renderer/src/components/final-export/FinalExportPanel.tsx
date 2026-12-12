@@ -12,7 +12,7 @@ const STATUS_LABELS: Record<FinalExportDto['statut'], string> = {
   demande: 'Demandé',
   en_attente: 'En attente',
   en_preparation: 'Préparation',
-  en_encodage: 'Encodage FFmpeg',
+  en_encodage: 'Création du fichier vidéo',
   en_verification: 'Vérification FFprobe',
   termine: 'Terminé',
   echoue: 'Échoué',

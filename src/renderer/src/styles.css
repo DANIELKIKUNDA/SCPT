@@ -2522,3 +2522,40 @@ html[data-reduce-motion="true"] .tool-spinner { animation:none; border-top-color
 .editor-workspace .scene-form :is(input, select, textarea) { width: 100%; min-width: 0; }
 .media-list .media-card { flex-basis: 430px; max-width: 100%; }
 .media-card-actions { flex-wrap: wrap; }
+
+/* Phase 14 RC.3 — fit the real available viewport, including smaller Windows screens. */
+.editor-workspace { height: 100dvh; min-height: 0; }
+.editor-layout { grid-template-rows: minmax(0, 1fr) minmax(0, 48%); }
+.editor-center { overflow: auto; }
+.editor-bottom { min-height: 0; overflow: hidden; }
+.editor-bottom-content { overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.editor-bottom-content > section { height: auto; min-height: 100%; }
+.editor-bottom-content .studio-tool-panel { min-width: 0; }
+.narration-panel { height: auto; grid-template-columns: minmax(0, .95fr) minmax(0, 1.45fr); grid-template-rows: auto auto; align-content: start; }
+.narration-panel > .tool-stage-banner { grid-column: 1 / -1; margin: 10px 12px 0; }
+.narration-authoring { border-color: var(--studio-line); }
+.narration-authoring textarea { color: var(--text); min-height: 96px; }
+.narration-title-row strong, .take-main strong { color: var(--text); }
+.narration-title-row span, .narration-hint, .narration-player-controls, .take-main small, .narration-empty, .narration-wave-placeholder { color: var(--muted); }
+.narration-takes { grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); }
+.narration-take-list { display: grid; max-height: 220px; overflow-y: auto; }
+.narration-waveform-shell { justify-content: flex-start; }
+.narration-title-row, .narration-actions, .narration-hint, .narration-player-controls { flex-wrap: wrap; }
+.narration-player-controls { order: -1; }
+.production-tools-heading { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; padding: 5px 10px; gap: 8px; border-bottom: 1px solid var(--studio-line); font-size: .75rem; font-weight: 700; }
+.production-tools-heading > div, .production-guide-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.production-guide { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; background: var(--studio-panel-2); border-bottom: 1px solid var(--studio-line); flex: 0 0 auto; }
+.production-guide > div:first-child { display: grid; gap: 3px; min-width: 0; }
+.production-guide strong { font-size: .76rem; color: var(--text); }
+.production-guide small { color: var(--muted); font-size: .7rem; line-height: 1.4; }
+.tools-expanded .editor-layout { grid-template-rows: minmax(0, 1fr); grid-template-areas: "bottom bottom bottom"; }
+.tools-expanded :is(.editor-left,.editor-center,.editor-right) { display: none; }
+@media(max-height: 750px) { .editor-layout { grid-template-rows: minmax(0, 1fr) minmax(0, 54%); } }
+@media(max-width: 1180px) { .editor-layout { grid-template-columns: minmax(180px, .7fr) minmax(260px, 1.3fr) minmax(220px, .8fr); } .narration-panel { grid-template-columns: minmax(0, 1fr); } .narration-takes { grid-template-columns: minmax(180px, .65fr) minmax(0, 1.35fr); } }
+@media(max-height: 620px) { .production-guide small { display: none; } }
+
+@media(max-width: 1050px) {
+  .narration-panel > .tool-stage-banner { flex-direction: row; align-items: center; gap: 8px; padding: 8px 10px; }
+  .narration-panel .tool-stage-metrics { width: auto; }
+  .narration-panel .tool-stage-metrics span { min-width: 55px; padding: 4px 6px; }
+}

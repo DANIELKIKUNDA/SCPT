@@ -61,7 +61,7 @@ function App(): JSX.Element {
 
       try {
         const info = unwrapIpc(await api.systemGetAppInfo())
-        if (!cancelled) setAppInfo(`${info.name} v${info.version} · Electron ${info.electronVersion}`)
+        if (!cancelled) setAppInfo(`${info.name} v${info.version}`)
       } catch {
         if (!cancelled) setAppInfo('indisponible')
       }
@@ -206,6 +206,21 @@ function App(): JSX.Element {
       useEditorStore.getState().setError(error instanceof Error ? error.message : 'Fermeture du projet impossible')
     }
   }
+
+  useEffect(() => {
+    return window.electronAPI?.onMenuCommand?.((command) => {
+      if (document.querySelector('dialog[open]')) return
+      if (command === 'save' && activeProject) {
+        void saveEditor().catch((error) => useEditorStore.getState().setError(error instanceof Error ? error.message : 'Sauvegarde impossible'))
+      } else if (command === 'projects' && activeProject) {
+        void closeEditor()
+      } else if (command === 'new-project') {
+        if (activeProject) {
+          void closeEditor().then(() => setShowCreateForm(true))
+        } else setShowCreateForm(true)
+      }
+    })
+  })
 
   if (activeProject) {
     return (

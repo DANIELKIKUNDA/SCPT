@@ -129,7 +129,7 @@ export function SceneProperties(): JSX.Element {
   }
 
   const visibleTextLabel = selectedScene.type === 'formule'
-    ? 'Formule KaTeX'
+    ? 'Formule mathématique'
     : selectedScene.type === 'diagramme'
       ? 'Données du diagramme'
       : 'Texte affiché'

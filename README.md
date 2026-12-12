@@ -2,7 +2,7 @@
 
 SCPT permet à un enseignant de composer une leçon, de la narrer et d’en exporter une vidéo MP4 sur son ordinateur. Le catalogue et les projets utilisent SQLite. Le studio, les voix et les médias fonctionnent localement. Le rendu utilise un navigateur Chromium disponible sur le poste.
 
-**Cible Windows 11 x64 · Version candidate 1.0.0-rc.2.** Le verdict de la Phase 14 et les réserves de distribution figurent dans le [rapport de certification](docs/reports/scpt-v1-final-certification.md).
+**Cible Windows 11 x64 · Version candidate 1.0.0-rc.3.** Le verdict de la Phase 14 et les réserves de distribution figurent dans le [rapport de certification](docs/reports/scpt-v1-final-certification.md).
 
 - [Installer et utiliser le studio](docs/guide-v1.md)
 - [Ressources distribuées et licences](docs/distribution-v1.md)

@@ -24,6 +24,8 @@ interface EditorWorkspaceProps {
 }
 
 export function EditorWorkspace({ project, reduceMotion, onClose, onSave, onRestored }: EditorWorkspaceProps): JSX.Element {
+  const [toolsExpanded, setToolsExpanded] = useState(false)
+  const [guideVisible, setGuideVisible] = useState(true)
   const [medias, setMedias] = useState<MediaDto[]>([])
   const [mediaLoading, setMediaLoading] = useState(false)
   const [subtitleTrack, setSubtitleTrack] = useState<SubtitleTrackDto | null>(null)
@@ -137,8 +139,20 @@ export function EditorWorkspace({ project, reduceMotion, onClose, onSave, onRest
     return () => window.clearTimeout(timer)
   }, [bottomTab, loadDeclinaisons, scenes, sourceRevision])
 
+  const guideSteps = [
+    { tab: 'narration', title: 'Ajouter une voix', hint: 'Vérifiez le texte, générez ou importez une voix, écoutez-la puis choisissez la prise finale.' },
+    { tab: 'subtitles', title: 'Préparer les sous-titres', hint: 'Générez les segments à partir de la narration, puis relisez et ajustez le texte.' },
+    { tab: 'media', title: 'Ajouter des médias', hint: 'Importez les images ou fichiers audio utiles à vos scènes.' },
+    { tab: 'declinaisons', title: 'Choisir les formats', hint: 'Préparez la version horizontale ou verticale de votre vidéo.' },
+    { tab: 'rendering', title: 'Préparer la vidéo', hint: 'Lancez le calcul de la vidéo pour le format choisi et attendez sa fin.' },
+    { tab: 'final-export', title: 'Exporter en MP4', hint: 'Choisissez le rendu terminé et créez le fichier final à partager.' },
+    { tab: 'reliability', title: 'Protéger le projet', hint: 'Créez un point de récupération avant une modification importante.' }
+  ] as const
+  const guideIndex = guideSteps.findIndex((step) => step.tab === bottomTab)
+  const step = guideSteps[guideIndex]!
+
   return (
-    <div className="editor-workspace">
+    <div className={`editor-workspace${toolsExpanded ? ' tools-expanded' : ''}`}>
       <AutoSave />
 
       <header className="editor-topbar">
@@ -181,6 +195,13 @@ export function EditorWorkspace({ project, reduceMotion, onClose, onSave, onRest
         <section className="editor-center"><PreviewPanel medias={medias} reduceMotion={reduceMotion} subtitles={subtitleTrack} showSubtitles={showSubtitles} declination={selectedDeclinaison} /></section>
         <aside className="editor-right"><SceneProperties /></aside>
         <section className="editor-bottom">
+          <div className="production-tools-heading">
+            <span>Atelier de production</span>
+            <div>
+              <button className="btn btn-sm" onClick={() => setGuideVisible(!guideVisible)} aria-pressed={guideVisible}>Assistant</button>
+              <button className="btn btn-sm" onClick={() => setToolsExpanded(!toolsExpanded)} aria-pressed={toolsExpanded}>{toolsExpanded ? 'Afficher les scènes' : 'Agrandir les outils'}</button>
+            </div>
+          </div>
           <div ref={tabListRef} className="editor-bottom-tabs" role="tablist" aria-label="Chaîne de production du projet" onKeyDown={handleTabKeyDown}>
             <button
               className={bottomTab === 'narration' ? 'active' : ''}
@@ -225,6 +246,13 @@ export function EditorWorkspace({ project, reduceMotion, onClose, onSave, onRest
               aria-selected={bottomTab === 'reliability'} id="tab-reliability" aria-controls="panel-reliability" tabIndex={bottomTab === 'reliability' ? 0 : -1}
             ><ShieldCheck size={14} /> Fiabilité</button>
           </div>
+          {guideVisible && <div className="production-guide" aria-label="Assistant de production">
+            <div><strong>{guideIndex + 1}/7 · {step.title}</strong><small>{step.hint}</small></div>
+            <div className="production-guide-actions">
+              <button className="btn btn-sm" disabled={guideIndex === 0} onClick={() => setBottomTab(guideSteps[guideIndex - 1]!.tab)}>Précédent</button>
+              <button className="btn btn-sm btn-primary" disabled={guideIndex === guideSteps.length - 1} onClick={() => setBottomTab(guideSteps[guideIndex + 1]!.tab)}>Suivant</button>
+            </div>
+          </div>}
           <div className="editor-bottom-content" id={`panel-${bottomTab}`} role="tabpanel" aria-labelledby={`tab-${bottomTab}`}>
             {bottomTab === 'narration' ? (
               <NarrationPanel project={project} scenes={scenes} onTrackChange={handleNarrationTrackChange} />

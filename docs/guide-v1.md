@@ -4,7 +4,7 @@
 
 Le poste cible est Windows 11 x64. Le dimensionnement prévu est de quatre cœurs, 8 Go de mémoire, 10 Go libres **hors projets** et un écran de 1366 × 768. Pour travailler en 1080p, la configuration recommandée est de six cœurs, 16 Go de mémoire, un SSD avec 30 Go libres et un écran de 1920 × 1080. Le rendu et les copies de sécurité requièrent de l’espace supplémentaire. Ces configurations sont des objectifs du produit.
 
-Utilisez l’installateur correspondant au candidat approuvé par votre établissement. Vérifiez son empreinte SHA-256 lorsqu’elle est fournie. Ouvrez **SCPT Setup 1.0.0-rc.2.exe**, choisissez l’installation pour votre compte et confirmez le dossier. Démarrez **SCPT** depuis le Bureau ou le menu Démarrer. L’utilisateur final peut travailler sans Node.js, pnpm ni dépôt source. Prévoyez Google Chrome installé localement pour le rendu. Un administrateur peut indiquer un autre exécutable Chromium compatible avec la variable `SCPT_RENDER_BROWSER`.
+Utilisez l’installateur correspondant au candidat approuvé par votre établissement. Vérifiez son empreinte SHA-256 lorsqu’elle est fournie. Ouvrez **SCPT Setup 1.0.0-rc.3.exe**, choisissez l’installation pour votre compte et confirmez le dossier. Démarrez **SCPT** depuis le Bureau ou le menu Démarrer. L’utilisateur final peut travailler sans Node.js, pnpm ni dépôt source. Prévoyez Google Chrome installé localement pour le rendu. Un administrateur peut indiquer un autre exécutable Chromium compatible avec la variable `SCPT_RENDER_BROWSER`.
 
 ## Préparer la première leçon
 
@@ -45,3 +45,17 @@ Pour une copie indépendante du disque, fermez tous les projets, quittez SCPT et
 | Diagnostic nécessaire | Consultez le diagnostic de la tâche. Le journal du studio installé se trouve sous `logs/scpt.log` dans le profil. Les journaux peuvent contenir des noms de fichiers locaux. |
 
 Le périmètre V1 et les contrôles encore ouverts sont détaillés dans le [rapport du candidat](reports/scpt-v1-final-certification.md).
+
+
+### Assistant et mises à jour
+
+Dans l'atelier de production, activez ou masquez l'assistant selon votre
+préférence. Les boutons Précédent et Suivant permettent de parcourir les
+sept outils sans obligation de terminer chacune des étapes. Agrandir les
+outils libère l'espace de travail et Afficher les scènes restaure les
+panneaux. Les contenus défilent à l'intérieur de la fenêtre. Dans le menu
+Aide, Premiers pas explique le parcours et Vérifier les mises à jour consulte
+le numéro du dernier candidat personnel. La vérification exige Internet,
+les fonctions essentielles restent locales. Le Setup privé est fourni
+séparément. Fermez le logiciel avant de l'installer et conservez une copie
+de sauvegarde de vos projets.

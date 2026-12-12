@@ -209,10 +209,34 @@ async function main() {
       await checkExampleScenes(window, 10)
       await window.setViewportSize({ width: 1366, height: 768 })
       await window.getByRole('region', { name: 'Liste des scènes' }).getByText('La courbe de f(x) = log₂(x)', { exact: true }).click()
-      await window.getByRole('region', { name: 'Prévisualisation Remotion' }).waitFor()
+      await window.getByRole('region', { name: 'Aperçu vidéo' }).waitFor()
       if (process.env.SCPT_E2E_SCREENSHOTS) {
         await window.screenshot({ path: join(process.env.SCPT_E2E_SCREENSHOTS, 'logarithmes.png') })
       }
+    })
+
+    await assertStep('OUTILS_ACCESSIBLES_PETIT_ECRAN', async () => {
+      for (const [width, height] of [[1366, 650], [1024, 620]]) {
+        await window.setViewportSize({ width, height })
+        await window.getByRole('tab', { name: 'Narration' }).click()
+        const controls = window.locator('.narration-player-controls')
+        await controls.scrollIntoViewIfNeeded()
+        const reachable = await controls.evaluate((el) => {
+          const r = el.getBoundingClientRect()
+          const list = document.querySelector('.narration-take-list')
+          const workspace = document.querySelector('.editor-workspace')
+          return r.top >= 0 && r.bottom <= innerHeight + 1 && getComputedStyle(list).display !== 'none' &&
+            workspace.getBoundingClientRect().bottom <= innerHeight + 1
+        })
+        if (!reachable) throw new Error(`Commandes inaccessibles à ${width}×${height}`)
+        await window.getByRole('button', { name: 'Agrandir les outils' }).click()
+        await window.getByRole('button', { name: 'Suivant' }).click()
+        if ((await window.getByRole('tab', { name: 'Sous-titres' }).getAttribute('aria-selected')) !== 'true') throw new Error('Assistant : navigation incorrecte')
+        await window.getByRole('button', { name: 'Précédent' }).click()
+        await window.getByRole('button', { name: 'Afficher les scènes' }).click()
+      }
+      await window.setViewportSize({ width: 1366, height: 768 })
+      return '1366×650 et 1024×620, commandes et assistant accessibles'
     })
 
     await assertStep('RESTAURATION_EXEMPLE_APRES_MODIFICATION', async () => {

@@ -40,7 +40,7 @@ function humanBytes(value: number): string {
 }
 
 function taskLabel(task: ReliabilityTaskDto): string {
-  return task.kind === 'render' ? 'Rendu Remotion' : 'Export final FFmpeg'
+  return task.kind === 'render' ? 'Préparation vidéo' : 'Export MP4'
 }
 
 export function ReliabilityPanel({ project, onRestored }: ReliabilityPanelProps): JSX.Element {
