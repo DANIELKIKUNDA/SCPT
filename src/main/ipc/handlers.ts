@@ -810,7 +810,7 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
     projectId: z.string().min(1),
     langue: z.string().min(1).max(10),
     texte: z.string().min(1).max(100000),
-    voixId: z.enum(['fr_FR-siwis-medium', 'fr_FR-upmc-jessica', 'fr_FR-upmc-pierre']),
+    voixId: z.enum(['fr_FR-siwis-medium', 'fr_FR-mls-claire', 'fr_FR-mls-grave']),
     sceneId: z.string().min(1).nullable().optional()
   })
   const NarrationImportSchema = z.object({

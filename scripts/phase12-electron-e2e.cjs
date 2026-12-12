@@ -273,23 +273,28 @@ async function main() {
     })
 
     if (process.platform === 'win32') {
-      await assertStep('VOIX_LOCALES_PIERRE_ET_JESSICA', async () => {
+      await assertStep('VOIX_LOCALES_GRAVE_ET_CLAIRE', async () => {
         await window.getByRole('tab', { name: 'Narration' }).click()
         await window.getByRole('button', { name: 'Agrandir les outils' }).click()
-        for (const [id, label] of [['fr_FR-upmc-pierre', 'Pierre'], ['fr_FR-upmc-jessica', 'Jessica']]) {
+        try {
+        for (const [id, label] of [['fr_FR-mls-grave', 'Voix grave'], ['fr_FR-mls-claire', 'Voix claire']]) {
           await window.getByLabel('Voix de narration').selectOption(id)
           await window.getByLabel('Texte de narration').fill('Bonjour. Ceci est une narration pédagogique de contrôle de la voix française.')
           await window.getByRole('button', { name: 'Générer la voix' }).click()
-          await window.getByText(new RegExp(label + ' ·')).waitFor({ timeout: 120000 })
+          await window.getByRole('button', { name: 'Générer la voix' }).waitFor({ timeout: 120000 })
+          const takeLabel = window.getByText(new RegExp(label + ' ·'))
+          await takeLabel.waitFor({ timeout: 5000 })
+          await takeLabel.click()
+          await window.locator('.narration-take.selected').filter({ hasText: label + ' ·' }).waitFor()
           const listen = window.getByRole('button', { name: 'Écouter la narration' })
           await listen.scrollIntoViewIfNeeded()
-          await window.waitForFunction(() => !document.querySelector('button[aria-label="Écouter la narration"]')?.disabled)
+          await window.waitForFunction(() => { const button = document.querySelector('button[aria-label="Écouter la narration"]'); return button && !button.disabled })
           await listen.click()
           await window.getByRole('button', { name: 'Mettre en pause' }).waitFor({ timeout: 4000 })
           await window.getByRole('button', { name: 'Mettre en pause' }).click()
           if (process.env.SCPT_E2E_SCREENSHOTS) await window.screenshot({ path: join(process.env.SCPT_E2E_SCREENSHOTS, 'voix-' + label + '.png') })
         }
-        await window.getByRole('button', { name: 'Afficher les scènes' }).click()
+        } finally { await window.getByRole('button', { name: 'Afficher les scènes' }).click() }
       })
     }
 

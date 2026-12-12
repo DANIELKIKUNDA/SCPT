@@ -96,6 +96,6 @@ export function defaultPiperExecutable(rootDir: string): string {
 }
 
 export function frenchVoices(rootDir: string): PiperVoiceConfig[] {
-  const modelPath = join(rootDir, 'resources', 'voices', 'fr', 'fr_FR-upmc-medium', 'model.onnx')
-  return [defaultFrenchVoice(rootDir), { voiceId: 'fr_FR-upmc-jessica', modelPath, speakerId: 0 }, { voiceId: 'fr_FR-upmc-pierre', modelPath, speakerId: 1 }]
+  const modelPath = join(rootDir, 'resources', 'voices', 'fr', 'fr_FR-mls-medium', 'model.onnx')
+  return [defaultFrenchVoice(rootDir), { voiceId: 'fr_FR-mls-claire', modelPath, speakerId: 1 }, { voiceId: 'fr_FR-mls-grave', modelPath, speakerId: 0 }]
 }

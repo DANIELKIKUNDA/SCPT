@@ -18,7 +18,7 @@ Utilisez l’installateur correspondant au candidat approuvé par votre établis
 
 | Étape | Action et résultat attendu |
 |---|---|
-| Narration | Dans **Narration**, relisez le texte, sélectionnez SIWIS, Jessica ou Pierre, puis choisissez **Générer la voix**, ou importez une voix WAV/MP3. Écoutez les prises et sélectionnez la prise finale. |
+| Narration | Dans **Narration**, relisez le texte, sélectionnez SIWIS, Voix claire ou Voix grave, puis choisissez **Générer la voix**, ou importez une voix WAV/MP3. Écoutez les prises et sélectionnez la prise finale. |
 | Sous-titres | Cliquez sur **Synchroniser**, corrigez les segments et leurs temps, puis **Valider**. La piste validée peut être exportée en SRT ou VTT. Après un changement de voix, resynchronisez-la. |
 | Aperçu | Dans le lecteur, choisissez **Scène** ou **Projet**. Utilisez **Lecture**, **Pause**, **Début** et les zones sûres pour vérifier les titres et sous-titres. |
 | Formats | Dans **Formats**, créez la déclinaison 16:9 (1920 × 1080), 9:16 (1080 × 1920) ou 1:1 (1080 × 1080). Vérifiez l’aperçu, validez la déclinaison puis marquez-la **Prête**. Après modification de la source, revérifiez sa version. |

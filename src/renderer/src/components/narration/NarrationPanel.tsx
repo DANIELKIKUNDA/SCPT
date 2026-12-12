@@ -154,7 +154,7 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
           aria-label="Texte de narration"
         />
         <div className="narration-hint">
-          <label className="voice-select">Choisir la voix <select aria-label="Voix de narration" value={voiceId} disabled={working} onChange={(event) => setVoiceId(event.target.value)}><option value="fr_FR-siwis-medium">SIWIS — féminine</option><option value="fr_FR-upmc-jessica">Jessica — féminine</option><option value="fr_FR-upmc-pierre">Pierre — masculine</option></select></label>
+          <label className="voice-select">Choisir la voix <select aria-label="Voix de narration" value={voiceId} disabled={working} onChange={(event) => setVoiceId(event.target.value)}><option value="fr_FR-siwis-medium">SIWIS — féminine</option><option value="fr_FR-mls-claire">Voix claire — français</option><option value="fr_FR-mls-grave">Voix grave — français</option></select></label>
           <button className="text-button" onClick={() => { setText(suggestedText); setTextTouched(false) }}>Reprendre le texte des scènes</button>
           {working && <span className="narration-working"><Loader2 size={13} className="spin" /> Génération en cours…</span>}
         </div>
@@ -181,7 +181,7 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
               >
                 <span className="take-main">
                   <strong>Prise {take.ordre}</strong>
-                  <small>{take.source === 'piper' ? (take.voixId === 'fr_FR-upmc-pierre' ? 'Pierre' : take.voixId === 'fr_FR-upmc-jessica' ? 'Jessica' : 'SIWIS') : 'Audio importé'} · {formatDuration(take.dureeMs)}</small>
+                  <small>{take.source === 'piper' ? (take.voixId === 'fr_FR-mls-grave' ? 'Voix grave' : take.voixId === 'fr_FR-mls-claire' ? 'Voix claire' : 'SIWIS') : 'Audio importé'} · {formatDuration(take.dureeMs)}</small>
                 </span>
                 {final ? (
                   <span className="final-badge"><CheckCircle2 size={13} /> Finale</span>
