@@ -44,11 +44,18 @@ describe('Phase 15 — coffre (codec simulé)', () => {
   it('refuse un coffre basic_text ou indisponible', () => {
     for (const storage of [{ ...codec, getSelectedStorageBackend: () => 'basic_text' }, { ...codec, isEncryptionAvailable: () => false }]) {
       const path = join(dir, 'ai.enc')
-      const vault = new AiKeyVault(path, storage)
+      const vault = new AiKeyVault(path, storage, 'linux')
       expect(() => vault.set('personal-secret', true)).toThrow()
       expect(existsSync(path)).toBe(false)
       vault.set('personal-secret', false)
       expect(vault.key).toBe('personal-secret')
     }
   })
+  it('utilise la disponibilité DPAPI sans appeler le sélecteur de backend Linux sur Windows', () => {
+    const vault = new AiKeyVault(join(dir, 'ai.enc'), { ...codec, getSelectedStorageBackend: () => { throw new Error('Linux only') } }, 'win32')
+    expect(vault.secure).toBe(true)
+    vault.set('synthetic-windows-key', true)
+    expect(vault.key).toBe('synthetic-windows-key')
+  })
+
 })

@@ -96,4 +96,16 @@ describe('Phase 15 — routeur IA', () => {
     expect(router.requestsRemaining).toBe(10)
   })
 
+  it('bloque le distant si la réservation durable échoue, sans bloquer le local', async () => {
+    const { gemini, local } = setup()
+    const reserve = vi.fn(() => { throw new Error('locked') })
+    const router = new AiRouter({ gemini, local }, 10, 4096, () => 4096, reserve)
+    await expect(router.generate(remote, true)).rejects.toThrow('locked')
+    expect(gemini.generate).not.toHaveBeenCalled()
+    expect(router.requestsRemaining).toBe(10)
+    await router.generate({ ...remote, provider: 'local' }, true)
+    expect(local.generate).toHaveBeenCalledOnce()
+    expect(reserve).toHaveBeenCalledOnce()
+  })
+
 })

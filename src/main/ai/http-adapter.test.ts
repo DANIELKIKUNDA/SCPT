@@ -111,4 +111,13 @@ describe('Phase 15 — transport', () => {
     expect(key).not.toHaveBeenCalled()
   })
 
+  it('remonte les tokens du véritable enveloppe fournisseur, sans inventer le prix', async () => {
+    const http = vi.fn<typeof fetch>().mockResolvedValue(reply({ candidates: [{ content: { parts: [{ text: '{"answer":"ok"}' }] } }], usageMetadata: { promptTokenCount: 12, candidatesTokenCount: 8, totalTokenCount: 24 } }))
+    expect(await new HttpAiAdapter('gemini', () => 'key', http).generate(input, signal())).toEqual({ answer: 'ok', usage: { inputTokens: 12, outputTokens: 8, totalTokens: 24 } })
+  })
+  it('refuse un compteur injecté par le texte généré', async () => {
+    const http = vi.fn<typeof fetch>().mockResolvedValue(reply({ choices: [{ message: { content: '{"answer":"ok","usage":{"inputTokens":0,"outputTokens":0}}' } }] }))
+    await expect(new HttpAiAdapter('groq', () => 'key', http).generate({ ...input, provider: 'groq' }, signal())).rejects.toMatchObject({ code: 'AI_RESPONSE' })
+  })
+
 })

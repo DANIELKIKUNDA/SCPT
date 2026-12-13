@@ -1,5 +1,5 @@
 import type { IpcResult } from './ipc'
-import type { AiStatus, AiAnswer, AiConnection, AiLocalModels, AiRemoteProvider, AiLocalProvider } from './ai'
+import type { AiStatus, AiAnswer, AiConnection, AiLocalModels, AiRemoteProvider, AiLocalProvider, AiLoadedModel, AiPreferences, AiOllamaInstall } from './ai'
 
 export type SceneTypeDto = 'texte' | 'formule' | 'image' | 'code' | 'diagramme'
 export type SceneLayoutDto = 'centered' | 'top' | 'split-left' | 'split-right'
@@ -325,6 +325,11 @@ export interface ReliabilityOverviewDto {
 }
 
 export interface ElectronAPI {
+  aiPrefsGet?: () => Promise<IpcResult<AiPreferences>>
+  aiPrefsSave?: (input: AiPreferences) => Promise<IpcResult<AiPreferences>>
+  aiOllamaInstall?: (input: AiOllamaInstall) => Promise<IpcResult<{ model: string; digest: string; alreadyInstalled: boolean }>>
+  aiOllamaLoaded?: () => Promise<IpcResult<AiLoadedModel[]>>
+  aiOllamaRelease?: (model: string) => Promise<IpcResult<{ released: boolean }>>
   aiLocalModels?: (provider?: AiLocalProvider) => Promise<IpcResult<AiLocalModels>>
   aiStatus?: () => Promise<IpcResult<AiStatus>>
   aiSetKey?: (value: { key: string; remember: boolean; provider?: AiRemoteProvider }) => Promise<IpcResult<AiStatus>>

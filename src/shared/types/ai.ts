@@ -10,12 +10,21 @@ export interface AiStatus {
   totalRamMiB: number
   availableRamMiB: number
   logicalCpus: number
+  architecture?: string
+  availableDiskMiB?: number
   busy: boolean
   requestsRemaining: number
   outputTokensRemaining?: number
   remoteAttempts?: number
   localAttempts?: number
+  dailyRemoteBudget?: { dateUtc: string; attemptsRemaining: number; outputTokensRemaining: number; available: boolean }
 }
-export interface AiAnswer { provider: AiProvider; model: string; answer: string }
+export interface AiUsage { inputTokens: number; outputTokens: number; totalTokens?: number }
+export interface AiAnswer { provider: AiProvider; model: string; answer: string; usage?: AiUsage }
+export interface AiLoadedModel { name: string; sizeBytes?: number; vramBytes?: number }
 
 export interface AiLocalModels { models: string[] }
+
+export interface AiPreferences { provider: AiProvider; model: string; profile: AiProfile }
+
+export interface AiOllamaInstall { model: string; digest: string }

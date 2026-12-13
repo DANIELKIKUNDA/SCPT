@@ -3,6 +3,11 @@ import { IPC_CHANNELS } from '../shared/ipc/channels'
 import type { ElectronAPI } from '../shared/types/electron-api'
 
 const electronAPI: ElectronAPI = {
+  aiPrefsGet: () => ipcRenderer.invoke(IPC_CHANNELS.AI_PREFS_GET),
+  aiPrefsSave: (input) => ipcRenderer.invoke(IPC_CHANNELS.AI_PREFS_SAVE, input),
+  aiOllamaInstall: (input) => ipcRenderer.invoke(IPC_CHANNELS.AI_OLLAMA_INSTALL, input),
+  aiOllamaLoaded: () => ipcRenderer.invoke(IPC_CHANNELS.AI_OLLAMA_LOADED),
+  aiOllamaRelease: (model) => ipcRenderer.invoke(IPC_CHANNELS.AI_OLLAMA_RELEASE, model),
   aiLocalModels: (provider) => ipcRenderer.invoke(IPC_CHANNELS.AI_LOCAL_MODELS, provider),
   aiStatus: () => ipcRenderer.invoke(IPC_CHANNELS.AI_STATUS),
   aiSetKey: (input) => ipcRenderer.invoke(IPC_CHANNELS.AI_SET_KEY, input),

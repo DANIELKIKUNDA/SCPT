@@ -1,3 +1,4 @@
+import { AiAnswerSchema, AiUsageSchema } from '../../shared/validation/ai-schema'
 import { AI_PROVIDERS, isLocalProvider, isModelAllowed } from '../../shared/types/ai-providers'
 import { aiProfile } from '../../shared/types/ai-policy'
 import { AiError, type AiAdapter } from '../../contexts/ai/application/ai-router'
@@ -61,7 +62,16 @@ export class HttpAiAdapter implements AiAdapter {
         throw new AiError('AI_UNAVAILABLE')
       }
       const payload = await readBounded(response)
-      try { return JSON.parse(extractText(this.provider, payload)) } catch { throw new AiError('AI_RESPONSE') }
+      try {
+        const answer = AiAnswerSchema.pick({ answer: true }).strict().parse(JSON.parse(extractText(this.provider, payload)))
+        // Trust only envelope metadata for counters, never model-generated JSON.
+        const meta = payload as { usage?: { prompt_tokens?: unknown; completion_tokens?: unknown; total_tokens?: unknown }; usageMetadata?: { promptTokenCount?: unknown; candidatesTokenCount?: unknown; totalTokenCount?: unknown } }
+        const candidate = this.provider === 'gemini'
+          ? { inputTokens: meta.usageMetadata?.promptTokenCount, outputTokens: meta.usageMetadata?.candidatesTokenCount, totalTokens: meta.usageMetadata?.totalTokenCount }
+          : { inputTokens: meta.usage?.prompt_tokens, outputTokens: meta.usage?.completion_tokens, totalTokens: meta.usage?.total_tokens }
+        const usage = AiUsageSchema.safeParse(candidate)
+        return { ...answer, ...(usage.success ? { usage: usage.data } : {}) }
+      } catch { throw new AiError('AI_RESPONSE') }
     } catch (error) {
       if (cancel.aborted) throw new AiError('AI_CANCELLED')
       if (timeout.aborted) throw new AiError('AI_TIMEOUT')

@@ -1,0 +1,116 @@
+name: V2 Phase 15 Windows validation
+on:
+  push:
+    branches: [development/v2]
+    paths:
+      - .github/workflows/v2-phase15-validation.yml
+      - scripts/phase15-electron-e2e.cjs
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm env:check
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+      - name: Package and verify Windows candidate (CI only, no publication)
+        shell: pwsh
+        run: |
+          pnpm package:win
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm verify:win-package
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $setup = Get-Item "dist/SCPT Setup ${version}.exe"
+          Get-FileHash $setup.FullName -Algorithm SHA256
+          $install = Join-Path $env:RUNNER_TEMP "SCPT-Phase15-Validation"
+          $process = Start-Process $setup.FullName -ArgumentList "/S /currentuser /D=$install" -Wait -PassThru
+          if ($process.ExitCode) { throw "Installation NSIS en échec ($($process.ExitCode))" }
+          $env:SCPT_E2E_EXECUTABLE = Join-Path $install "SCPT.exe"
+          try {
+            node scripts/phase12-electron-e2e.cjs
+            if ($LASTEXITCODE) { throw "Non-régression Electron en échec" }
+            node scripts/phase15-electron-e2e.cjs
+            if ($LASTEXITCODE) { throw "Socle IA installé en échec" }
+          } finally {
+            $uninstaller = Get-ChildItem $install -Filter "Uninstall*.exe" | Select-Object -First 1
+            if (!$uninstaller) { throw "Désinstalleur introuvable" }
+            $result = Start-Process $uninstaller.FullName -ArgumentList "/S _?=$install" -Wait -PassThru
+            if ($result.ExitCode -or (Test-Path $env:SCPT_E2E_EXECUTABLE)) { throw "Désinstallation incomplète" }
+          }
+  real-local-cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Retrieve and verify official runtime and manifest, ephemeral runner
+        shell: bash
+        env:
+          OLLAMA_HOST: 127.0.0.1:11434
+          OLLAMA_MODELS: ${{ runner.temp }}/scpt-ollama-models
+          OLLAMA_NUM_PARALLEL: 1
+          OLLAMA_MAX_LOADED_MODELS: 1
+          OLLAMA_CONTEXT_LENGTH: 2048
+          OLLAMA_KEEP_ALIVE: 5m
+        run: |
+          set -euo pipefail
+          runtime="$RUNNER_TEMP/scpt-ollama"
+          mkdir -p "$runtime"
+          # Official release metadata with a published SHA-256; fail closed when absent.
+          curl --proto '=https' -fsSL --retry 2 https://api.github.com/repos/ollama/ollama/releases/latest -o "$runtime/release.json"
+          readarray -t info < <(python3 - "$runtime/release.json" <<'PY'
+          import json,sys,re
+          rel=json.load(open(sys.argv[1]))
+          assets=[a for a in rel["assets"] if a["name"] in ("ollama-linux-amd64.tar.zst","ollama-linux-amd64.tgz")]
+          if not assets: raise SystemExit("Official runtime asset not found")
+          a=assets[0]; d=a.get("digest") or ""; url=a["browser_download_url"]
+          if not re.fullmatch(r"sha256:[a-f0-9]{64}",d) or not url.startswith("https://github.com/ollama/ollama/releases/download/"): raise SystemExit("Official SHA-256 unavailable")
+          print(rel["tag_name"]); print(a["name"]); print(url); print(d[7:])
+          PY
+          )
+          test "${#info[@]}" = 4
+          echo "Official release: ${info[0]}, asset: ${info[1]}, sha256: ${info[3]}"
+          curl --proto '=https' --proto-redir '=https' -fLsS --retry 2 "${info[2]}" -o "$runtime/${info[1]}"
+          echo "${info[3]}  $runtime/${info[1]}" | sha256sum -c -
+          if [[ "${info[1]}" == *.zst ]]; then tar --zstd -xf "$runtime/${info[1]}" -C "$runtime"; else tar -xzf "$runtime/${info[1]}" -C "$runtime"; fi
+          test -x "$runtime/bin/ollama"
+          # Registry manifest computed from exact bytes, not an invented or mutable local digest.
+          curl --proto '=https' -fsSL --retry 2 -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' 'https://registry.ollama.ai/v2/library/qwen2.5/manifests/0.5b' -o "$runtime/manifest.json"
+          python3 - "$runtime/manifest.json" <<'PY'
+          import json,sys
+          m=json.load(open(sys.argv[1]))
+          assert m["schemaVersion"]==2 and len(m["layers"])>0
+          # Only a small tagged public model in this ephemeral test; avoid unexpected huge download.
+          assert sum(x["size"] for x in m["layers"]) < 2000000000
+          PY
+          export SCPT_OLLAMA_MANIFEST_SHA256=$(sha256sum "$runtime/manifest.json" | cut -d' ' -f1)
+          echo "Registry manifest: $SCPT_OLLAMA_MANIFEST_SHA256"
+          "$runtime/bin/ollama" serve >"$runtime/server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; tail -15 "$runtime/server.log" || true' EXIT
+          ready=0; for i in $(seq 1 60); do if curl -fsS http://127.0.0.1:11434/api/version; then ready=1; break; fi; sleep 2; done
+          test "$ready" = 1
+          mkdir -p dist/phase15
+          node_modules/.bin/esbuild src/main/ai/http-adapter.ts src/main/ai/local-discovery.ts src/main/ai/ollama-lifecycle.ts src/main/ai/ollama-install.ts --bundle --platform=node --format=esm --packages=external --outdir=dist/phase15 --out-extension:.js=.mjs
+          node scripts/phase15-real-local-e2e.mjs

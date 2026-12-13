@@ -10,9 +10,9 @@ interface SecureStorage {
 }
 export class AiKeyVault {
   private sessionKey: string | undefined
-  constructor(private readonly path: string, private readonly storage: SecureStorage) {}
+  constructor(private readonly path: string, private readonly storage: SecureStorage, private readonly platform: NodeJS.Platform = process.platform) {}
   get secure(): boolean {
-    try { return this.storage.isEncryptionAvailable() && this.storage.getSelectedStorageBackend?.() !== 'basic_text' } catch { return false }
+    try { return this.storage.isEncryptionAvailable() && (this.platform !== 'linux' || this.storage.getSelectedStorageBackend?.() !== 'basic_text') } catch { return false }
   }
   get persisted(): boolean { return existsSync(this.path) }
   get key(): string | undefined {

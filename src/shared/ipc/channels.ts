@@ -1,4 +1,9 @@
 export const IPC_CHANNELS = {
+  AI_PREFS_GET: 'ai:prefs-get',
+  AI_PREFS_SAVE: 'ai:prefs-save',
+  AI_OLLAMA_INSTALL: 'ai:ollama-install',
+  AI_OLLAMA_LOADED: 'ai:ollama-loaded',
+  AI_OLLAMA_RELEASE: 'ai:ollama-release',
   AI_LOCAL_MODELS: 'ai:local-models',
   AI_STATUS: 'ai:status',
   AI_SET_KEY: 'ai:set-key',
