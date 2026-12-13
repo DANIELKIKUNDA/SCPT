@@ -248,7 +248,7 @@ export function EditorWorkspace({ project, reduceMotion, onClose, onSave, onRest
             ><ShieldCheck size={14} /> Fiabilité</button>
           </div>
           {guideVisible && <div className="production-guide" aria-label="Assistant de production">
-            <div><strong>{guideIndex + 1}/7 · {step.title}</strong><small>{step.hint}</small></div>
+            <div><strong>{scenes.length === 0 ? 'Commencez par créer une scène' : `${guideIndex + 1}/7 · ${step.title}`}</strong><small>{scenes.length === 0 ? 'Dans Scènes (à gauche), choisissez un type puis cliquez sur +. La narration vient après.' : step.hint}</small></div>
             <div className="production-guide-actions">
               <button className="btn btn-sm" disabled={guideIndex === 0} onClick={() => setBottomTab(guideSteps[guideIndex - 1]!.tab)}>Précédent</button>
               <button className="btn btn-sm btn-primary" disabled={guideIndex === guideSteps.length - 1} onClick={() => setBottomTab(guideSteps[guideIndex + 1]!.tab)}>Suivant</button>

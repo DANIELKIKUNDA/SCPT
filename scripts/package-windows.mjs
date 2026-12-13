@@ -9,6 +9,7 @@ try {
     throw new Error('Le paquet doit contenir les binaires natifs Windows x64 de SQLite, FFmpeg et Remotion. Construisez-le sur Windows x64.')
   }
   execFileSync(process.execPath, ['scripts/prepare-voice-resources.mjs'], { stdio: 'inherit' })
+  execFileSync(process.execPath, ['scripts/prepare-kokoro-resources.mjs'], { stdio: 'inherit' })
   execFileSync(process.execPath, [resolve('node_modules/electron-vite/bin/electron-vite.js'), 'build'], { stdio: 'inherit' })
   await bundle({ entryPoint: resolve('src/remotion/index.ts'), outDir: resolve('out/remotion') })
   execFileSync(process.execPath, ['scripts/generate-third-party-notices.mjs'], { stdio: 'inherit' })

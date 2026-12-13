@@ -1,3 +1,4 @@
+import { KokoroGenerationAdapter, KOKORO_VOICE_ID } from '../../contexts/projects/infrastructure/narration/kokoro-generation-adapter'
 import { ipcMain, app, dialog, shell, BrowserWindow, type IpcMainInvokeEvent } from 'electron'
 import { writeLogarithmScenes, logarithmProject } from '../examples/logarithmes'
 import { z } from 'zod'
@@ -126,6 +127,7 @@ const SceneCreateInputSchema = z.object({
 })
 
 const SceneUpdateInputSchema = z.object({
+  type: z.enum(SCENE_TYPES).optional(),
   sceneId: z.string().min(1),
   projetId: z.string().min(1),
   titre: z.string().max(300).nullable().optional(),
@@ -810,7 +812,8 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
     projectId: z.string().min(1),
     langue: z.string().min(1).max(10),
     texte: z.string().min(1).max(100000),
-    voixId: z.enum(['fr_FR-siwis-medium', 'fr_FR-mls-claire', 'fr_FR-mls-grave']),
+    voixId: z.enum(['fr_FR-siwis-medium', 'fr_FR-mls-claire', 'fr_FR-mls-grave', KOKORO_VOICE_ID]),
+    synchronizeScenes: z.boolean().optional(),
     sceneId: z.string().min(1).nullable().optional()
   })
   const NarrationImportSchema = z.object({
@@ -853,18 +856,30 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
     try {
       const narrationRepo = getNarrationRepo(projectId)
       const track = await new GetNarrationTrackUseCase(narrationRepo).execute(projectId, langue)
-      const updated = await new GenerateNarrationUseCase(narrationRepo, getPiperAdapter(projectId)).execute({
+      let sceneTimings: Array<{sceneId: string; dureeMs: number}> | undefined
+      let scenes: Array<{id: string; text: string}> | undefined
+      if (parsed.data.synchronizeScenes) {
+        if (voixId !== KOKORO_VOICE_ID) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'La synchronisation par scène utilise Kokoro.')
+        const sequence = await getSceneRepo(projectId).loadSequence(ProjetAudiovisuelId.from(projectId))
+        scenes = sequence.map(scene => ({id:scene.id.value,text:scene.narrationTexte?.trim() ?? ''}))
+        if (!scenes.length || scenes.some(scene => !scene.text) || scenes.map(scene => scene.text).join('\n\n') !== texte.trim()) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Toutes les scènes doivent avoir une narration enregistrée ; reprenez le texte des scènes.')
+      }
+      const updated = await new GenerateNarrationUseCase(narrationRepo, voixId === KOKORO_VOICE_ID ? new KokoroGenerationAdapter(manifestService.getProjectDir(projectId), join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'resources', 'kokoro')) : getPiperAdapter(projectId)).execute({
         track,
         texte,
         voixId,
         sceneId,
-        signal: controller.signal
+        signal: controller.signal,
+        scenes,
+        onGenerated: (audio) => { sceneTimings = audio.sceneTimings }
       })
       if (!updated.versionTexte.equals(track.versionTexte)) await markSubtitlesResync(projectId)
-      return ipcSuccess(serializeNarration(updated))
+      return ipcSuccess({ ...serializeNarration(updated), sceneTimings })
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Échec de génération de narration'
       const controlled: Record<string, string> = {
+        KOKORO_NOT_FOUND: 'Le modèle vocal Kokoro est absent. Réinstallez SCPT ou choisissez une autre voix.',
+        KOKORO_GENERATION_ERROR: 'La voix Kokoro n’a pas pu être générée. Réessayez avec un texte plus court ou une autre voix.',
         EMPTY_TEXT: 'Le texte de narration est vide.',
         PIPER_NOT_FOUND: 'Le moteur vocal Piper est absent.',
         VOICE_MODEL_ERROR: 'Le modèle vocal français est absent ou invalide.',

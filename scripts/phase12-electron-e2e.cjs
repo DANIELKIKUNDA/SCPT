@@ -131,6 +131,17 @@ async function main() {
       await window.setViewportSize({ width: 1366, height: 768 })
     })
 
+    await assertStep('MENU_MES_PROJETS_DIRECT', async () => {
+      await app.evaluate(({ Menu, BrowserWindow }) => {
+        const item = Menu.getApplicationMenu().items.find(i => i.label === 'Fichier').submenu.items.find(i => i.label === 'Mes projets')
+        item.click(item, BrowserWindow.getAllWindows()[0], {})
+      })
+      await window.getByRole('heading', { name: 'Mes projets' }).waitFor({ timeout: 10000 })
+      await window.getByRole('searchbox').waitFor()
+      if (await window.locator('.hero-panel').count()) throw new Error('Le catalogue est masqué par le panneau de bienvenue')
+      if (process.env.SCPT_E2E_SCREENSHOTS) await window.screenshot({path:join(process.env.SCPT_E2E_SCREENSHOTS,'catalogue-vide.png')})
+      await window.getByRole('button', { name: 'Accueil', exact: true }).click()
+    })
     await assertStep('E2E_04_CREATE_AND_OPEN_PROJECT', async () => {
       await window.getByRole('button', { name: 'Nouveau projet' }).first().click()
       const title = `E2E Phase 12 ${testRunId}`
@@ -167,6 +178,17 @@ async function main() {
       return sceneTitle
     })
 
+    await assertStep('CONVERSION_SCENE_SANS_PERTE', async () => {
+      await window.getByPlaceholder('Texte visible à l’écran').fill('v=d/t')
+      await window.getByRole('button', { name: /Sauvegarder/ }).click()
+      await window.getByText('Sauvegardé', { exact: true }).waitFor()
+      const before = await window.getByPlaceholder('Texte visible à l’écran').inputValue()
+      await window.getByRole('combobox', { name: 'Type de scène', exact: true }).selectOption('formule')
+      await window.getByLabel('Formule mathématique').waitFor()
+      if (await window.getByLabel('Formule mathématique').inputValue() !== before) throw new Error('Contenu de la scène perdu')
+      await window.getByRole('button', { name: /Sauvegarder/ }).click()
+      await window.getByText('Sauvegardé', { exact: true }).waitFor()
+    })
     await assertStep('E2E_07_PRODUCTION_TABS_AND_KEYBOARD', async () => {
       const narration = window.getByRole('tab', { name: 'Narration' })
       await narration.focus()
@@ -214,16 +236,19 @@ async function main() {
 
     await assertStep('E2E_09_CLOSE_REOPEN_PERSISTENCE', async () => {
       await window.getByRole('button', { name: /Projets/ }).first().click()
-      await window.getByRole('heading', { name: 'Vos projets' }).waitFor({ timeout: 20_000 }).catch(async () => {
-        await window.getByText('Projets récents').waitFor({ timeout: 20_000 })
-      })
+      await window.getByRole('heading', { name: 'Mes projets' }).waitFor({ timeout: 20_000 })
+      if (await window.locator('.hero-panel').count()) throw new Error('Le catalogue affiche encore le panneau de bienvenue')
+      await window.getByRole('searchbox').fill('E2E Phase 12 ' + testRunId)
       const projectCard = window.getByText(`E2E Phase 12 ${testRunId}`, { exact: true })
       await projectCard.waitFor({ timeout: 15_000 })
+      if (process.env.SCPT_E2E_SCREENSHOTS) await window.screenshot({path:join(process.env.SCPT_E2E_SCREENSHOTS,'catalogue-projets.png')})
       const card = projectCard.locator('xpath=ancestor::li[contains(@class,"project-item")]')
       await card.getByRole('button', { name: /Ouvrir/ }).click()
       await window.getByPlaceholder('Titre de la scène').waitFor({ timeout: 20_000 })
       const persistedTitle = await window.getByPlaceholder('Titre de la scène').inputValue()
       if (persistedTitle !== sceneTitle) throw new Error(`Titre persistant inattendu: ${persistedTitle}`)
+      if (await window.getByRole('combobox', { name: 'Type de scène', exact: true }).inputValue() !== 'formule') throw new Error('Type converti non persisté')
+      if (await window.getByLabel('Formule mathématique').inputValue() !== 'v=d/t') throw new Error('Formule non persistée')
       return `persisted=${persistedTitle}`
     })
 
@@ -234,8 +259,23 @@ async function main() {
       return 'Ctrl+S OK'
     })
 
+    if (process.platform === 'win32' || process.env.SCPT_E2E_KOKORO === '1') {
+      await assertStep('KOKORO_MINUTAGE_SCENE', async () => {
+        await window.getByRole('tab', { name: 'Narration' }).click()
+        await window.getByRole('button', { name: 'Agrandir les outils' }).click()
+        try {
+          await window.getByLabel('Voix de narration').selectOption('fr_FR-kokoro-siwis')
+          await window.getByRole('button', { name: 'Reprendre le texte des scènes' }).click()
+          await window.getByRole('button', { name: 'Générer avec minutage par scène' }).click()
+          await window.getByText('Durées mesurées sur la voix générée').waitFor({ timeout: 180000 })
+          await window.getByRole('button', { name: 'Adapter les durées des scènes' }).click()
+          await window.getByText('Sauvegardé', { exact: true }).waitFor()
+        } finally { await window.getByRole('button', { name: 'Afficher les scènes' }).click() }
+      })
+    }
     await assertStep('OUVERTURE_EXEMPLE_LOGARITHMES', async () => {
       await window.getByRole('button', { name: /Projets/ }).first().click()
+      await window.getByRole('button', { name: 'Accueil', exact: true }).click()
       await window.getByRole('button', { name: 'Créer l’exemple « Les logarithmes »' }).click()
       await checkExampleScenes(window, 10)
       await window.setViewportSize({ width: 1024, height: 700 })
@@ -273,11 +313,11 @@ async function main() {
     })
 
     if (process.platform === 'win32') {
-      await assertStep('VOIX_LOCALES_GRAVE_ET_CLAIRE', async () => {
+      await assertStep('VOIX_LOCALES_GRAVE_CLAIRE_KOKORO', async () => {
         await window.getByRole('tab', { name: 'Narration' }).click()
         await window.getByRole('button', { name: 'Agrandir les outils' }).click()
         try {
-        for (const [id, label] of [['fr_FR-mls-grave', 'Voix grave'], ['fr_FR-mls-claire', 'Voix claire']]) {
+        for (const [id, label] of [['fr_FR-mls-grave', 'Voix grave'], ['fr_FR-mls-claire', 'Voix claire'], ['fr_FR-kokoro-siwis', 'Kokoro']]) {
           await window.getByLabel('Voix de narration').selectOption(id)
           await window.getByLabel('Texte de narration').fill('Bonjour. Ceci est une narration pédagogique de contrôle de la voix française.')
           await window.getByRole('button', { name: 'Générer la voix' }).click()

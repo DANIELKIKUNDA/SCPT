@@ -4,7 +4,7 @@
 
 Le poste cible est Windows 11 x64. Le dimensionnement prévu est de quatre cœurs, 8 Go de mémoire, 10 Go libres **hors projets** et un écran de 1366 × 768. Pour travailler en 1080p, la configuration recommandée est de six cœurs, 16 Go de mémoire, un SSD avec 30 Go libres et un écran de 1920 × 1080. Le rendu et les copies de sécurité requièrent de l’espace supplémentaire. Ces configurations sont des objectifs du produit.
 
-Utilisez l’installateur correspondant au candidat approuvé par votre établissement. Vérifiez son empreinte SHA-256 lorsqu’elle est fournie. Ouvrez **SCPT Setup 1.0.0-rc.4.exe**, choisissez l’installation pour votre compte et confirmez le dossier. Démarrez **SCPT** depuis le Bureau ou le menu Démarrer. L’utilisateur final peut travailler sans Node.js, pnpm ni dépôt source. Prévoyez Google Chrome installé localement pour le rendu. Un administrateur peut indiquer un autre exécutable Chromium compatible avec la variable `SCPT_RENDER_BROWSER`.
+Utilisez l’installateur correspondant au candidat approuvé par votre établissement. Vérifiez son empreinte SHA-256 lorsqu’elle est fournie. Ouvrez **SCPT Setup 1.0.0-rc.5.exe**, choisissez l’installation pour votre compte et confirmez le dossier. Démarrez **SCPT** depuis le Bureau ou le menu Démarrer. L’utilisateur final peut travailler sans Node.js, pnpm ni dépôt source. Prévoyez Google Chrome installé localement pour le rendu. Un administrateur peut indiquer un autre exécutable Chromium compatible avec la variable `SCPT_RENDER_BROWSER`.
 
 ## Préparer la première leçon
 
@@ -61,3 +61,9 @@ séparément. Fermez le logiciel avant de l'installer et conservez une copie
 de sauvegarde de vos projets.
 
 **Affichage :** le bouton Taille normale restaure la fenêtre et le zoom. F11 bascule le plein écran, Échap le quitte et Ctrl+0 restaure la taille normale.
+
+### RC.5 : navigation et narration
+
+**Fichier → Mes projets** (Ctrl+Maj+O) ouvre directement le catalogue, sans devoir défiler jusqu'à celui-ci. La recherche est locale ; les projets ne sont ni déplacés ni supprimés. Dans une scène existante, utilisez **Type de scène** pour changer entre texte, formule, image, diagramme et code sans changer son identifiant. Les boutons Monter et Descendre offrent une alternative au glisser-déposer.
+
+Kokoro (voix française) est un moteur local supplémentaire, chargé uniquement lors de la génération. Les voix Piper et les enregistrements existants restent disponibles. Pour une narration enregistrée dans chaque scène, cliquez sur **Reprendre le texte des scènes**, puis **Générer avec minutage par scène**. Écoutez la prise, sélectionnez-la, et cliquez sur **Adapter les durées des scènes** si vous souhaitez appliquer les durées mesurées. Cette action modifie les durées, pas les contenus. Les segments inchangés sont réutilisés depuis un cache temporaire local ; après nettoyage, ils sont régénérés. Les sous-titres doivent être vérifiés séparément. La qualité subjective de diction doit être validée sur un vrai cours, et les pauses pédagogiques peuvent nécessiter des ajustements manuels.

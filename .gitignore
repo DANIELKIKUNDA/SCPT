@@ -7,3 +7,7 @@ Thumbs.db
 *.tsbuildinfo
 # Pinned build-time voice model; downloaded and verified by prepare-voice-resources.mjs.
 resources/voices/fr/fr_FR-mls-medium/model.onnx
+
+resources/kokoro/runtime/
+resources/kokoro/model/
+resources/kokoro/.prepare-*/

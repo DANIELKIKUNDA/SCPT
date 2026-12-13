@@ -19,6 +19,7 @@ export function saveEditor(): Promise<void> {
     for (const scene of state.scenes) {
       unwrapIpc(await api.scenesUpdate({
         sceneId: scene.id,
+        type: scene.type,
         projetId: state.projectId,
         titre: scene.titre,
         narrationTexte: scene.narrationTexte,

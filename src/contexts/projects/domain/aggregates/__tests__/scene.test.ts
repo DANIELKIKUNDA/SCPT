@@ -75,6 +75,13 @@ describe('Scene (domain invariants)', () => {
     expect(updated.version.value).toBe(2)
   })
 
+  it('converts scene type without losing identity or content', () => {
+    const scene = Scene.create({ projetId, ordre: 2, type: 'texte', titre: 'MRU', texteAffiche: 'v=d/t', narrationTexte: 'Bonjour', dureeMs: 35000 })
+    const converted = scene.update({ type: 'formule' })
+    expect(converted.toJSON()).toEqual({ ...scene.toJSON(), type: 'formule', version: scene.version.next() })
+    expect(() => scene.update({ type: 'unknown' as never })).toThrow('Invalid SceneType')
+  })
+
   it('update rejects negative duration', () => {
     const scene = Scene.create({ projetId, ordre: 1, type: 'texte' })
     expect(() => scene.update({ dureeMs: -1 })).toThrow('duration must be positive')

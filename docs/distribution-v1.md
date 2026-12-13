@@ -22,3 +22,7 @@ Références : [Piper et empreintes](../resources/PIPER-SOURCES.md), [avis natif
 ### Voix supplémentaires RC.4
 
 Le modèle MLS medium comporte 125 locuteurs ; SCPT expose les locuteurs 1840 (index 0, voix grave) et 3698 (index 1, voix claire). Corpus Multilingual LibriSpeech (OpenSLR 94) ; fiche originale et licence CC BY 4.0 du corpus sont incluses avec le modèle. La source Piper Voices est épinglée au commit `03b8afc6a42ab34599a268d00c874e0024f4345c` ; téléchargement de développement par `node scripts/prepare-voice-resources.mjs`, vérification SHA-256 et taille avant packaging. Les obligations de redistribution de la chaîne native et de Remotion restent BLOCKED ; aucune publication publique du Setup.
+
+### RC.5 — moteur Kokoro
+
+Le candidat ajoute Kokoro via les binaires natifs Sherpa-ONNX épinglés en version 1.13.8, avec le modèle multilingue int8 v1.0 (locuteur français 30). Voir [sources et empreintes](../resources/kokoro/SOURCES.md). Les notices du modèle sont intégrées ; les obligations de redistribution des dépendances natives restent BLOCKED. Aucune diffusion publique du Setup.

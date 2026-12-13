@@ -5,7 +5,7 @@ import { VersionMetier } from '../value-objects/version-metier'
 
 export type NarrationTrackStatus = 'brouillon' | 'generee' | 'validee' | 'obsolete'
 export type NarrationSegmentStatus = 'generee' | 'importee' | 'erreur' | 'annulee'
-export type NarrationSource = 'piper' | 'import'
+export type NarrationSource = 'piper' | 'kokoro' | 'import'
 
 export interface SegmentNarration {
   id: string

@@ -101,7 +101,7 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'Fichier', submenu: [
       { label: 'Nouveau projet', click: () => BrowserWindow.getFocusedWindow()?.webContents.send('scpt:menu-command', 'new-project') },
-      { label: 'Mes projets', click: () => BrowserWindow.getFocusedWindow()?.webContents.send('scpt:menu-command', 'projects') },
+      { label: 'Mes projets', accelerator: 'CmdOrCtrl+Shift+O', click: (_item, win) => (win instanceof BrowserWindow ? win : BrowserWindow.getFocusedWindow())?.webContents.send('scpt:menu-command', 'projects') },
       { label: 'Sauvegarder le projet', click: () => BrowserWindow.getFocusedWindow()?.webContents.send('scpt:menu-command', 'save') },
       { type: 'separator' }, { role: 'quit', label: 'Quitter SCPT' }
     ] },

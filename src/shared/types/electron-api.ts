@@ -70,7 +70,7 @@ export interface MediaDto {
 
 export type NarrationTrackStatusDto = 'brouillon' | 'generee' | 'validee' | 'obsolete'
 export type NarrationSegmentStatusDto = 'generee' | 'importee' | 'erreur' | 'annulee'
-export type NarrationSourceDto = 'piper' | 'import'
+export type NarrationSourceDto = 'piper' | 'kokoro' | 'import'
 
 export interface NarrationTakeDto {
   id: string
@@ -94,6 +94,7 @@ export interface NarrationTrackDto {
   priseFinaleId: string | null
   statut: NarrationTrackStatusDto
   versionTexte: number
+  sceneTimings?: Array<{sceneId: string; dureeMs: number}>
 }
 
 
@@ -360,6 +361,7 @@ export interface ElectronAPI {
     dureeMs?: number
   }) => Promise<IpcResult<SceneDto>>
   scenesUpdate: (input: {
+    type?: SceneTypeDto
     sceneId: string
     projetId: string
     titre?: string | null
@@ -389,6 +391,7 @@ export interface ElectronAPI {
     langue: string
     texte: string
     voixId: string
+    synchronizeScenes?: boolean
     sceneId?: string | null
   }) => Promise<IpcResult<NarrationTrackDto>>
   narrationImport: (input: {
