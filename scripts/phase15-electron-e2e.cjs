@@ -41,7 +41,7 @@ const server = createServer((req, res) => {
     } catch { res.writeHead(400); res.end() }
   })
 })
-async function launch() {
+async function launch(isolatedFixture = true) {
   const executablePath = process.env.SCPT_E2E_EXECUTABLE || require('electron')
   const packaged = Boolean(process.env.SCPT_E2E_EXECUTABLE)
   return electron.launch({ executablePath, chromiumSandbox: true, args: [...(packaged ? [] : [process.cwd()]), '--user-data-dir=' + root, '--disable-gpu', '--disable-software-rasterizer'], cwd: packaged ? dirname(executablePath) : process.cwd(), env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined }, timeout: 90000 })
@@ -53,6 +53,10 @@ async function main() {
     app = await launch()
     let page = await app.firstWindow({timeout:30000})
     await page.getByRole('heading', { name: /Transformez vos idées/i }).waitFor({timeout:30000})
+    const profile = await app.evaluate(({app}) => ({name:app.getName(),version:app.getVersion(),userData:app.getPath('userData')}))
+    assert.equal(profile.name,'SCPT V2 Preview')
+    assert.equal(profile.version,'2.0.0-alpha.1')
+    assert.equal(profile.userData.toLowerCase(),root.toLowerCase())
     assert.deepEqual(await page.evaluate(() => ({ process: typeof window.process, require: typeof window.require })), { process:'undefined', require:'undefined' })
     await page.getByRole('button', { name:'Configurer et tester un moteur IA' }).click()
     await page.getByText(/RAM :/).waitFor()
@@ -94,6 +98,12 @@ async function main() {
     const cleared = await page.evaluate(() => window.electronAPI.aiClearKey('gemini'))
     assert.equal(cleared.ok,true)
     assert.equal(existsSync(join(root,'ai','gemini.enc')),false)
+    await app.close(); app = await launch(false)
+    const defaultPage = await app.firstWindow({timeout:30000})
+    await defaultPage.getByRole('heading',{name:/Transformez vos idées/i}).waitFor({timeout:30000})
+    const defaultProfile = await app.evaluate(({app}) => ({ userData:app.getPath('userData'), appData:app.getPath('appData') }))
+    assert.equal(defaultProfile.userData.toLowerCase(),join(defaultProfile.appData,'SCPT-V2-Preview').toLowerCase())
+    console.log('PASS isolation du profil V2 par défaut distinct de RC.6')
     console.log('PASS Phase15 : vraie fenêtre Electron, isolation, consentement refusé puis simulé, TCP localhost, usage, déchargement, pull synthétique et empreinte, coffre Windows, redémarrage et suppression.')
   } finally {
     if (app) await app.close().catch(() => undefined)

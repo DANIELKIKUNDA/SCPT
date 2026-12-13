@@ -1,6 +1,6 @@
 {
-  "name": "scpt",
-  "version": "1.0.0-rc.6",
+  "name": "scpt-v2-preview",
+  "version": "2.0.0-alpha.1",
   "author": "SCPT",
   "description": "SCPT — Studio de Création Pédagogique et Technique",
   "main": "./out/main/index.js",
@@ -118,8 +118,8 @@
     }
   },
   "build": {
-    "appId": "com.scpt.app",
-    "productName": "SCPT",
+    "appId": "com.scpt.v2.preview",
+    "productName": "SCPT V2 Preview",
     "npmRebuild": false,
     "directories": {
       "output": "dist"
@@ -176,10 +176,10 @@
     "nsis": {
       "oneClick": false,
       "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
+      "allowToChangeInstallationDirectory": false,
       "deleteAppDataOnUninstall": false,
-      "shortcutName": "SCPT",
-      "uninstallDisplayName": "SCPT — Studio de Création Pédagogique et Technique",
+      "shortcutName": "SCPT V2 Preview",
+      "uninstallDisplayName": "SCPT V2 Preview — Validation Phase 15",
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
       "runAfterFinish": false,

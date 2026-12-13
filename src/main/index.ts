@@ -1,3 +1,4 @@
+import { PREVIEW_APP_ID } from './preview-profile'
 import { app, BrowserWindow, Menu, screen, dialog } from 'electron'
 import { pathToFileURL } from 'node:url'
 import { join } from 'path'
@@ -8,7 +9,7 @@ import { registerMediaProtocol, registerMediaScheme } from './protocols/media-pr
 
 registerMediaScheme()
 
-const WINDOWS_APP_USER_MODEL_ID = 'com.scpt.app'
+const WINDOWS_APP_USER_MODEL_ID = PREVIEW_APP_ID
 
 const rendererFile = join(__dirname, '../renderer/index.html')
 function rendererLocation(): string {
@@ -25,30 +26,12 @@ function rendererLocation(): string {
 
 // The public feed contains version metadata only. No private installer URL or token.
 async function checkPersonalUpdate(): Promise<void> {
-  const current = app.getVersion()
-  const parseVersion = (value: string): number[] | null => {
-    const match = /^(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?$/.exec(value)
-    return match ? [Number(match[1]), Number(match[2]), Number(match[3]), match[4] ? Number(match[4]) : Number.MAX_SAFE_INTEGER] : null
-  }
-  try {
-    const response = await fetch('https://raw.githubusercontent.com/DANIELKIKUNDA/SCPT/release/phase14-rc/docs/releases/personal-channel.json', { redirect: 'error', signal: AbortSignal.timeout(8000) })
-    if (!response.ok) throw new Error('Canal indisponible')
-    const raw = await response.text()
-    if (raw.length > 2048) throw new Error('Réponse invalide')
-    const feed = JSON.parse(raw) as { version?: unknown; channel?: unknown; delivery?: unknown }
-    const installed = parseVersion(current)
-    const available = typeof feed.version === 'string' ? parseVersion(feed.version) : null
-    if (!installed || !available || feed.channel !== 'personal' || feed.delivery !== 'private') throw new Error('Version invalide')
-    const index = available.findIndex((value, i) => value !== installed[i])
-    const newer = index >= 0 && available[index]! > installed[index]!
-    await dialog.showMessageBox({
-      type: 'info', title: 'Mises à jour SCPT',
-      message: newer ? 'Une nouvelle version est disponible' : 'Votre version est à jour',
-      detail: newer ? `Version installée : ${current}\nVersion disponible : ${feed.version}\nRécupérez votre installateur privé par le canal de livraison SCPT. Fermez le logiciel avant de lancer le Setup.` : `Version installée : ${current}\nCanal personnel : ${feed.version}`
-    })
-  } catch {
-    await dialog.showMessageBox({ type: 'info', title: 'Mises à jour SCPT', message: 'Vérification indisponible', detail: 'Vérifiez votre connexion Internet et réessayez. SCPT reste utilisable hors ligne.' })
-  }
+  await dialog.showMessageBox({
+    type: 'info',
+    title: 'SCPT V2 Preview',
+    message: 'Version expérimentale privée',
+    detail: 'Cette version reste séparée du canal RC.6. Les mises à jour seront fournies par un installateur privé de validation.'
+  })
 }
 
 function createWindow(): void {

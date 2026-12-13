@@ -74,4 +74,19 @@ describe('Phase 15 — configuration utilisateur', () => {
     expect(aiTest).not.toHaveBeenCalled()
   })
 
+  it('préremplit seulement le modèle pilote et ne déclenche aucun téléchargement', async () => {
+    const aiStatus = vi.fn(async () => ({ ok: true as const, data: status }))
+    const aiOllamaInstall = vi.fn()
+    Object.defineProperty(window, 'electronAPI', { configurable: true, value: { aiStatus, aiOllamaInstall } })
+    render(<AiSettings />)
+    fireEvent.click(screen.getByRole('button', { name: 'Configurer et tester un moteur IA' }))
+    await waitFor(() => expect(aiStatus).toHaveBeenCalled())
+    fireEvent.change(screen.getByLabelText('Moteur'), { target: { value: 'ollama' } })
+    fireEvent.click(screen.getByText('Installer un modèle avec empreinte connue (avancé)'))
+    fireEvent.click(screen.getByRole('button', { name: /Préremplir Qwen2.5/ }))
+    expect((screen.getByLabelText('Identifiant du modèle (tel que fourni par votre moteur)') as HTMLInputElement).value).toBe('qwen2.5:0.5b')
+    expect((screen.getByLabelText('SHA-256 attendu du manifeste') as HTMLInputElement).value).toBe('a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67')
+    expect(aiOllamaInstall).not.toHaveBeenCalled()
+  })
+
 })

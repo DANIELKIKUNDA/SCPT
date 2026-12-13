@@ -26,7 +26,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm build
-      - name: Package and verify Windows candidate (CI only, no publication)
+      - name: Package and verify isolated Windows preview
         shell: pwsh
         run: |
           pnpm package:win
@@ -34,12 +34,12 @@ jobs:
           pnpm verify:win-package
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $setup = Get-Item "dist/SCPT Setup ${version}.exe"
+          $setup = Get-Item "dist/SCPT V2 Preview Setup ${version}.exe"
           Get-FileHash $setup.FullName -Algorithm SHA256
           $install = Join-Path $env:RUNNER_TEMP "SCPT-Phase15-Validation"
           $process = Start-Process $setup.FullName -ArgumentList "/S /currentuser /D=$install" -Wait -PassThru
           if ($process.ExitCode) { throw "Installation NSIS en échec ($($process.ExitCode))" }
-          $env:SCPT_E2E_EXECUTABLE = Join-Path $install "SCPT.exe"
+          $env:SCPT_E2E_EXECUTABLE = Join-Path $install "SCPT V2 Preview.exe"
           try {
             node scripts/phase12-electron-e2e.cjs
             if ($LASTEXITCODE) { throw "Non-régression Electron en échec" }
@@ -51,6 +51,110 @@ jobs:
             $result = Start-Process $uninstaller.FullName -ArgumentList "/S _?=$install" -Wait -PassThru
             if ($result.ExitCode -or (Test-Path $env:SCPT_E2E_EXECUTABLE)) { throw "Désinstallation incomplète" }
           }
+      - name: Encrypt and split verified private preview
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          node scripts/encrypt-private-preview.cjs "dist/SCPT V2 Preview Setup ${version}.exe" dist/scpt-v2-personal.enc
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node scripts/split-private-preview.cjs dist/scpt-v2-personal.enc dist/preview-chunks
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/preview-chunks/part-00') != ''
+        with:
+          name: scpt-v2-preview-encrypted-00
+          path: dist/preview-chunks/part-00
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/preview-chunks/part-01') != ''
+        with:
+          name: scpt-v2-preview-encrypted-01
+          path: dist/preview-chunks/part-01
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/preview-chunks/part-02') != ''
+        with:
+          name: scpt-v2-preview-encrypted-02
+          path: dist/preview-chunks/part-02
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/preview-chunks/part-03') != ''
+        with:
+          name: scpt-v2-preview-encrypted-03
+          path: dist/preview-chunks/part-03
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/preview-chunks/part-04') != ''
+        with:
+          name: scpt-v2-preview-encrypted-04
+          path: dist/preview-chunks/part-04
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/preview-chunks/part-05') != ''
+        with:
+          name: scpt-v2-preview-encrypted-05
+          path: dist/preview-chunks/part-05
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/preview-chunks/part-06') != ''
+        with:
+          name: scpt-v2-preview-encrypted-06
+          path: dist/preview-chunks/part-06
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/preview-chunks/part-07') != ''
+        with:
+          name: scpt-v2-preview-encrypted-07
+          path: dist/preview-chunks/part-07
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/preview-chunks/part-08') != ''
+        with:
+          name: scpt-v2-preview-encrypted-08
+          path: dist/preview-chunks/part-08
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/preview-chunks/part-09') != ''
+        with:
+          name: scpt-v2-preview-encrypted-09
+          path: dist/preview-chunks/part-09
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/preview-chunks/part-10') != ''
+        with:
+          name: scpt-v2-preview-encrypted-10
+          path: dist/preview-chunks/part-10
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/preview-chunks/part-11') != ''
+        with:
+          name: scpt-v2-preview-encrypted-11
+          path: dist/preview-chunks/part-11
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
   real-local-cpu:
     # Preserve successful real-local evidence for a Windows-only robot correction.
     if: ${{ !contains(github.event.head_commit.message, '[windows-only]') }}
