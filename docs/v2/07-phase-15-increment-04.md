@@ -44,3 +44,9 @@ Le second job CI Ubuntu tente un runtime officiel Ollama dont l'asset publié es
 | Inférence locale réelle | NOT RUN | Job éphémère à exécuter |
 | Services distants réels | BLOCKED | Clés personnelles et conditions fournisseur non disponibles |
 | Phase 15 | BLOCKED | Vérifications réelles restantes, pas de passage phase 16 |
+
+## Première exécution CI 49148533329
+
+Job local 151189788000 PASS : Ollama v0.40.22 officiel, archive SHA-256 `6145ff43ff5238ad5ff4ddec271f45ab87e6f068dd6be8c288b95417e78c4bc2`, manifeste Qwen2.5 0.5B SHA-256 `a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67`. Inférence JSON réelle 1570 ms, 84 tokens entrée/8 sortie/92 total signalés, déchargement PASS. Aucune preuve de qualité pédagogique ni de performance sur le Lenovo.
+
+Job Windows 151189787586 : 476/476 tests PASS, build PASS, NSIS 60/60, Phase 12 Electron installé 22/22 PASS. Robot phase 15 FAIL au sélecteur Playwright ambigu (Moteur/Identifiant du moteur) avant l'appel IA. Correction du sélecteur exact dans le robot uniquement et relance Windows ; pas de nouvelle demande de modèle Ollama déjà testée.

@@ -52,6 +52,8 @@ jobs:
             if ($result.ExitCode -or (Test-Path $env:SCPT_E2E_EXECUTABLE)) { throw "Désinstallation incomplète" }
           }
   real-local-cpu:
+    # Preserve successful real-local evidence for a Windows-only robot correction.
+    if: ${{ !contains(github.event.head_commit.message, '[windows-only]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

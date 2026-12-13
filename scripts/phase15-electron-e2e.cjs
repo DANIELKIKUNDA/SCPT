@@ -56,9 +56,9 @@ async function main() {
     assert.deepEqual(await page.evaluate(() => ({ process: typeof window.process, require: typeof window.require })), { process:'undefined', require:'undefined' })
     await page.getByRole('button', { name:'Configurer et tester un moteur IA' }).click()
     await page.getByText(/RAM :/).waitFor()
-    await page.getByLabel('Moteur').selectOption('ollama')
+    await page.getByLabel('Moteur', { exact: true }).selectOption('ollama')
     await page.getByRole('button', { name:'Détecter les modèles locaux' }).click()
-    await page.getByLabel('Modèles détectés').selectOption('stub:1b')
+    await page.getByLabel('Modèles détectés', { exact: true }).selectOption('stub:1b')
     await page.getByRole('button', { name:'Mémoriser ce choix' }).click()
     await page.getByText('Préférences enregistrées, sans clé ni question.').waitFor()
     // The native modal is intercepted ONLY in this test, first refusal then explicit consent.
