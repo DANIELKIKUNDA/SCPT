@@ -56,4 +56,22 @@ describe('Phase 15 — configuration utilisateur', () => {
     expect(aiTest).not.toHaveBeenCalled()
   })
 
+  it('maintient les clés indépendantes et refuse un modèle OpenRouter non free dans l’interface', async () => {
+    const aiStatus = vi.fn(async () => ({ ok: true as const, data: { ...status, providerKeys: { gemini: { configured: true, persisted: false }, groq: { configured: true, persisted: false }, openrouter: { configured: true, persisted: false } } } }))
+    const aiTest = vi.fn()
+    Object.defineProperty(window, 'electronAPI', { configurable: true, value: { aiStatus, aiTest } })
+    render(<AiSettings />)
+    fireEvent.click(screen.getByRole('button', { name: 'Configurer et tester un moteur IA' }))
+    await waitFor(() => expect(aiStatus).toHaveBeenCalled())
+    fireEvent.change(screen.getByLabelText('Moteur'), { target: { value: 'groq' } })
+    fireEvent.change(screen.getByLabelText(/Clé API Groq/), { target: { value: 'test-secret-entry' } })
+    fireEvent.change(screen.getByLabelText('Moteur'), { target: { value: 'openrouter' } })
+    expect((screen.getByLabelText(/Clé API OpenRouter/) as HTMLInputElement).value).toBe('')
+    fireEvent.change(screen.getByLabelText('Identifiant du modèle (tel que fourni par votre moteur)'), { target: { value: 'organisation/model' } })
+    expect((screen.getByRole('button', { name: 'Tester avec consentement' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.change(screen.getByLabelText('Identifiant du modèle (tel que fourni par votre moteur)'), { target: { value: 'organisation/model:free' } })
+    expect((screen.getByRole('button', { name: 'Tester avec consentement' }) as HTMLButtonElement).disabled).toBe(false)
+    expect(aiTest).not.toHaveBeenCalled()
+  })
+
 })

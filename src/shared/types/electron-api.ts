@@ -1,5 +1,5 @@
 import type { IpcResult } from './ipc'
-import type { AiStatus, AiAnswer, AiConnection, AiLocalModels } from './ai'
+import type { AiStatus, AiAnswer, AiConnection, AiLocalModels, AiRemoteProvider, AiLocalProvider } from './ai'
 
 export type SceneTypeDto = 'texte' | 'formule' | 'image' | 'code' | 'diagramme'
 export type SceneLayoutDto = 'centered' | 'top' | 'split-left' | 'split-right'
@@ -325,10 +325,10 @@ export interface ReliabilityOverviewDto {
 }
 
 export interface ElectronAPI {
-  aiLocalModels?: () => Promise<IpcResult<AiLocalModels>>
+  aiLocalModels?: (provider?: AiLocalProvider) => Promise<IpcResult<AiLocalModels>>
   aiStatus?: () => Promise<IpcResult<AiStatus>>
-  aiSetKey?: (value: { key: string; remember: boolean }) => Promise<IpcResult<AiStatus>>
-  aiClearKey?: () => Promise<IpcResult<AiStatus>>
+  aiSetKey?: (value: { key: string; remember: boolean; provider?: AiRemoteProvider }) => Promise<IpcResult<AiStatus>>
+  aiClearKey?: (provider?: AiRemoteProvider) => Promise<IpcResult<AiStatus>>
   aiTest?: (input: AiConnection) => Promise<IpcResult<AiAnswer>>
   aiCancel?: () => Promise<IpcResult<{ cancelled: boolean }>>
   systemPing: () => Promise<IpcResult<{ message: 'pong'; timestamp: number }>>

@@ -20,4 +20,11 @@ describe('Phase 15 — découverte locale explicite', () => {
     await expect(discoverLocalModels(http)).rejects.toMatchObject({ code: 'AI_UNAVAILABLE' })
     expect(http).toHaveBeenCalledTimes(1)
   })
+  it('découvre les tags Ollama via 11434 et ignore chemins et URLs', async () => {
+    const http = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ data: [{ id: 'qwen2.5:1.5b' }, { id: 'https://evil.test' }, { id: '/private/file.gguf' }] })))
+    expect(await discoverLocalModels(http, 'ollama')).toEqual({ models: ['qwen2.5:1.5b'] })
+    expect(http.mock.calls[0][0]).toBe('http://127.0.0.1:11434/v1/models')
+    expect(http.mock.calls[0][1]).not.toHaveProperty('headers')
+  })
+
 })

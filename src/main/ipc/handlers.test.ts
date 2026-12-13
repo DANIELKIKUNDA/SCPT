@@ -247,6 +247,16 @@ describe('IPC Handlers (Phase 1 + Phase 2)', () => {
       expect(await pending).toMatchObject({ ok: false, error: { code: 'AI_CANCELLED' } })
       expect(await getHandler(IPC_CHANNELS.AI_STATUS)()).toMatchObject({ ok: true, data: { requestsRemaining: 10, busy: false } })
     })
+    it('sépare les clés temporaires des fournisseurs et ne les expose pas au statut', async () => {
+      const gemini = await getHandler(IPC_CHANNELS.AI_SET_KEY)(null, { provider: 'gemini', key: 'fake-gemini-key', remember: false })
+      expect(gemini).toMatchObject({ ok: true, data: { providerKeys: { gemini: { configured: true }, groq: { configured: false } } } })
+      const groq = await getHandler(IPC_CHANNELS.AI_SET_KEY)(null, { provider: 'groq', key: 'fake-groq-key', remember: false })
+      expect(groq).toMatchObject({ ok: true, data: { providerKeys: { groq: { configured: true }, openrouter: { configured: false } } } })
+      expect(JSON.stringify(groq)).not.toContain('fake-groq-key')
+      expect(await getHandler(IPC_CHANNELS.AI_CLEAR_KEY)(null, 'groq')).toMatchObject({ ok: true, data: { providerKeys: { gemini: { configured: true }, groq: { configured: false } } } })
+      expect(await getHandler(IPC_CHANNELS.AI_SET_KEY)(null, { provider: 'ollama', key: 'fake-local-key', remember: false })).toMatchObject({ ok: false, error: { code: 'VALIDATION_ERROR' } })
+      expect(await getHandler(IPC_CHANNELS.AI_LOCAL_MODELS)(null, 'gemini')).toMatchObject({ ok: false, error: { code: 'VALIDATION_ERROR' } })
+    })
     it('ne renvoie aucune clé dans le statut et refuse les clés invalides', async () => {
       const result = await getHandler(IPC_CHANNELS.AI_STATUS)()
       expect(result).toMatchObject({ ok: true, data: { keyConfigured: false, secureStorage: false } })

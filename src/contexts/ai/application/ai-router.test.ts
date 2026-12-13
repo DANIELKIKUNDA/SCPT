@@ -82,4 +82,18 @@ describe('Phase 15 — routeur IA', () => {
     expect(local.generate).toHaveBeenCalledOnce()
   })
 
+  it('applique la garde mémoire à Ollama aussi et ne bascule pas silencieusement', async () => {
+    const { gemini, local } = setup()
+    const router = new AiRouter({ gemini, local, ollama: local }, 10, 4096, () => 300)
+    await expect(router.generate({ ...remote, provider: 'ollama', model: 'qwen:1b' }, true)).rejects.toMatchObject({ code: 'AI_MEMORY' })
+    expect(local.generate).not.toHaveBeenCalled()
+    expect(gemini.generate).not.toHaveBeenCalled()
+  })
+  it('refuse un fournisseur absent sans consommer le budget', async () => {
+    const { router, gemini } = setup()
+    await expect(router.generate({ ...remote, provider: 'groq' }, true)).rejects.toMatchObject({ code: 'AI_UNAVAILABLE' })
+    expect(gemini.generate).not.toHaveBeenCalled()
+    expect(router.requestsRemaining).toBe(10)
+  })
+
 })

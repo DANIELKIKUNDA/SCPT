@@ -1,3 +1,4 @@
+import { AI_PROVIDERS, isLocalProvider, isModelAllowed } from '../../../../shared/types/ai-providers'
 import { AI_PROFILES, type AiProfile } from '../../../../shared/types/ai-policy'
 import { useRef, useState } from 'react'
 import type { AiProvider, AiStatus, AiAnswer } from '../../../../shared/types/ai'
@@ -23,23 +24,23 @@ export function AiSettings(): JSX.Element {
     try { setStatus(unwrapIpc(await api.aiStatus())) } catch { setError('État IA indisponible.') }
   }
   async function save(): Promise<void> {
-    if (!api?.aiSetKey) return
+    if (!api?.aiSetKey || isLocalProvider(provider)) return
     setError('')
-    try { setStatus(unwrapIpc(await api.aiSetKey({ key, remember }))) }
+    try { setStatus(unwrapIpc(await api.aiSetKey({ key, remember, provider }))) }
     catch (err) { setError(err instanceof Error ? err.message : 'Impossible de configurer la clé.') }
     finally { setKey('') }
   }
   async function clear(): Promise<void> {
-    if (!api?.aiClearKey) return
+    if (!api?.aiClearKey || isLocalProvider(provider)) return
     setError('')
-    try { setStatus(unwrapIpc(await api.aiClearKey())) }
+    try { setStatus(unwrapIpc(await api.aiClearKey(provider))) }
     catch (err) { setError(err instanceof Error ? err.message : 'Impossible de supprimer la clé.') }
   }
   async function discover(): Promise<void> {
-    if (!api?.aiLocalModels || busy || discovery || provider !== 'local') return
+    if (!api?.aiLocalModels || busy || discovery || !isLocalProvider(provider)) return
     setDiscovery(true); setError(''); setModels([])
     try {
-      const result = unwrapIpc(await api.aiLocalModels())
+      const result = unwrapIpc(await api.aiLocalModels(provider))
       setModels(result.models)
       if (!result.models.length) setError('Aucun modèle disponible dans le serveur local.')
     } catch (err) { setError(err instanceof Error ? err.message : 'Serveur local indisponible.') }
@@ -55,7 +56,8 @@ export function AiSettings(): JSX.Element {
     finally { setBusy(false); await refresh() }
   }
   const limits = AI_PROFILES[profile]
-  const insufficientRam = provider === 'local' && status != null && status.availableRamMiB < limits.minFreeRamMiB
+  const configured = !isLocalProvider(provider) && (status?.providerKeys?.[provider]?.configured ?? (provider === 'gemini' && status?.keyConfigured))
+  const insufficientRam = isLocalProvider(provider) && status != null && status.availableRamMiB < limits.minFreeRamMiB
   const insufficientBudget = status?.outputTokensRemaining != null && status.outputTokensRemaining < limits.maxOutputTokens
   return <div className="setting-group">
     <span>INTELLIGENCE ARTIFICIELLE · V2 EN DÉVELOPPEMENT</span>
@@ -75,26 +77,26 @@ export function AiSettings(): JSX.Element {
       {insufficientBudget && <p role="alert">Budget de sortie de la session insuffisant pour ce profil.</p>}
       <label htmlFor="ai-provider">Moteur</label>
       <select id="ai-provider" value={provider} disabled={busy || discovery} onChange={(e) => { setProvider(e.target.value as AiProvider); setModel(''); setKey(''); setModels([]); setAnswer(null); setError('') }}>
-        <option value="gemini">Gemini — Internet, clé personnelle</option>
-        <option value="local">Moteur local compatible OpenAI — 127.0.0.1:8080</option>
+        {Object.entries(AI_PROVIDERS).map(([id, engine]) => <option key={id} value={id}>{engine.label} — {engine.local ? engine.base : 'Internet, clé personnelle'}</option>)}
       </select>
-      {provider === 'gemini' ? <>
-        <p>Les quotas et coûts dépendent de Google. Vérifiez les conditions de votre compte avant toute demande. Ne saisissez pas de clé de tiers.</p>
-        <label htmlFor="ai-key">Clé API Gemini {status?.keyConfigured ? '— configurée' : '— non configurée'}</label>
+      {!isLocalProvider(provider) ? <>
+        <p>Les quotas et coûts dépendent du fournisseur choisi. Vérifiez les conditions de votre compte avant toute demande. SCPT n'a pas vérifié un quota gratuit actuel. Ne saisissez pas de clé de tiers.</p>
+        <label htmlFor="ai-key">Clé API {AI_PROVIDERS[provider].label} {configured ? '— configurée' : '— non configurée'}</label>
         <input id="ai-key" type="password" autoComplete="off" maxLength={512} value={key} disabled={busy} onChange={(e) => setKey(e.target.value)} />
         <label><input type="checkbox" checked={remember} disabled={!status?.secureStorage || busy} onChange={(e) => setRemember(e.target.checked)} /> Mémoriser dans le coffre sécurisé du système</label>
         <div className="ai-actions"><button type="button" disabled={!key.trim() || busy} onClick={() => void save()}>Enregistrer</button><button type="button" disabled={busy} onClick={() => void clear()}>Supprimer la clé</button></div>
         <small>Sans mémorisation, la clé est effacée à la fermeture de SCPT.</small>
-      </> : <> <p>Un serveur de modèle compatible doit être lancé séparément sur cette machine, à l'adresse indiquée. Aucun téléchargement ni démarrage automatique. Le service local doit être configuré pour produire du JSON.</p>
+      </> : <> <p>Un serveur de modèle compatible doit être lancé séparément sur cette machine, à l'adresse {AI_PROVIDERS[provider].base}. Aucun téléchargement ni démarrage automatique. Le service local doit être configuré pour produire du JSON.</p>
         <button type="button" disabled={!api?.aiLocalModels || busy || discovery} onClick={() => void discover()}>{discovery ? 'Recherche locale…' : 'Détecter les modèles locaux'}</button>
         {models.length > 0 && <label>Modèles détectés <select aria-label="Modèles détectés" value={models.includes(model) ? model : ''} onChange={e => setModel(e.target.value)}><option value="">Sélectionner un modèle</option>{models.map(id => <option key={id}>{id}</option>)}</select></label>}
       </>}
       <label htmlFor="ai-model">Identifiant du modèle (tel que fourni par votre moteur)</label>
-      <input id="ai-model" value={model} maxLength={128} disabled={busy} placeholder="Ex. gemini-2.5-flash" onChange={(e) => setModel(e.target.value)} />
+      <input id="ai-model" value={model} maxLength={128} disabled={busy} placeholder={provider === 'openrouter' ? 'organisation/modèle:free' : provider === 'ollama' ? 'nom:tag' : 'Identifiant du moteur'} onChange={(e) => setModel(e.target.value)} />
+      {provider === 'openrouter' && <small>Seuls les identifiants explicitement suffixés :free sont acceptés. OpenRouter est une passerelle vers d'autres fournisseurs. La disponibilité, les conditions et le traitement des données dépendent du service.</small>}
       <label htmlFor="ai-prompt">Question de test (ne pas saisir de données confidentielles)</label>
       <textarea id="ai-prompt" rows={3} maxLength={limits.maxPromptChars} value={prompt} disabled={busy} onChange={(e) => setPrompt(e.target.value)} />
       <div className="ai-actions">
-        <button type="button" disabled={busy || discovery || insufficientRam || insufficientBudget || prompt.length > limits.maxPromptChars || !model.trim() || !prompt.trim() || (provider === 'gemini' && !status?.keyConfigured) || status?.requestsRemaining === 0} onClick={() => void test()}>{busy ? 'Test en cours…' : 'Tester avec consentement'}</button>
+        <button type="button" disabled={busy || discovery || insufficientRam || insufficientBudget || prompt.length > limits.maxPromptChars || !isModelAllowed(provider, model.trim()) || !prompt.trim() || (!isLocalProvider(provider) && !configured) || status?.requestsRemaining === 0} onClick={() => void test()}>{busy ? 'Test en cours…' : 'Tester avec consentement'}</button>
         {busy && <button type="button" onClick={() => void api?.aiCancel?.().catch(() => undefined)}>Annuler</button>}
         <button type="button" onClick={() => dialog.current?.close()}>Fermer</button>
       </div>

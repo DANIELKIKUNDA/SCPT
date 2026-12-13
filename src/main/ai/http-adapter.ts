@@ -1,3 +1,4 @@
+import { AI_PROVIDERS, isLocalProvider, isModelAllowed } from '../../shared/types/ai-providers'
 import { aiProfile } from '../../shared/types/ai-policy'
 import { AiError, type AiAdapter } from '../../contexts/ai/application/ai-router'
 import type { AiConnection, AiProvider } from '../../shared/types/ai'
@@ -34,20 +35,23 @@ function extractText(provider: AiProvider, body: unknown): string {
 export class HttpAiAdapter implements AiAdapter {
   constructor(private readonly provider: AiProvider, private readonly key: () => string | undefined, private readonly http: typeof fetch = fetch, private readonly timeoutMs = 30000) {}
   async generate(input: AiConnection, cancel: AbortSignal): Promise<unknown> {
-    if (input.provider !== this.provider) throw new AiError('AI_RESPONSE')
-    const key = this.provider === 'gemini' ? this.key() : undefined
-    if (this.provider === 'gemini' && !key) throw new AiError('AI_KEY')
+    if (input.provider !== this.provider || !isModelAllowed(this.provider, input.model)) throw new AiError('AI_RESPONSE')
+    const key = !isLocalProvider(this.provider) ? this.key() : undefined
+    if (!isLocalProvider(this.provider) && !key) throw new AiError('AI_KEY')
     const timeout = AbortSignal.timeout(this.timeoutMs)
     const signal = AbortSignal.any([cancel, timeout])
     // Fixed destinations. Model is part of the path, encoded, never an input URL.
     const url = this.provider === 'gemini'
       ? 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(input.model) + ':generateContent'
-      : 'http://127.0.0.1:8080/v1/chat/completions'
+      : AI_PROVIDERS[this.provider].base + '/chat/completions'
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-    if (key) headers['x-goog-api-key'] = key
+    if (key) {
+      if (this.provider === 'gemini') headers['x-goog-api-key'] = key
+      else headers.Authorization = 'Bearer ' + key
+    }
     const body = this.provider === 'gemini'
       ? { systemInstruction: { parts: [{ text: INSTRUCTION }] }, contents: [{ role: 'user', parts: [{ text: input.prompt }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: aiProfile(input.profile).maxOutputTokens } }
-      : { model: input.model, messages: [{ role: 'system', content: INSTRUCTION }, { role: 'user', content: input.prompt }], max_tokens: aiProfile(input.profile).maxOutputTokens, temperature: 0.2, stream: false, response_format: { type: 'json_object' } }
+      : { model: input.model, messages: [{ role: 'system', content: INSTRUCTION }, { role: 'user', content: input.prompt }], max_tokens: aiProfile(input.profile).maxOutputTokens, temperature: 0.2, stream: false, response_format: { type: 'json_object' }, ...(this.provider === 'openrouter' ? { provider: { allow_fallbacks: false } } : {}) }
     try {
       const response = await this.http(url, { method: 'POST', headers, body: JSON.stringify(body), redirect: 'error', signal })
       if (!response.ok) {

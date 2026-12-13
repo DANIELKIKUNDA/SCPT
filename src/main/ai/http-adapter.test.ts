@@ -76,4 +76,39 @@ describe('Phase 15 — transport', () => {
     expect(AiConnectionSchema.safeParse({ ...input, prompt: 'x'.repeat(1001), profile: 'standard' }).success).toBe(true)
   })
 
+  it.each([
+    ['groq', 'llama-test', 'https://api.groq.com/openai/v1/chat/completions'],
+    ['openrouter', 'organisation/model:free', 'https://openrouter.ai/api/v1/chat/completions']
+  ] as const)('utilise une destination fixe et une clé Bearer distincte pour %s', async (provider, model, expectedUrl) => {
+    const http = vi.fn<typeof fetch>().mockResolvedValue(reply({ choices: [{ message: { content: '{"answer":"ok"}' } }] }))
+    const result = await new HttpAiAdapter(provider, () => 'provider-key', http).generate({ ...input, provider, model }, signal())
+    expect(result).toEqual({ answer: 'ok' })
+    const [url, init] = http.mock.calls[0]
+    expect(url).toBe(expectedUrl)
+    expect(init?.headers).toMatchObject({ Authorization: 'Bearer provider-key' })
+    expect(init?.headers).not.toHaveProperty('x-goog-api-key')
+    expect(init?.redirect).toBe('error')
+    const body = JSON.parse(String(init?.body))
+    expect(body.max_tokens).toBe(256)
+    expect(body.model).toBe(model)
+    if (provider === 'openrouter') expect(body.provider).toEqual({ allow_fallbacks: false })
+  })
+  it('refuse les modèles OpenRouter non suffixés :free sans appeler le fournisseur', async () => {
+    const http = vi.fn<typeof fetch>()
+    const adapter = new HttpAiAdapter('openrouter', () => 'key', http)
+    await expect(adapter.generate({ ...input, provider: 'openrouter', model: 'organisation/model' }, signal())).rejects.toMatchObject({ code: 'AI_RESPONSE' })
+    expect(http).not.toHaveBeenCalled()
+    expect(AiConnectionSchema.safeParse({ ...input, provider: 'openrouter', model: 'organisation/model' }).success).toBe(false)
+    expect(AiConnectionSchema.safeParse({ ...input, provider: 'openrouter', model: 'organisation/model:free' }).success).toBe(true)
+    expect(AiConnectionSchema.safeParse({ ...input, provider: 'groq', model: 'https://example.invalid' }).success).toBe(false)
+  })
+  it('Ollama utilise son port local et ne reçoit aucune clé distante', async () => {
+    const http = vi.fn<typeof fetch>().mockResolvedValue(reply({ choices: [{ message: { content: '{"answer":"local"}' } }] }))
+    const key = vi.fn(() => 'remote-key')
+    await new HttpAiAdapter('ollama', key, http).generate({ ...input, provider: 'ollama', model: 'qwen2.5:1.5b' }, signal())
+    expect(http.mock.calls[0][0]).toBe('http://127.0.0.1:11434/v1/chat/completions')
+    expect(http.mock.calls[0][1]?.headers).not.toHaveProperty('Authorization')
+    expect(key).not.toHaveBeenCalled()
+  })
+
 })
