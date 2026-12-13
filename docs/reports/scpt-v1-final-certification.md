@@ -209,3 +209,7 @@ Les exécutables et vidéos sont restés dans le runner de contrôle. Le workflo
 ## Actualisation du candidat personnel — RC.4 (13 décembre 2026)
 
 Voir le [rapport RC.4](phase14-rc4-ux.md). Les preuves Windows de ce candidat sont 391/391 tests, E2E 18/18, paquet 49/49, audit production PASS et reproduction Phase 13 SSIM 1. Les résultats historiques RC.1 ci-dessus restent historiques. La diffusion publique et le gel 1.0.0 demeurent BLOCKED ; MANUAL WINDOWS VALIDATION REQUIRED pour la validation interactive RC.4.
+
+## Actualisation personnelle RC.5 — 13 décembre 2026
+
+Voir [rapport RC.5](phase14-rc5-ux.md). Tests 393/393, E2E installé 21/21, emballage 60/60, non-régression Phase 13 PASS (SSIM 1). Validation qualitative du nouveau moteur et interaction sur le PC physique : MANUAL WINDOWS VALIDATION REQUIRED. Diffusion publique et gel 1.0.0 : BLOCKED.
