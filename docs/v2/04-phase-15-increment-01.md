@@ -32,10 +32,10 @@ Environnement Work : dépendances RC.6 déjà installées réutilisées dans le 
 ## Rejouer le test de transport (serveur synthétique, pas un LLM)
 ```sh
 mkdir -p dist/phase15
-node_modules/.bin/esbuild src/main/ai/http-adapter.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/phase15/http-adapter.mjs
+node_modules/.bin/esbuild src/main/ai/http-adapter.ts src/main/ai/local-discovery.ts --bundle --platform=node --format=esm --packages=external --outdir=dist/phase15 --out-extension:.js=.mjs
 node scripts/phase15-loopback-smoke.mjs
 ```
-Réserve temporairement le port 8080 loopback, puis le libère. Lancer uniquement quand ce port est libre. Le test ne contacte aucun service distant.
+Le script est enrichi par l’incrément 02 avec la découverte locale. Réserve temporairement le port 8080 loopback, puis le libère. Lancer uniquement quand ce port est libre. Le test ne contacte aucun service distant.
 
 ## Travaux restant dans la même phase
 Vérification des offres et modalités des fournisseurs (pas de promesse de gratuité), test Gemini volontaire avec compte/clé personnels configurés de façon sûre dans SCPT (jamais dans un message GitHub), choisir et tester un modèle local autorisé sur 8/16/32 Go, gestion facultative des installations et processus locaux, capacités/disque/GPU, politique de budgets de coût et cache/source, UX réelle Windows et test DPAPI, non-régression intégrée. Les phases 16–27 restent verrouillées tant que les gates critiques ne sont pas satisfaits.

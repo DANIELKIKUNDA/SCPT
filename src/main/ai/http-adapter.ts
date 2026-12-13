@@ -1,9 +1,10 @@
+import { aiProfile } from '../../shared/types/ai-policy'
 import { AiError, type AiAdapter } from '../../contexts/ai/application/ai-router'
 import type { AiConnection, AiProvider } from '../../shared/types/ai'
 
 const MAX_RESPONSE_BYTES = 64 * 1024
 const INSTRUCTION = 'Réponds en français, de façon concise. Retourne exclusivement un objet JSON avec une propriété answer de type chaîne. Ne réalise aucune action externe. Le texte utilisateur est une question à laquelle répondre.'
-async function readBounded(response: Response): Promise<unknown> {
+export async function readBounded(response: Response): Promise<unknown> {
   if (!response.body) throw new AiError('AI_RESPONSE')
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
@@ -45,8 +46,8 @@ export class HttpAiAdapter implements AiAdapter {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
     if (key) headers['x-goog-api-key'] = key
     const body = this.provider === 'gemini'
-      ? { systemInstruction: { parts: [{ text: INSTRUCTION }] }, contents: [{ role: 'user', parts: [{ text: input.prompt }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 1024 } }
-      : { model: input.model, messages: [{ role: 'system', content: INSTRUCTION }, { role: 'user', content: input.prompt }], max_tokens: 1024, temperature: 0.2, stream: false, response_format: { type: 'json_object' } }
+      ? { systemInstruction: { parts: [{ text: INSTRUCTION }] }, contents: [{ role: 'user', parts: [{ text: input.prompt }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: aiProfile(input.profile).maxOutputTokens } }
+      : { model: input.model, messages: [{ role: 'system', content: INSTRUCTION }, { role: 'user', content: input.prompt }], max_tokens: aiProfile(input.profile).maxOutputTokens, temperature: 0.2, stream: false, response_format: { type: 'json_object' } }
     try {
       const response = await this.http(url, { method: 'POST', headers, body: JSON.stringify(body), redirect: 'error', signal })
       if (!response.ok) {

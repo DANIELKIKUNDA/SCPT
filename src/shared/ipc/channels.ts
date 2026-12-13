@@ -1,4 +1,5 @@
 export const IPC_CHANNELS = {
+  AI_LOCAL_MODELS: 'ai:local-models',
   AI_STATUS: 'ai:status',
   AI_SET_KEY: 'ai:set-key',
   AI_CLEAR_KEY: 'ai:clear-key',

@@ -238,6 +238,15 @@ describe('IPC Handlers (Phase 1 + Phase 2)', () => {
       expect(dialog.showMessageBox).toHaveBeenCalled()
       expect(await getHandler(IPC_CHANNELS.AI_STATUS)()).toMatchObject({ ok: true, data: { requestsRemaining: 10, busy: false } })
     })
+    it('annule une demande même pendant la confirmation native', async () => {
+      let approve!: (value: { response: number; checkboxChecked: boolean }) => void
+      vi.mocked(dialog.showMessageBox).mockImplementationOnce(async () => await new Promise(resolve => { approve = resolve }))
+      const pending = getHandler(IPC_CHANNELS.AI_TEST)({ sender: {} }, { provider: 'local', model: 'stub', prompt: 'Question' })
+      await getHandler(IPC_CHANNELS.AI_CANCEL)()
+      approve({ response: 1, checkboxChecked: false })
+      expect(await pending).toMatchObject({ ok: false, error: { code: 'AI_CANCELLED' } })
+      expect(await getHandler(IPC_CHANNELS.AI_STATUS)()).toMatchObject({ ok: true, data: { requestsRemaining: 10, busy: false } })
+    })
     it('ne renvoie aucune clé dans le statut et refuse les clés invalides', async () => {
       const result = await getHandler(IPC_CHANNELS.AI_STATUS)()
       expect(result).toMatchObject({ ok: true, data: { keyConfigured: false, secureStorage: false } })

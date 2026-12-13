@@ -63,4 +63,17 @@ describe('Phase 15 — transport', () => {
     expect(http).toHaveBeenCalledTimes(1)
   })
 
+  it('applique le profil économique par défaut et standard uniquement sur choix explicite', async () => {
+    const http = vi.fn<typeof fetch>().mockImplementation(async () => reply({ candidates: [{ content: { parts: [{ text: '{"answer":"ok"}' }] } }] }))
+    const adapter = new HttpAiAdapter('gemini', () => 'key', http)
+    await adapter.generate(input, signal())
+    await adapter.generate({ ...input, profile: 'standard' }, signal())
+    expect(JSON.parse(String(http.mock.calls[0][1]?.body)).generationConfig.maxOutputTokens).toBe(256)
+    expect(JSON.parse(String(http.mock.calls[1][1]?.body)).generationConfig.maxOutputTokens).toBe(1024)
+  })
+  it('contrôle la longueur de question selon le profil', () => {
+    expect(AiConnectionSchema.safeParse({ ...input, prompt: 'x'.repeat(1001) }).success).toBe(false)
+    expect(AiConnectionSchema.safeParse({ ...input, prompt: 'x'.repeat(1001), profile: 'standard' }).success).toBe(true)
+  })
+
 })

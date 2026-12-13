@@ -1,5 +1,5 @@
 import type { IpcResult } from './ipc'
-import type { AiStatus, AiAnswer, AiConnection } from './ai'
+import type { AiStatus, AiAnswer, AiConnection, AiLocalModels } from './ai'
 
 export type SceneTypeDto = 'texte' | 'formule' | 'image' | 'code' | 'diagramme'
 export type SceneLayoutDto = 'centered' | 'top' | 'split-left' | 'split-right'
@@ -325,6 +325,7 @@ export interface ReliabilityOverviewDto {
 }
 
 export interface ElectronAPI {
+  aiLocalModels?: () => Promise<IpcResult<AiLocalModels>>
   aiStatus?: () => Promise<IpcResult<AiStatus>>
   aiSetKey?: (value: { key: string; remember: boolean }) => Promise<IpcResult<AiStatus>>
   aiClearKey?: () => Promise<IpcResult<AiStatus>>

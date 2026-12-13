@@ -3,6 +3,7 @@ import { IPC_CHANNELS } from '../shared/ipc/channels'
 import type { ElectronAPI } from '../shared/types/electron-api'
 
 const electronAPI: ElectronAPI = {
+  aiLocalModels: () => ipcRenderer.invoke(IPC_CHANNELS.AI_LOCAL_MODELS),
   aiStatus: () => ipcRenderer.invoke(IPC_CHANNELS.AI_STATUS),
   aiSetKey: (input) => ipcRenderer.invoke(IPC_CHANNELS.AI_SET_KEY, input),
   aiClearKey: () => ipcRenderer.invoke(IPC_CHANNELS.AI_CLEAR_KEY),
