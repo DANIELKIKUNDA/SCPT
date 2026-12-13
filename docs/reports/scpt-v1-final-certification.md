@@ -205,3 +205,7 @@ Les MP4 vérifiés durent 63 834 ms, à 30 images/s, en H.264/yuv420p avec audio
 | Audio horizontal décodé | `bafbd25793a05447aaf8fd0c6b85b856bf120db609a70a660f51d5e9c82b25d5` |
 
 Les exécutables et vidéos sont restés dans le runner de contrôle. Le workflow ne publie pas ces fichiers. Le Setup n’est pas signé avec un certificat éditeur. Le rendu exige Chrome local, comme indiqué dans le guide. La validation ci-dessus établit le fonctionnement du candidat testé et ne lève pas les blocages de diffusion.
+
+## Actualisation du candidat personnel — RC.4 (13 décembre 2026)
+
+Voir le [rapport RC.4](phase14-rc4-ux.md). Les preuves Windows de ce candidat sont 391/391 tests, E2E 18/18, paquet 49/49, audit production PASS et reproduction Phase 13 SSIM 1. Les résultats historiques RC.1 ci-dessus restent historiques. La diffusion publique et le gel 1.0.0 demeurent BLOCKED ; MANUAL WINDOWS VALIDATION REQUIRED pour la validation interactive RC.4.
