@@ -1,0 +1,97 @@
+name: RC6 certified encrypted transfer
+on:
+  push:
+    branches: [transfer/rc6-personal]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49130770597
+          name: scpt-rc6-personal-encrypted
+          path: encrypted
+      - name: Split existing encrypted bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s encrypted/scpt-personal.enc
+          mkdir split
+          split -b 50m -d -a 2 encrypted/scpt-personal.enc split/part-
+          test "$(find split -type f | wc -l)" -eq 10
+          sha256sum encrypted/scpt-personal.enc
+          sha256sum split/part-*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rc6-encrypted-part-00
+          path: split/part-00
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rc6-encrypted-part-01
+          path: split/part-01
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rc6-encrypted-part-02
+          path: split/part-02
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rc6-encrypted-part-03
+          path: split/part-03
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rc6-encrypted-part-04
+          path: split/part-04
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rc6-encrypted-part-05
+          path: split/part-05
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rc6-encrypted-part-06
+          path: split/part-06
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rc6-encrypted-part-07
+          path: split/part-07
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rc6-encrypted-part-08
+          path: split/part-08
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rc6-encrypted-part-09
+          path: split/part-09
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
