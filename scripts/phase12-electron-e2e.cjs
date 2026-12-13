@@ -294,10 +294,13 @@ async function main() {
         const scrollable = await window.locator('.subtitle-timeline-scroll').evaluate(el => el.scrollWidth > el.clientWidth)
         if (!scrollable) throw new Error('Zoom sous-titres sans défilement horizontal')
         await window.getByLabel('Zoom').selectOption('1')
-        await window.getByRole('tab', { name: 'Formats' }).click()
-        if (process.env.SCPT_E2E_SCREENSHOTS) await window.screenshot({ path: join(process.env.SCPT_E2E_SCREENSHOTS, 'formats-rc6.png') })
-        await window.getByRole('tab', { name: 'Rendus' }).click()
-        if (process.env.SCPT_E2E_SCREENSHOTS) await window.screenshot({ path: join(process.env.SCPT_E2E_SCREENSHOTS, 'rendus-rc6.png') })
+        for (const theme of ['light', 'dark']) {
+          await window.evaluate(theme => document.documentElement.dataset.theme = theme, theme)
+          await window.getByRole('tab', { name: 'Formats' }).click()
+          if (process.env.SCPT_E2E_SCREENSHOTS) await window.screenshot({ path: join(process.env.SCPT_E2E_SCREENSHOTS, `formats-rc6-${theme}.png`) })
+          await window.getByRole('tab', { name: 'Rendus' }).click()
+          if (process.env.SCPT_E2E_SCREENSHOTS) await window.screenshot({ path: join(process.env.SCPT_E2E_SCREENSHOTS, `rendus-rc6-${theme}.png`) })
+        }
       } finally {
         await window.evaluate(() => document.documentElement.dataset.theme = 'system')
         await window.getByRole('button', { name: 'Afficher les scènes' }).click()

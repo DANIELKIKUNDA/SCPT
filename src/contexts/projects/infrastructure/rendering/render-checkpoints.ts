@@ -29,7 +29,7 @@ export async function verifyVideo(path: string, frames: number, spec: VideoSpec,
   const [num, den] = String(video?.avg_frame_rate).split('/').map(Number)
   if (video?.codec_name !== 'h264' || video.width !== spec.width || video.height !== spec.height ||
       Number(video.nb_frames) !== frames || Math.abs(num / den - spec.fps) > 0.001 ||
-      !Number.isFinite(num / den) || video.pix_fmt !== 'yuv420p') throw new Error('RENDER_CHECKPOINT_INVALID')
+      !Number.isFinite(num / den) || video.pix_fmt !== 'yuv420p') throw new Error(`RENDER_CHECKPOINT_INVALID: attendu ${frames} images ${spec.width}x${spec.height} à ${spec.fps} i/s, obtenu ${JSON.stringify(video ?? null)}`)
 }
 
 export async function renderCheckpointed(input: {

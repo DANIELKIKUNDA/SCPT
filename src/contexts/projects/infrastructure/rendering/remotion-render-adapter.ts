@@ -71,8 +71,9 @@ export class RemotionRenderAdapter implements MoteurRenduPort {
           disallowParallelEncoding: true,
           muted: true,
           pixelFormat: 'yuv420p',
+          colorSpace: 'bt709',
           x264Preset: 'veryfast',
-          ffmpegOverride: ({ args }) => [...args.slice(0, -1), '-threads', '1', '-bf', '0', args[args.length - 1]],
+          ffmpegOverride: ({ args }) => ['-filter_threads', '1', ...args.slice(0, -1), '-threads', '1', '-bf', '0', args[args.length - 1]],
           onProgress: ({ progress: value }) => progress(value)
         })
       }
@@ -80,7 +81,7 @@ export class RemotionRenderAdapter implements MoteurRenduPort {
       if (request.checkpointDir) {
         await renderCheckpointed({
           directory: request.checkpointDir,
-          fingerprint: JSON.stringify(['rc6-render-v1', request.compositionId, composition, request.inputProps]),
+          fingerprint: JSON.stringify(['rc6-render-v2-bt709', request.compositionId, composition, request.inputProps]),
           frames: composition.durationInFrames,
           spec: { width: composition.width, height: composition.height, fps: composition.fps },
           output: request.outputPath,
