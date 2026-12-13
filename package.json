@@ -1,6 +1,6 @@
 {
   "name": "scpt",
-  "version": "1.0.0-rc.5",
+  "version": "1.0.0-rc.6",
   "author": "SCPT",
   "description": "SCPT — Studio de Création Pédagogique et Technique",
   "main": "./out/main/index.js",

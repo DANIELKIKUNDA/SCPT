@@ -3,7 +3,7 @@ import { rm } from 'node:fs/promises'
 import { execa } from 'execa'
 import type { EncodageVideoPort, EncodageVideoRequest, EncodageVideoResult } from '../../application/ports/encodage-video.port'
 
-const DEFAULT_TIMEOUT_MS = 5 * 60_000
+const DEFAULT_TIMEOUT_MS = 60 * 60_000
 const LOUDNESS_I = -16
 const LOUDNESS_TP = -1
 const LOUDNESS_LRA = 11
@@ -94,11 +94,11 @@ export class FFmpegEncodingAdapter implements EncodageVideoPort {
     ].join(':') + `,aresample=48000,apad,atrim=duration=${durationSeconds}`
 
     const args = [
-      '-hide_banner', '-nostdin', '-n',
-      '-i', request.videoInputPath,
+      '-hide_banner', '-nostdin', '-n', '-filter_threads', '1',
+      '-threads', '1', '-i', request.videoInputPath,
       '-i', request.audioInputPath,
       '-map', '0:v:0', '-map', '1:a:0',
-      '-c:v', 'libx264', '-preset', 'medium', '-crf', '18',
+      '-c:v', 'libx264', '-threads', '1', '-preset', 'veryfast', '-crf', '18',
       '-pix_fmt', 'yuv420p', '-r', '30',
       '-af', filter,
       '-c:a', 'aac', '-b:a', '192k', '-ar', '48000',

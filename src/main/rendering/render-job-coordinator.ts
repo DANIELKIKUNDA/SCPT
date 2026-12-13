@@ -178,6 +178,7 @@ export class RenderJobCoordinator {
         jobId,
         entryPoint: this.options.entryPointFor(),
         outputPath: paths.temporaryOutput,
+        checkpointDir: paths.checkpointDir,
         inputProps,
         compositionId: 'SCPTProject',
         browserExecutable: this.options.browserExecutableFor()
@@ -212,6 +213,7 @@ export class RenderJobCoordinator {
         sizeBytes: committed.sizeBytes,
         checksum: committed.checksum
       })
+      await fs.cleanupCheckpoints(paths).catch(() => undefined)
       logger.info({ projectId, jobId, output: paths.finalRelativePath }, 'Render job completed')
     } catch (error) {
       await progressChain.catch(() => undefined)

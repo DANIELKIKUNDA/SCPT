@@ -2592,3 +2592,37 @@ html[data-reduce-motion="true"] .tool-spinner { animation:none; border-top-color
 .scene-order-toolbar { display:flex; gap:5px; padding:6px 9px; border-bottom:1px solid var(--border); flex-wrap:wrap; }.scene-order-toolbar .btn { flex:1; font-size:11px; }
 
 .narration-sync-review { display:grid; gap:7px; padding:10px; margin-top:8px; border:1px solid var(--border); background:var(--surface-soft); border-radius:10px; }.narration-sync-review span {font-size:12px;}
+
+/* RC.6: legible controls in both themes; timeline stays proportional. */
+.subtitle-panel,.subtitle-toolbar,.subtitle-timeline,.subtitle-add-card,
+.declination-panel,.declination-detail,.rendering-panel {
+  color: var(--text); background: var(--surface-soft); border-color: var(--border);
+}
+.subtitle-heading span,.subtitle-preview-toggle,.subtitle-add-card p,.subtitle-segment-head span,
+.subtitle-segment-controls label,.subtitle-add-times label,.subtitle-empty,.subtitle-timeline-ruler,
+.declination-heading p,.declination-card p,.declination-card-title span,.declination-status-row,
+.declination-override-editor span,.declination-override-editor small,.declination-detail-head span,.declination-source-state,
+.rendering-heading p,.render-ready-card span,.render-job-head span,.render-output,.render-empty {
+  color: var(--muted-strong);
+}
+.subtitle-segment-head strong,.subtitle-add-card > strong,.declination-heading h3,.declination-card-title strong,
+.declination-detail-head strong,.declination-override-editor strong,.rendering-heading h3,.render-ready-card strong,.render-job-head strong {
+  color: var(--text);
+}
+.subtitle-segment-editor textarea,.subtitle-add-card textarea,.subtitle-segment-controls input,
+.subtitle-segment-controls select,.subtitle-add-card input,.declination-override-editor select,.declination-override-editor input {
+  color: var(--text); background: var(--surface); border-color: var(--border);
+}
+.subtitle-segment-editor textarea:focus-visible,.subtitle-add-card textarea:focus-visible,.subtitle-segment-controls input:focus-visible,
+.subtitle-segment-controls select:focus-visible,.subtitle-add-card input:focus-visible,.subtitle-timeline-segment:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 1px;
+}
+.subtitle-body { grid-template-columns: minmax(0, 1fr) minmax(180px, 250px); }
+.subtitle-segment-controls { flex-wrap: wrap; }
+.subtitle-zoom { display:flex; justify-content:space-between; align-items:center; gap:8px; padding-bottom:6px; color:var(--muted-strong); font-size:.72rem; }
+.subtitle-zoom select { color:var(--text); background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:4px; }
+.subtitle-timeline-scroll { overflow-x:auto; min-width:0; padding-bottom:4px; }
+.subtitle-timeline-segment { min-width:0; padding:0; cursor:pointer; box-sizing:border-box; }
+.render-ready-card,.render-job { color:var(--text); background:var(--surface); border-color:var(--border); }
+.render-job-percent { color: var(--accent) !important; }
+.subtitle-panel .subtitle-inline-error,.subtitle-panel .subtitle-error { color: var(--danger); }

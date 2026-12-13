@@ -4,7 +4,7 @@
 
 Le poste cible est Windows 11 x64. Le dimensionnement prévu est de quatre cœurs, 8 Go de mémoire, 10 Go libres **hors projets** et un écran de 1366 × 768. Pour travailler en 1080p, la configuration recommandée est de six cœurs, 16 Go de mémoire, un SSD avec 30 Go libres et un écran de 1920 × 1080. Le rendu et les copies de sécurité requièrent de l’espace supplémentaire. Ces configurations sont des objectifs du produit.
 
-Utilisez l’installateur correspondant au candidat approuvé par votre établissement. Vérifiez son empreinte SHA-256 lorsqu’elle est fournie. Ouvrez **SCPT Setup 1.0.0-rc.5.exe**, choisissez l’installation pour votre compte et confirmez le dossier. Démarrez **SCPT** depuis le Bureau ou le menu Démarrer. L’utilisateur final peut travailler sans Node.js, pnpm ni dépôt source. Prévoyez Google Chrome installé localement pour le rendu. Un administrateur peut indiquer un autre exécutable Chromium compatible avec la variable `SCPT_RENDER_BROWSER`.
+Utilisez l’installateur correspondant au candidat approuvé par votre établissement. Vérifiez son empreinte SHA-256 lorsqu’elle est fournie. Ouvrez **SCPT Setup 1.0.0-rc.6.exe**, choisissez l’installation pour votre compte et confirmez le dossier. Démarrez **SCPT** depuis le Bureau ou le menu Démarrer. L’utilisateur final peut travailler sans Node.js, pnpm ni dépôt source. Prévoyez Google Chrome installé localement pour le rendu. Un administrateur peut indiquer un autre exécutable Chromium compatible avec la variable `SCPT_RENDER_BROWSER`.
 
 ## Préparer la première leçon
 
@@ -67,3 +67,11 @@ de sauvegarde de vos projets.
 **Fichier → Mes projets** (Ctrl+Maj+O) ouvre directement le catalogue, sans devoir défiler jusqu'à celui-ci. La recherche est locale ; les projets ne sont ni déplacés ni supprimés. Dans une scène existante, utilisez **Type de scène** pour changer entre texte, formule, image, diagramme et code sans changer son identifiant. Les boutons Monter et Descendre offrent une alternative au glisser-déposer.
 
 Kokoro (voix française) est un moteur local supplémentaire, chargé uniquement lors de la génération. Les voix Piper et les enregistrements existants restent disponibles. Pour une narration enregistrée dans chaque scène, cliquez sur **Reprendre le texte des scènes**, puis **Générer avec minutage par scène**. Écoutez la prise, sélectionnez-la, et cliquez sur **Adapter les durées des scènes** si vous souhaitez appliquer les durées mesurées. Cette action modifie les durées, pas les contenus. Les segments inchangés sont réutilisés depuis un cache temporaire local ; après nettoyage, ils sont régénérés. Les sous-titres doivent être vérifiés séparément. La qualité subjective de diction doit être validée sur un vrai cours, et les pauses pédagogiques peuvent nécessiter des ajustements manuels.
+
+### RC.6 : PC modestes et reprise du rendu
+
+Le rendu conserve la résolution du format validé. Il traite une image à la fois, encode avec un nombre de threads limité et divise la vidéo en blocs de 20 secondes. Les blocs terminés sont contrôlés et gardés temporairement dans le projet ; une relance de la même tâche avec les mêmes sources peut les réutiliser. Les blocs incomplets ou altérés sont recalculés. La reprise RC.5 ne peut pas récupérer des blocs que RC.5 n'avait pas créés. L'ouverture d'un projet peut relancer automatiquement une tâche interrompue ; ne rouvrez pas le projet sur un ordinateur encore instable ou brûlant. Le nettoyage manuel des temporaires peut supprimer les blocs d'une tâche inactive. Prévoyez de l'espace pour le rendu, les blocs et l'export.
+
+La préparation est plus économe en parallélisme mais peut durer plus longtemps ; elle ne remplace pas le diagnostic d'un appareil qui s'éteint seul. Ne désactivez jamais ses protections thermiques. La résolution 720p et un mode de rendu sur une autre machine ne font pas partie de ce candidat.
+
+Dans **Sous-titres**, le zoom 1×/2×/4×/8× permet de parcourir une longue chronologie sans superposer les segments. Cliquez sur un segment pour retrouver son éditeur. Les panneaux Sous-titres, Formats et Rendus utilisent des couleurs adaptées au thème actif.

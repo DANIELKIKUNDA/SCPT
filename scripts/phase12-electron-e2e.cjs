@@ -273,6 +273,38 @@ async function main() {
         } finally { await window.getByRole('button', { name: 'Afficher les scènes' }).click() }
       })
     }
+    await assertStep('RC6_CONTRASTE_ET_ZOOM_SOUS_TITRES', async () => {
+      await window.getByRole('tab', { name: 'Sous-titres' }).click()
+      await window.getByRole('button', { name: 'Agrandir les outils' }).click()
+      try {
+        for (const theme of ['light', 'dark']) {
+          await window.evaluate(theme => document.documentElement.dataset.theme = theme, theme)
+          const contrast = await window.locator('.subtitle-add-card textarea').evaluate(el => {
+            const parse = value => value.match(/[\d.]+/g).slice(0, 3).map(Number)
+            const lum = values => values.map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+              .reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0)
+            const styles = getComputedStyle(el)
+            const a = lum(parse(styles.color)), b = lum(parse(styles.backgroundColor))
+            return (Math.max(a, b) + .05) / (Math.min(a, b) + .05)
+          })
+          if (!(contrast >= 4.5)) throw new Error(`Contraste des sous-titres ${theme}: ${contrast}`)
+          if (process.env.SCPT_E2E_SCREENSHOTS) await window.screenshot({ path: join(process.env.SCPT_E2E_SCREENSHOTS, `sous-titres-${theme}.png`) })
+        }
+        await window.getByLabel('Zoom').selectOption('4')
+        const scrollable = await window.locator('.subtitle-timeline-scroll').evaluate(el => el.scrollWidth > el.clientWidth)
+        if (!scrollable) throw new Error('Zoom sous-titres sans défilement horizontal')
+        await window.getByLabel('Zoom').selectOption('1')
+        await window.getByRole('tab', { name: 'Formats' }).click()
+        if (process.env.SCPT_E2E_SCREENSHOTS) await window.screenshot({ path: join(process.env.SCPT_E2E_SCREENSHOTS, 'formats-rc6.png') })
+        await window.getByRole('tab', { name: 'Rendus' }).click()
+        if (process.env.SCPT_E2E_SCREENSHOTS) await window.screenshot({ path: join(process.env.SCPT_E2E_SCREENSHOTS, 'rendus-rc6.png') })
+      } finally {
+        await window.evaluate(() => document.documentElement.dataset.theme = 'system')
+        await window.getByRole('button', { name: 'Afficher les scènes' }).click()
+      }
+      return 'Contraste texte >= 4.5 en clair/sombre, zoom avec défilement'
+    })
+
     await assertStep('OUVERTURE_EXEMPLE_LOGARITHMES', async () => {
       await window.getByRole('button', { name: /Projets/ }).first().click()
       await window.getByRole('button', { name: 'Accueil', exact: true }).click()

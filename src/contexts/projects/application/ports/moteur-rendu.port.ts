@@ -9,6 +9,7 @@ export interface RenderEngineRequest {
   jobId: string
   entryPoint: string
   outputPath: string
+  checkpointDir?: string
   inputProps: ProjectCompositionProps
   compositionId: string
   browserExecutable: string

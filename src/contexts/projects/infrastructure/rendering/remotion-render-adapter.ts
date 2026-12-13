@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { rm } from 'node:fs/promises'
+import { renderCheckpointed } from './render-checkpoints'
 import { bundle } from '@remotion/bundler'
 import { makeCancelSignal, renderMedia, selectComposition } from '@remotion/renderer'
 import type { MoteurRenduPort, RenderEngineRequest, RenderEngineResult } from '../../application/ports/moteur-rendu.port'
@@ -54,19 +55,40 @@ export class RemotionRenderAdapter implements MoteurRenduPort {
     options.signal.addEventListener('abort', onAbort, { once: true })
 
     try {
-      await renderMedia({
-        composition,
-        serveUrl,
-        codec: 'h264',
-        outputLocation: request.outputPath,
-        inputProps: request.inputProps,
-        browserExecutable: request.browserExecutable,
-        binariesDirectory: packagedBinariesDirectory,
-        cancelSignal: cancellation.cancelSignal,
-        onProgress: ({ progress }: { progress: number }) => {
-          void options.onProgress({ progress })
-        }
-      })
+      const render = async (frameRange: [number, number] | undefined, outputLocation: string, progress: (value: number) => void): Promise<void> => {
+        await renderMedia({
+          composition,
+          serveUrl,
+          codec: 'h264',
+          outputLocation,
+          inputProps: request.inputProps,
+          browserExecutable: request.browserExecutable,
+          binariesDirectory: packagedBinariesDirectory,
+          cancelSignal: cancellation.cancelSignal,
+          frameRange,
+          concurrency: 1,
+          offthreadVideoThreads: 1,
+          disallowParallelEncoding: true,
+          muted: true,
+          pixelFormat: 'yuv420p',
+          x264Preset: 'veryfast',
+          ffmpegOverride: ({ args }) => [...args.slice(0, -1), '-threads', '1', '-bf', '0', args[args.length - 1]],
+          onProgress: ({ progress: value }) => progress(value)
+        })
+      }
+      const progress = (value: number): void => { void options.onProgress({ progress: value }) }
+      if (request.checkpointDir) {
+        await renderCheckpointed({
+          directory: request.checkpointDir,
+          fingerprint: JSON.stringify(['rc6-render-v1', request.compositionId, composition, request.inputProps]),
+          frames: composition.durationInFrames,
+          spec: { width: composition.width, height: composition.height, fps: composition.fps },
+          output: request.outputPath,
+          signal: options.signal,
+          progress,
+          render
+        })
+      } else await render(undefined, request.outputPath, progress)
       if (options.signal.aborted) throw cancelledError()
       return { outputPath: request.outputPath }
     } catch (error) {
