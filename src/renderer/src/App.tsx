@@ -2,6 +2,7 @@ import { saveEditor } from './stores/save-editor'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Archive, ArrowRight, Clapperboard, Film, FolderOpen, MonitorPlay, Moon, Plus, Settings2, Sparkles, Sun, WandSparkles } from 'lucide-react'
 import type { ProjectDto, ProjectSummaryDto } from '../../shared/types/electron-api'
+import { AiSettings } from './components/ai/AiSettings'
 import { EditorWorkspace } from './components/editor/EditorWorkspace'
 import { unwrapIpc } from './lib/ipc'
 import { useEditorStore } from './stores/editor-store'
@@ -370,6 +371,7 @@ function App(): JSX.Element {
               <button className={theme === 'system' ? 'active' : ''} onClick={() => void handleThemeChange('system')} title="Thème système">Auto</button>
             </div></div>
             <label className="setting-toggle"><span><strong>Réduire les animations</strong><small>Améliore le confort visuel.</small></span><input type="checkbox" checked={reduceMotion} onChange={(event) => void handleReduceMotionChange(event.target.checked)} /></label>
+            <AiSettings />
             <div className="system-card"><span className="system-card-icon"><MonitorPlay size={18} /></span><div><strong>{pingStatus === 'connecté' ? 'SCPT est prêt' : 'État du studio'}</strong><small>{appInfo}</small></div><span className={`health-dot ${pingStatus === 'connecté' ? 'ok' : ''}`} /></div>
           </aside>}
         </section>

@@ -1,5 +1,5 @@
 # Phase 15 — Contrat de réalisation (préparation)
-Statut : préparation, implémentation NON COMMENCÉE. Les étapes suivantes spécifient le socle avant que les phases 16–27 ne l'utilisent.
+Statut : PREMIER INCRÉMENT IMPLÉMENTÉ, certification de phase non acquise. Les étapes suivantes spécifient le socle avant que les phases 16–27 ne l'utilisent.
 
 ## Invariants
 Desktop Windows x64, Electron/React/TypeScript, domaine indépendant, SQLite, Remotion/FFmpeg/Piper/Kokoro conservés. Aucune API payante indispensable, aucun backend cloud imposé, aucun modèle lourd installé automatiquement. V1 fonctionne sans Internet et sans clé ; projets V1 compatibles. Pas d'avatar, d'import intelligent, de storyboard complet ou de montage avancé dans cette phase. La branche release/phase14-rc reste réservée aux correctifs V1.

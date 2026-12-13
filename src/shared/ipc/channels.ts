@@ -1,4 +1,9 @@
 export const IPC_CHANNELS = {
+  AI_STATUS: 'ai:status',
+  AI_SET_KEY: 'ai:set-key',
+  AI_CLEAR_KEY: 'ai:clear-key',
+  AI_TEST: 'ai:test',
+  AI_CANCEL: 'ai:cancel',
   SYSTEM_PING: 'system:ping',
   SYSTEM_RESET_VIEW: 'system:reset-view',
   SYSTEM_GET_APP_INFO: 'system:get-app-info',

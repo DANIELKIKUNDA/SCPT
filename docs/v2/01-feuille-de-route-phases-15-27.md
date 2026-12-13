@@ -25,4 +25,4 @@ La succession des phases 15–27 décidée précédemment est conservée. Les pr
 5. Portrait parlant : option à tester seulement en phase 21, à consentement vérifié, alternative portrait fixe.
 6. Document universitaire : extraction dense, références, formules, progression pédagogique.
 
-Les phases 15–27 ne commencent pas toutes ensemble. La préparation présente ne change aucune version, ne lance aucun modèle ni fournisseur et n'est pas une certification de V2.
+Les phases 15–27 ne commencent pas toutes ensemble. La préparation ne change aucune version ; le premier incrément de Phase 15 est suivi dans son rapport. Les phases 16–27 ne sont pas commencées.

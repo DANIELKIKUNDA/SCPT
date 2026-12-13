@@ -19,8 +19,11 @@ vi.mock('electron', () => {
       _getHandler: (channel: string) => handlers.get(channel),
       _clear: () => handlers.clear()
     },
+    safeStorage: { isEncryptionAvailable: () => false },
+    dialog: { showMessageBox: vi.fn(async () => ({ response: 0 })) },
     BrowserWindow: {
-      getAllWindows: () => []
+      getAllWindows: () => [],
+      fromWebContents: () => ({})
     },
     session: {
       defaultSession: {
@@ -198,7 +201,7 @@ vi.mock('../../contexts/projects/infrastructure/persistence/drizzle-final-export
 }))
 
 import { registerIpcHandlers } from './handlers'
-import { ipcMain } from 'electron'
+import { ipcMain, dialog } from 'electron'
 import { IPC_CHANNELS } from '../../shared/ipc/channels'
 import type { IpcResult } from '../../shared/types/ipc'
 
@@ -216,6 +219,31 @@ describe('IPC Handlers (Phase 1 + Phase 2)', () => {
   it('refuse les appels provenant d’une fenêtre non autorisée', async () => {
     registerIpcHandlers(() => false)
     expect(await getHandler(IPC_CHANNELS.SYSTEM_PING)()).toMatchObject({ ok: false })
+  })
+
+  describe('Phase 15 — frontières IA', () => {
+    it('refuse un appel IA depuis une fenêtre non autorisée', async () => {
+      registerIpcHandlers(() => false)
+      expect(await getHandler(IPC_CHANNELS.AI_STATUS)()).toMatchObject({ ok: false, error: { code: 'IPC_ERROR' } })
+      expect(await getHandler(IPC_CHANNELS.AI_TEST)(null, {})).toMatchObject({ ok: false, error: { code: 'IPC_ERROR' } })
+    })
+    it('rejette une destination ou des attributs non prévus avant toute confirmation', async () => {
+      const result = await getHandler(IPC_CHANNELS.AI_TEST)(null, { provider: 'gemini', model: 'abc', prompt: 'test', endpoint: 'https://example.invalid' })
+      expect(result).toMatchObject({ ok: false, error: { code: 'VALIDATION_ERROR' } })
+    })
+    it('respecte le refus de la confirmation native sans engager le budget', async () => {
+      const request = { provider: 'local', model: 'test-model', prompt: 'Question privée de test' }
+      const result = await getHandler(IPC_CHANNELS.AI_TEST)({ sender: {} }, request)
+      expect(result).toMatchObject({ ok: false, error: { code: 'AI_CONSENT' } })
+      expect(dialog.showMessageBox).toHaveBeenCalled()
+      expect(await getHandler(IPC_CHANNELS.AI_STATUS)()).toMatchObject({ ok: true, data: { requestsRemaining: 10, busy: false } })
+    })
+    it('ne renvoie aucune clé dans le statut et refuse les clés invalides', async () => {
+      const result = await getHandler(IPC_CHANNELS.AI_STATUS)()
+      expect(result).toMatchObject({ ok: true, data: { keyConfigured: false, secureStorage: false } })
+      expect(JSON.stringify(result)).not.toContain('"key":')
+      expect(await getHandler(IPC_CHANNELS.AI_SET_KEY)(null, { key: 'x', remember: true })).toMatchObject({ ok: false, error: { code: 'VALIDATION_ERROR' } })
+    })
   })
 
   // Phase 1 tests

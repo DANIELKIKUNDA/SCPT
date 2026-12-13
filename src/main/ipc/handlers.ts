@@ -1,3 +1,4 @@
+import { registerAiHandlers } from '../ai/handlers'
 import { KokoroGenerationAdapter, KOKORO_VOICE_ID } from '../../contexts/projects/infrastructure/narration/kokoro-generation-adapter'
 import { ipcMain, app, dialog, shell, BrowserWindow, type IpcMainInvokeEvent } from 'electron'
 import { writeLogarithmScenes, logarithmProject } from '../examples/logarithmes'
@@ -145,6 +146,7 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
       : ipcFailure(ErrorCodes.IPC_ERROR, 'Fenêtre non autorisée'))
   }
 
+  registerAiHandlers(handle)
   const manifestService = getProjectManifestService()
   const reliabilityManager = new ProjectReliabilityManager(manifestService, () => app.getVersion())
   const openProjectIds = new Set<string>()

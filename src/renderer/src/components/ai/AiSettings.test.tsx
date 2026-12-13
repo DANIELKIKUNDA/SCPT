@@ -1,0 +1,42 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor, cleanup } from '@testing-library/react'
+import type { AiConnection } from '../../../../shared/types/ai'
+import type { ElectronAPI } from '../../../../shared/types/electron-api'
+import { AiSettings } from './AiSettings'
+
+const status = { keyConfigured: false, keyPersisted: false, secureStorage: false, totalRamMiB: 8192, availableRamMiB: 4096, logicalCpus: 4, busy: false, requestsRemaining: 10 }
+let prior: PropertyDescriptor | undefined
+let priorModal: PropertyDescriptor | undefined
+beforeEach(() => {
+  prior = Object.getOwnPropertyDescriptor(window, 'electronAPI')
+  // jsdom is not a native Electron window: emulate the modal API only.
+  priorModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal')
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: function (this: HTMLDialogElement) { this.open = true } })
+})
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  if (priorModal) Object.defineProperty(HTMLDialogElement.prototype, 'showModal', priorModal)
+  else Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
+  if (prior) Object.defineProperty(window, 'electronAPI', prior)
+  else Reflect.deleteProperty(window, 'electronAPI')
+})
+describe('Phase 15 — configuration utilisateur', () => {
+  it('affiche le manuel et ne déclenche pas de test IA automatiquement', async () => {
+    const aiStatus = vi.fn(async () => ({ ok: true as const, data: status }))
+    const aiTest = vi.fn(async (input: AiConnection) => ({ ok: true as const, data: { provider: input.provider, model: input.model, answer: 'Bonjour' } }))
+    Object.defineProperty(window, 'electronAPI', { configurable: true, value: { aiStatus, aiTest } as Partial<ElectronAPI> })
+    render(<AiSettings />)
+    expect(screen.getByText('Le studio manuel reste utilisable sans IA.')).toBeDefined()
+    expect(aiTest).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Configurer et tester un moteur IA' }))
+    await waitFor(() => expect(aiStatus).toHaveBeenCalledTimes(1))
+    expect(aiTest).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('Moteur'), { target: { value: 'local' } })
+    fireEvent.change(screen.getByLabelText('Identifiant du modèle (tel que fourni par votre moteur)'), { target: { value: 'test' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Tester avec consentement' }))
+    await waitFor(() => expect(screen.getByText('Bonjour')).toBeDefined())
+    expect(aiTest).toHaveBeenCalledTimes(1)
+    expect(aiTest.mock.calls[0]).toEqual([{ provider: 'local', model: 'test', prompt: 'Explique le mouvement rectiligne uniforme en deux phrases.' }])
+  })
+})
