@@ -44,7 +44,7 @@ const server = createServer((req, res) => {
 async function launch(isolatedFixture = true) {
   const executablePath = process.env.SCPT_E2E_EXECUTABLE || require('electron')
   const packaged = Boolean(process.env.SCPT_E2E_EXECUTABLE)
-  return electron.launch({ executablePath, chromiumSandbox: true, args: [...(packaged ? [] : [process.cwd()]), '--user-data-dir=' + root, '--disable-gpu', '--disable-software-rasterizer'], cwd: packaged ? dirname(executablePath) : process.cwd(), env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined }, timeout: 90000 })
+  return electron.launch({ executablePath, chromiumSandbox: true, args: [...(packaged ? [] : [process.cwd()]), ...(isolatedFixture ? ['--user-data-dir=' + root] : []), '--disable-gpu', '--disable-software-rasterizer'], cwd: packaged ? dirname(executablePath) : process.cwd(), env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined }, timeout: 90000 })
 }
 async function main() {
   let app
