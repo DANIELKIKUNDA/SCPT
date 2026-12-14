@@ -1,3 +1,5 @@
+import { digest } from './digest'
+import type { DocumentSource } from '../../../../shared/types/document-source'
 import { PicturePanel } from './PicturePanel'
 import { useEffect, useRef, useState } from 'react'
 import { FileInput, X } from 'lucide-react'
@@ -7,11 +9,14 @@ import './document.css'
 type Target = 'texteAffiche' | 'narrationTexte'
 type Props = {
   refreshMedia?: () => Promise<void>
-  scene: Record<Target, string | null>
-  append: (key: Target, value: string) => void
+  scene: Record<Target, string | null> & { sources?: DocumentSource[] }
+  append: (key: Target, value: string, record: DocumentSource) => void
 }
 
 export function DocumentImport({ scene, append, refreshMedia }: Props) {
+  const [hash, setHash] = useState('')
+  const [mode, setMode] = useState<DocumentSource['mode']>('text')
+  const [adding, setAdding] = useState(false)
   const [source, setSource] = useState<File>()
   const picker = useRef<HTMLInputElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -25,6 +30,7 @@ export function DocumentImport({ scene, append, refreshMedia }: Props) {
   useEffect(() => () => request.current?.abort(), [])
   function select(i: number, items = pages) {
     setIndex(i)
+    setMode('text')
     setDraft(items[i]?.text ?? '')
   }
   async function load(file: File) {
@@ -45,6 +51,9 @@ export function DocumentImport({ scene, append, refreshMedia }: Props) {
     }, 30000)
     try {
       const result = await extract(file, controller.signal)
+      controller.signal.throwIfAborted()
+      const sha = await digest(await file.arrayBuffer())
+      if (!controller.signal.aborted) setHash(sha)
       if (controller.signal.aborted) return
       setPages(result)
       select(0, result)
@@ -59,14 +68,46 @@ export function DocumentImport({ scene, append, refreshMedia }: Props) {
   function value(key: Target) {
     return [scene[key], draft.trim()].filter(Boolean).join('\n')
   }
-  function add(key: Target) {
+  async function add(key: Target) {
     if (!draft.trim() || value(key).length > 20000) return
-    append(key, value(key))
-    dialog.current?.close()
+    if (adding || !hash || !source) return
+    if ((scene.sources?.length ?? 0) >= 100) {
+      setError('Cette scène contient déjà 100 extraits. Créez une autre scène.')
+      return
+    }
+    const signal = request.current?.signal
+    setAdding(true)
+    try {
+      const excerpt = draft.trim()
+      const excerptHash = await digest(new TextEncoder().encode(excerpt).buffer)
+      if (signal?.aborted) return
+      append(key, value(key), {
+        file: source.name.replace(/[/\\:\p{Cc}]/gu, '_').slice(-255),
+        sha256: hash,
+        location: pages[index].origin,
+        target: key,
+        mode,
+        start: value(key).length - excerpt.length,
+        length: excerpt.length,
+        excerptHash
+      })
+      dialog.current?.close()
+    } catch {
+      setError('Impossible de mémoriser la référence de cet extrait.')
+    } finally {
+      setAdding(false)
+    }
   }
   return (
     <>
-      <button className="btn btn-ghost" type="button" onClick={() => dialog.current?.showModal()}>
+      <button
+        className="btn btn-ghost"
+        type="button"
+        onClick={() => {
+          if (request.current?.signal.aborted) request.current = new AbortController()
+          dialog.current?.showModal()
+        }}
+      >
         <FileInput size={16} /> Importer un document
       </button>
       <dialog
@@ -123,7 +164,10 @@ export function DocumentImport({ scene, append, refreshMedia }: Props) {
                 type="button"
                 className="btn"
                 disabled={draft !== pages[index].text}
-                onClick={() => setDraft(pages[index].table ?? draft)}
+                onClick={() => {
+                  setMode('table')
+                  setDraft(pages[index].table ?? draft)
+                }}
               >
                 Reprendre tout le tableau
               </button>
@@ -134,7 +178,10 @@ export function DocumentImport({ scene, append, refreshMedia }: Props) {
                 item={pages[index]}
                 file={source}
                 refreshMedia={refreshMedia}
-                addText={(text) => setDraft((prev) => [prev, text].filter(Boolean).join('\n'))}
+                addText={(text) => {
+                  setMode('ocr')
+                  setDraft((prev) => [prev, text].filter(Boolean).join('\n'))
+                }}
               />
             )}
             <label>
@@ -155,15 +202,15 @@ export function DocumentImport({ scene, append, refreshMedia }: Props) {
             <p>
               Vérifiez les formules et tableaux. Les illustrations se conservent séparément dans
               Médias. Les corrections de cet extrait sont temporaires. Le texte sera ajouté à la
-              suite.
+              suite. Le nom du fichier et le passage resteront dans les sources de la scène.
             </p>
             {(['texteAffiche', 'narrationTexte'] as const).map((key) => (
               <button
                 type="button"
                 className="btn btn-primary"
                 key={key}
-                disabled={!draft.trim() || value(key).length > 20000}
-                onClick={() => add(key)}
+                disabled={adding || !draft.trim() || value(key).length > 20000}
+                onClick={() => void add(key)}
               >
                 {key === 'texteAffiche' ? 'Ajouter à l’écran' : 'Ajouter à la narration'}
                 {value(key).length > 20000 && ' · Extrait trop long'}

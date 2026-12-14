@@ -25,6 +25,7 @@ export function saveEditor(): Promise<void> {
         narrationTexte: scene.narrationTexte,
         texteAffiche: scene.texteAffiche,
         dureeMs: scene.dureeMs,
+        sources: scene.sources,
         composition: scene.composition,
         transition: scene.transition
       }))

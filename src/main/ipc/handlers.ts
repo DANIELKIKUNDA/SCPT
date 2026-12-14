@@ -1,3 +1,4 @@
+import { sourceList } from '../../shared/types/document-source'
 import { createHash } from 'node:crypto'
 import { imageRequest, normalizePicture, recognizeFrench, sourceName } from './document-image'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -139,6 +140,7 @@ const SceneUpdateInputSchema = z.object({
   narrationTexte: z.string().max(20000).nullable().optional(),
   texteAffiche: z.string().max(20000).nullable().optional(),
   dureeMs: z.number().int().positive().max(300000).optional(),
+  sources: sourceList.optional(),
   composition: SceneCompositionInputSchema.optional(),
   transition: SceneTransitionInputSchema.optional()
 })
@@ -479,6 +481,7 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
       narrationTexte: scene.narrationTexte,
       texteAffiche: scene.texteAffiche,
       dureeMs: scene.dureeMs,
+      sources: scene.sources,
       composition: scene.composition,
       transition: scene.transition,
       mediaId: await sceneRepo.getMediaId(scene.id)

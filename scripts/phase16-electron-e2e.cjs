@@ -12,10 +12,10 @@ async function run() {
   let app, page
   try {
     app = await _electron.launch({
-      executablePath: require('electron'),
+      executablePath: process.env.SCPT_E2E_EXECUTABLE || require('electron'),
       chromiumSandbox: true,
       args: [
-        process.cwd(),
+        ...(process.env.SCPT_E2E_EXECUTABLE ? [] : [process.cwd()]),
         '--user-data-dir=' + root,
         '--disable-gpu',
         ...(process.platform === 'linux' && !process.env.DISPLAY
@@ -55,6 +55,9 @@ async function run() {
     }
     await button('Importer un document')
     await load('francais.docx')
+    await select.selectOption('7')
+    assert.equal(await draft.inputValue(), '[[1 ; 2] ; [3 ; 4]]')
+    await shot('11-matrice')
     await select.selectOption('5')
     await button('Reprendre tout le tableau')
     assert.equal(await draft.inputValue(), 'Sujet | Verbe\nNous | chantons')
@@ -120,6 +123,23 @@ async function run() {
       await page.getByText(/Vérifiez Tesseract/).waitFor({ timeout: 55000 })
       await shot('08-sans-module')
     }
+    if (process.env.SCPT_TEST_OCR !== 'absent') {
+      await select.selectOption('3')
+      await button('Voir la page en image')
+      await button('Lire le texte de l’image en français')
+      const low = page.getByLabel('Texte reconnu', { exact: true })
+      await low
+        .or(
+          page
+            .locator('.course-picture [role=status]')
+            .filter({ hasText: /Aucun texte|impossible/i })
+        )
+        .waitFor({ timeout: 55000 })
+      if (!(await low.isVisible())) throw Error(await page.locator('.course-picture').innerText())
+      assert.match(await low.inputValue(), /Distance\s*=\s*30\s*m/)
+      await low.scrollIntoViewIfNeeded()
+      await shot('12-contraste')
+    }
     await file.setInputFiles(join(fixtures, 'erreur.docx'))
     await page.getByText(/Document incomplet/).waitFor()
     await shot('04-erreur')
@@ -139,6 +159,29 @@ async function run() {
     assert.equal(await screen.inputValue(), expected)
     assert.equal(await voice.inputValue(), 'Nous chantons dans la cour.')
     await shot('05-reouverture')
+    await page.getByText('Sources de la scène (2)', { exact: true }).click()
+    await page.getByText('Extrait inchangé', { exact: false }).nth(1).waitFor()
+    const history = page.locator('.source-history')
+    assert.match(await history.innerText(), /francais.docx\s+Bloc Word 2 · Narration/)
+    assert.match(await history.innerText(), /physique.pptx\s+Diapositive 4 · Écran/)
+    const hashes = await history
+      .locator('small')
+      .evaluateAll((items) => items.map((item) => item.title))
+    const { createHash } = require('node:crypto')
+    for (const [i, filename] of ['francais.docx', 'physique.pptx'].entries()) {
+      assert.equal(
+        hashes[i],
+        createHash('sha256')
+          .update(require('node:fs').readFileSync(join(fixtures, filename)))
+          .digest('hex')
+      )
+    }
+    await history.scrollIntoViewIfNeeded()
+    await shot('13-sources')
+    await screen.fill('Texte corrigé')
+    await page.getByText(/Extrait modifié ou déplacé/).waitFor()
+    await screen.fill(expected)
+    await page.getByText('Extrait inchangé', { exact: false }).nth(1).waitFor()
     await button('Agrandir les outils')
     await page.getByRole('tab', { name: 'Médias' }).click()
     const cards = page.locator('.media-card')

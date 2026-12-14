@@ -14,6 +14,7 @@ export class UpdateSceneUseCase {
     narrationTexte?: string | null
     texteAffiche?: string | null
     dureeMs?: number
+    sources?: Scene['sources']
     composition?: CompositionScene
     transition?: TransitionScene
   }): Promise<Scene> {
@@ -28,6 +29,7 @@ export class UpdateSceneUseCase {
       texteAffiche: input.texteAffiche !== undefined ? input.texteAffiche : undefined,
       dureeMs: input.dureeMs,
       composition: input.composition,
+      sources: input.sources,
       transition: input.transition
     })
 

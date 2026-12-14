@@ -36,6 +36,12 @@ extra.cell(0,0).text = "Sujet"
 extra.cell(0,1).text = "Verbe"
 extra.cell(1,0).text = "Nous"
 extra.cell(1,1).text = "chantons"
+doc.add_paragraph()._p.append(parse_xml(
+    '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">'
+    '<m:m>' + ''.join('<m:mr>' + ''.join(
+        f'<m:e><m:r><m:t>{cell}</m:t></m:r></m:e>' for cell in row
+    ) + '</m:mr>' for row in [(1, 2), (3, 4)]) + '</m:m></m:oMath>'
+))
 doc.save(folder / "francais.docx")
 slides = Presentation()
 for phrase in ["Données : 30 m et 3 s", "Inconnue : la vitesse", "Formule : v = d / t", "Résolution : 30 / 3 = 10 m/s"]:
@@ -49,6 +55,12 @@ for line in ["Observation du mouvement", "La vitesse est constante."]:
     pdf.drawString(70, 720, line)
     pdf.showPage()
 pdf.drawImage(str(folder / "lecture.png"), 30, 560, width=520, height=88)
+pdf.showPage()
+from PIL import ImageFilter
+faint = Image.new("L", (1300, 220), 225)
+ImageDraw.Draw(faint).text((40, 50), "Distance = 30 m", fill=185, font=font)
+faint.filter(ImageFilter.GaussianBlur(1.6)).save(folder / "scan-faible.jpg",quality=64)
+pdf.drawImage(str(folder / "scan-faible.jpg"), 30, 560, width=520, height=88)
 pdf.showPage()
 pdf.save()
 (folder / "erreur.docx").write_bytes(b"PK broken")

@@ -1,3 +1,4 @@
+import { SourceHistory } from '../documents/SourceHistory'
 import { DocumentImport } from '../documents/DocumentImport'
 import { useCallback, useEffect, useState } from 'react'
 import Editor from '@monaco-editor/react'
@@ -152,7 +153,10 @@ export function SceneProperties({refreshMedia}: { refreshMedia?: () => Promise<v
       <div className="scene-type-picker"><label>Type de scène<select aria-label="Type de scène" value={selectedScene.type} onChange={(event) => updateScene(selectedScene.id, { type: event.target.value as SceneTypeDto })}>
         <option value="texte">Texte</option><option value="formule">Formule mathématique</option><option value="image">Image</option><option value="diagramme">Diagramme</option><option value="code">Code</option>
       </select></label><small>Changez le type sans perdre le titre, la durée, la narration ou le contenu.</small></div>
-      {selectedScene.type === 'texte' && <DocumentImport refreshMedia={refreshMedia} key={selectedScene.id} scene={selectedScene} append={(key, value) => updateScene(selectedScene.id, { [key]: value })} />}
+      {selectedScene.type === 'texte' && <DocumentImport refreshMedia={refreshMedia} key={selectedScene.id} scene={selectedScene} append={(key, value, record) => updateScene(selectedScene.id, {
+        [key]: value, sources:[...(selectedScene.sources??[]),record]
+      })} />}
+      <SourceHistory key={'sources-'+selectedScene.id} scene={selectedScene} />
       <form onChange={handleSubmit(onSubmit)} className="scene-form">
         <label>
           Titre

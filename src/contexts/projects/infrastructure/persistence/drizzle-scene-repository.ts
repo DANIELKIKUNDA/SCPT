@@ -1,3 +1,4 @@
+import { sourceList } from '../../../../shared/types/document-source'
 import Database from 'better-sqlite3'
 import { Scene } from '../../domain/aggregates/scene'
 import { SceneId } from '../../domain/value-objects/scene-id'
@@ -15,6 +16,7 @@ interface SceneRow {
   narration_texte: string | null
   texte_affiche: string | null
   duree_ms: number
+  sources_json?: string | null
   composition_json: string
   transition_json: string
   version: number
@@ -91,6 +93,7 @@ function sceneToRow(scene: Scene, mediaId: string | null = null): SceneRow {
     narration_texte: json.narrationTexte,
     texte_affiche: json.texteAffiche,
     duree_ms: json.dureeMs,
+    sources_json: json.sources?.length ? JSON.stringify(json.sources) : null,
     composition_json: JSON.stringify(json.composition),
     transition_json: JSON.stringify(json.transition),
     version: json.version.value,
@@ -108,6 +111,7 @@ function rowToScene(row: SceneRow): Scene {
     narrationTexte: row.narration_texte,
     texteAffiche: row.texte_affiche,
     dureeMs: row.duree_ms,
+    sources: row.sources_json ? sourceList.parse(JSON.parse(row.sources_json)) : undefined,
     composition: JSON.parse(row.composition_json),
     transition: JSON.parse(row.transition_json),
     version: VersionMetier.from(row.version)
@@ -122,17 +126,20 @@ export function createDrizzleSceneRepository(dbPath: string): SequenceSceneRepos
   const db = new Database(dbPath)
   db.pragma('journal_mode = WAL')
   ensurePhase5SceneSchema(db)
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('scenes') WHERE name = 'sources_json'").get()) {
+    db.exec('ALTER TABLE scenes ADD COLUMN sources_json TEXT')
+  }
 
   // New rows keep Phase 3 INSERT OR REPLACE semantics for the unique order invariant.
   // Existing rows use UPDATE so autosave never clears the Phase 4 media association.
   const insertStmt = db.prepare(`
     INSERT OR REPLACE INTO scenes (
       id, projet_id, ordre, type, titre, narration_texte, texte_affiche,
-      duree_ms, composition_json, transition_json, version, media_id
+      duree_ms, composition_json, transition_json, version, media_id, sources_json
     )
     VALUES (
       @id, @projet_id, @ordre, @type, @titre, @narration_texte, @texte_affiche,
-      @duree_ms, @composition_json, @transition_json, @version, @media_id
+      @duree_ms, @composition_json, @transition_json, @version, @media_id, @sources_json
     )
   `)
 
@@ -145,6 +152,7 @@ export function createDrizzleSceneRepository(dbPath: string): SequenceSceneRepos
       narration_texte = @narration_texte,
       texte_affiche = @texte_affiche,
       duree_ms = @duree_ms,
+      sources_json = @sources_json,
       composition_json = @composition_json,
       transition_json = @transition_json,
       version = @version
@@ -196,6 +204,7 @@ export function createDrizzleSceneRepository(dbPath: string): SequenceSceneRepos
         narrationTexte: original.narration_texte,
         texteAffiche: original.texte_affiche,
         dureeMs: original.duree_ms,
+        sources: rowToScene(original).sources,
         composition: JSON.parse(original.composition_json),
         transition: JSON.parse(original.transition_json)
       })

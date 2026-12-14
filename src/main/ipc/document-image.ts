@@ -29,6 +29,29 @@ export async function normalizePicture(bytes: Uint8Array) {
 export function sourceName(source: string) {
   return 'Extrait-' + source.replace(/[^\p{L}\p{N} ._-]/gu, '_').slice(0, 112) + '.png'
 }
+// Preprocess a copy only. Keep the colour illustration intact for the lesson.
+export async function prepareScan(image: Buffer) {
+  return sharp(image, { limitInputPixels: 16000000 })
+    .flatten({ background: '#ffffff' })
+    .greyscale()
+    .normalise({ lower: 0, upper: 100 })
+    .sharpen({ sigma: 1 })
+    .png()
+    .toBuffer()
+}
+// Estimate the background locally: white margins can hide faint ink inside a grey scan.
+export async function localContrast(image: Buffer) {
+  const mono = sharp(image, { limitInputPixels: 16000000 })
+    .flatten({ background: '#fff' })
+    .greyscale()
+  const { data, info } = await mono.clone().raw().toBuffer({ resolveWithObject: true })
+  const background = await mono.blur(14).raw().toBuffer()
+  for (let i = 0; i < data.length; i++)
+    data[i] = data[i] + 7 < background[i] || data[i] < 55 ? 0 : 255
+  return sharp(data, { raw: { width: info.width, height: info.height, channels: 1 } })
+    .png()
+    .toBuffer()
+}
 export async function recognizeFrench(image: Buffer) {
   const program =
     process.platform === 'win32'
@@ -36,15 +59,22 @@ export async function recognizeFrench(image: Buffer) {
       : '/usr/bin/tesseract'
   if (!existsSync(program)) return null
   try {
-    const result = await execa(program, ['stdin', 'stdout', '-l', 'fra', '--psm', '6'], {
-      input: image,
-      shell: false,
-      timeout: 45000,
-      maxBuffer: 256000,
-      windowsHide: true,
-      env: { OMP_THREAD_LIMIT: '1' }
-    })
-    return result.stdout.trim()
+    const deadline = Date.now() + 45000
+    for (const prepare of [prepareScan, localContrast]) {
+      const input = await prepare(image)
+      const timeout = deadline - Date.now()
+      if (timeout <= 0) return null
+      const result = await execa(program, ['stdin', 'stdout', '-l', 'fra', '--psm', '6'], {
+        input,
+        shell: false,
+        timeout,
+        maxBuffer: 256000,
+        windowsHide: true,
+        env: { OMP_THREAD_LIMIT: '1' }
+      })
+      if (result.stdout.trim()) return result.stdout.trim()
+    }
+    return ''
   } catch {
     return null
   }

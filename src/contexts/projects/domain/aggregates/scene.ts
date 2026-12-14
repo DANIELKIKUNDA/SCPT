@@ -1,3 +1,4 @@
+import type { DocumentSource } from '../../../../shared/types/document-source'
 import { SceneId } from '../value-objects/scene-id'
 import { type SceneType, validateSceneType } from '../value-objects/scene-type'
 import { ProjetAudiovisuelId } from '../value-objects/projet-audiovisuel-id'
@@ -33,6 +34,7 @@ export interface SceneProps {
   narrationTexte: string | null
   texteAffiche: string | null
   dureeMs: number
+  sources?: DocumentSource[]
   composition: CompositionScene
   transition: TransitionScene
   version: VersionMetier
@@ -80,6 +82,7 @@ export class Scene {
     narrationTexte?: string | null
     texteAffiche?: string | null
     dureeMs?: number
+    sources?: DocumentSource[]
     composition?: CompositionScene
     transition?: TransitionScene
   }): Scene {
@@ -98,6 +101,7 @@ export class Scene {
       narrationTexte: params.narrationTexte ?? null,
       texteAffiche: params.texteAffiche ?? null,
       dureeMs: params.dureeMs ?? 5000,
+      sources: params.sources,
       composition: validateComposition(params.composition ?? DEFAULT_COMPOSITION),
       transition: validateTransition(params.transition ?? DEFAULT_TRANSITION),
       version: VersionMetier.initial()
@@ -117,6 +121,7 @@ export class Scene {
   get narrationTexte(): string | null { return this.props.narrationTexte }
   get texteAffiche(): string | null { return this.props.texteAffiche }
   get dureeMs(): number { return this.props.dureeMs }
+  get sources(): DocumentSource[] | undefined { return this.props.sources }
   get composition(): CompositionScene { return this.props.composition }
   get transition(): TransitionScene { return this.props.transition }
   get version(): VersionMetier { return this.props.version }
@@ -139,6 +144,7 @@ export class Scene {
     narrationTexte?: string | null
     texteAffiche?: string | null
     dureeMs?: number
+    sources?: DocumentSource[]
     composition?: CompositionScene
     transition?: TransitionScene
   }): Scene {
@@ -152,6 +158,7 @@ export class Scene {
       narrationTexte: params.narrationTexte !== undefined ? params.narrationTexte : this.props.narrationTexte,
       texteAffiche: params.texteAffiche !== undefined ? params.texteAffiche : this.props.texteAffiche,
       dureeMs: params.dureeMs !== undefined ? params.dureeMs : this.props.dureeMs,
+      sources: params.sources ?? this.props.sources,
       composition: validateComposition(params.composition ?? this.props.composition),
       transition: validateTransition(params.transition ?? this.props.transition),
       version: this.props.version.next()

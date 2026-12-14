@@ -63,3 +63,22 @@
   background: white;
   border-radius: 8px;
 }
+.source-history {
+  font-size: 13px;
+  margin: 8px 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.source-history summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.source-history ol {
+  padding-left: 20px;
+  margin: 6px 0;
+  max-height: 180px;
+  overflow: auto;
+}
+.source-history li {
+  padding: 6px 0;
+}

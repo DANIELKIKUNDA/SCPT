@@ -94,3 +94,32 @@ it('permet de récupérer le tableau entier et signale la fusion', () => {
   expect(rows[0].text).toBe('Cours [fusion]')
   expect(rows[1].table).toBe('Cours [fusion]\nNous | chantons')
 })
+describe('Équations Office', () => {
+  const math = (value: string) => office(word('<p><oMath>' + value + '</oMath></p>'), true)[0].text
+  const run = (value: string) => '<r><t>' + value + '</t></r>'
+  it('distingue fonction, racine et indices', () => {
+    expect(math('<func><fName>' + run('sin') + '</fName><e>' + run('x') + '</e></func>')).toBe(
+      'sin(x)'
+    )
+    expect(math('<rad><deg>' + run('3') + '</deg><e>' + run('27') + '</e></rad>')).toBe(
+      'racine(3 ; 27)'
+    )
+    expect(
+      math(
+        '<sSubSup><e>' +
+          run('x') +
+          '</e><sub>' +
+          run('1') +
+          '</sub><sup>' +
+          run('2') +
+          '</sup></sSubSup>'
+      )
+    ).toBe('(x)_(1)^(2)')
+  })
+  it('signale une matrice irrégulière et des délimiteurs ambigus', () => {
+    const cell = '<e>' + run('1') + '</e>'
+    expect(math('<m><mr>' + cell + '</mr><mr>' + cell + cell + '</mr></m>')).toContain('vérifier')
+    expect(math('<d>' + cell + cell + '</d>')).toContain('vérifier')
+    expect(math('<d>' + cell + '</d>')).toBe('(1)')
+  })
+})

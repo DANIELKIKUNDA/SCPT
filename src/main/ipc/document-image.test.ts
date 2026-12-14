@@ -28,3 +28,20 @@ it('convertit le JPEG en PNG avec une taille plafonnée', async () => {
   const meta = await sharp(await normalizePicture(jpeg)).metadata()
   expect([meta.format, meta.width, meta.height]).toEqual(['png', 2400, 120])
 })
+
+it('sépare une encre pâle du fond local sans modifier le fichier source', async () => {
+  const { localContrast } = await import('./document-image')
+  const pixels = Buffer.alloc(100 * 100, 225)
+  for (let y = 20; y < 80; y++) for (let x = 48; x < 52; x++) pixels[y * 100 + x] = 185
+  const input = await sharp(pixels, { raw: { width: 100, height: 100, channels: 1 } })
+    .png()
+    .toBuffer()
+  const before = Buffer.from(input)
+  const output = await sharp(await localContrast(input))
+    .greyscale()
+    .raw()
+    .toBuffer()
+  expect(output[5050]).toBe(0)
+  expect(output[5020]).toBe(255)
+  expect(input).toEqual(before)
+})

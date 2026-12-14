@@ -1,3 +1,4 @@
+import type { DocumentSource } from './document-source'
 import type { IpcResult } from './ipc'
 import type { AiStatus, AiAnswer, AiConnection, AiLocalModels, AiRemoteProvider, AiLocalProvider, AiLoadedModel, AiPreferences, AiOllamaInstall } from './ai'
 
@@ -47,6 +48,7 @@ export interface SceneDto {
   narrationTexte: string | null
   texteAffiche: string | null
   dureeMs: number
+  sources?: DocumentSource[]
   composition: SceneCompositionDto
   transition: SceneTransitionDto
   mediaId: string | null
@@ -380,6 +382,7 @@ export interface ElectronAPI {
     narrationTexte?: string | null
     texteAffiche?: string | null
     dureeMs?: number
+    sources?: DocumentSource[]
     composition?: SceneCompositionDto
     transition?: SceneTransitionDto
   }) => Promise<IpcResult<SceneDto>>

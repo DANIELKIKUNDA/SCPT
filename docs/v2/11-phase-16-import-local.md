@@ -15,7 +15,7 @@ Pour un exercice de physique, le professeur peut organiser les scènes en lectur
 
 ## Portée et limites
 
-- La provenance est visible pendant le choix. Seul le texte accepté est conservé dans la scène. Il reste à enregistrer une référence durable au document et à l’emplacement de chaque extrait.
+- La référence est enregistrée avec le texte accepté. Voir le [guide des sources](13-phase-16-sources.md).
 - Les fichiers restent en mémoire pendant la lecture. Aucun chemin du document n’est envoyé au processus principal. L’import ne lance ni macro, ni objet incorporé, ni lien externe.
 - DOCX et PPTX utilisent fflate 0.8.4. Limites de 2 000 entrées, 6 Mio de XML sélectionné, 5 000 blocs Word et 120 diapositives. Les cellules simples sont séparées par une barre verticale. Word est découpé par blocs car sa pagination dépend du logiciel et des polices.
 - PDF.js 6.5.438 utilise un module de travail local. Maximum 120 pages. La reconnaissance optique est facultative et se lance page par page. Une page sans texte détectable n’ajoute rien tant que le champ est vide. Les colonnes, tableaux complexes et formules nécessitent une vérification. L’ordre du texte extrait peut différer de l’ordre visuel.
@@ -36,4 +36,4 @@ pnpm test:e2e:phase16 dist/phase16/cours dist/phase16/captures
 node scripts/swap-sqlite-binary.mjs node
 ```
 
-Le robot utilise Electron et Playwright avec un profil temporaire. Il fournit les fichiers à l’entrée de sélection, sans piloter le sélecteur natif Windows. Il vérifie les extraits, l’ajout sans écrasement, la page sans texte, le refus du fichier endommagé, la sauvegarde et la réouverture depuis le catalogue. Les deux sons doivent être décodables et différents en durée, sans création de prise. Douze captures documentent chaque parcours.
+Le robot utilise Electron et Playwright avec un profil temporaire. Il fournit les fichiers à l’entrée de sélection, sans piloter le sélecteur natif Windows. Il vérifie les extraits, l’ajout sans écrasement, la page sans texte, le refus du fichier endommagé, la sauvegarde et la réouverture depuis le catalogue. Les deux sons doivent être décodables et différents en durée, sans création de prise. Les nouvelles captures montrent aussi la matrice, les sources et, si le module français est présent, le scan peu contrasté.
