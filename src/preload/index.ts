@@ -45,6 +45,7 @@ const electronAPI: ElectronAPI = {
   mediaReplace: (input) => ipcRenderer.invoke(IPC_CHANNELS.MEDIA_REPLACE, input),
   mediaUpdateRights: (input) => ipcRenderer.invoke(IPC_CHANNELS.MEDIA_UPDATE_RIGHTS, input),
   narrationGet: (input) => ipcRenderer.invoke(IPC_CHANNELS.NARRATION_GET, input),
+  narrationSample: (input) => ipcRenderer.invoke(IPC_CHANNELS.NARRATION_SAMPLE, input),
   narrationGenerate: (input) => ipcRenderer.invoke(IPC_CHANNELS.NARRATION_GENERATE, input),
   narrationImport: (input) => ipcRenderer.invoke(IPC_CHANNELS.NARRATION_IMPORT, input),
   narrationSelectFinal: (input) => ipcRenderer.invoke(IPC_CHANNELS.NARRATION_SELECT_FINAL, input),

@@ -34,6 +34,7 @@ export const IPC_CHANNELS = {
   MEDIA_REPLACE: 'media:replace',
   MEDIA_UPDATE_RIGHTS: 'media:update-rights',
   NARRATION_GET: 'narration:get',
+  NARRATION_SAMPLE: 'narration:sample',
   NARRATION_GENERATE: 'narration:generate',
   NARRATION_IMPORT: 'narration:import',
   NARRATION_SELECT_FINAL: 'narration:select-final',

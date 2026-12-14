@@ -1,3 +1,4 @@
+import { DocumentImport } from '../documents/DocumentImport'
 import { useCallback, useEffect, useState } from 'react'
 import Editor from '@monaco-editor/react'
 import { useForm } from 'react-hook-form'
@@ -151,6 +152,7 @@ export function SceneProperties(): JSX.Element {
       <div className="scene-type-picker"><label>Type de scène<select aria-label="Type de scène" value={selectedScene.type} onChange={(event) => updateScene(selectedScene.id, { type: event.target.value as SceneTypeDto })}>
         <option value="texte">Texte</option><option value="formule">Formule mathématique</option><option value="image">Image</option><option value="diagramme">Diagramme</option><option value="code">Code</option>
       </select></label><small>Changez le type sans perdre le titre, la durée, la narration ou le contenu.</small></div>
+      {selectedScene.type === 'texte' && <DocumentImport key={selectedScene.id} scene={selectedScene} append={(key, value) => updateScene(selectedScene.id, { [key]: value })} />}
       <form onChange={handleSubmit(onSubmit)} className="scene-form">
         <label>
           Titre

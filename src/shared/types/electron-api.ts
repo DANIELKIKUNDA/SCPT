@@ -398,6 +398,7 @@ export interface ElectronAPI {
   } | null>>
   mediaUpdateRights: (input: { mediaId: string; projetId: string; droits: MediaDto['droits'] }) => Promise<IpcResult<MediaDto>>
   narrationGet: (input: { projectId: string; langue: string }) => Promise<IpcResult<NarrationTrackDto>>
+  narrationSample: (input: { voixId: string; texte: string }) => Promise<IpcResult<Uint8Array>>
   narrationGenerate: (input: {
     projectId: string
     langue: string

@@ -1,0 +1,142 @@
+const { _electron } = require('playwright-core')
+const { mkdtempSync, mkdirSync, rmSync } = require('node:fs')
+const { join, resolve } = require('node:path')
+const { tmpdir } = require('node:os')
+const assert = require('node:assert/strict')
+
+async function run() {
+  const root = mkdtempSync(join(tmpdir(), 'scpt16-'))
+  const fixtures = resolve(process.argv[2])
+  const proof = resolve(process.argv[3])
+  mkdirSync(proof, { recursive: true })
+  let app, page
+  try {
+    app = await _electron.launch({
+      executablePath: require('electron'),
+      chromiumSandbox: true,
+      args: [
+        process.cwd(),
+        '--user-data-dir=' + root,
+        '--disable-gpu',
+        ...(process.platform === 'linux' && !process.env.DISPLAY
+          ? ['--ozone-platform=headless', '--ozone-override-screen-size=1366,768']
+          : [])
+      ],
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined }
+    })
+    page = await app.firstWindow()
+    await page.setViewportSize({ width: 1280, height: 720 })
+    page.setDefaultTimeout(10000)
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('console', (m) => {
+      if (m.type() === 'error') console.error(m.text().slice(0, 200))
+    })
+    const button = (name) => page.getByRole('button', { name, exact: true }).first().click()
+    const shot = (name) => page.screenshot({ path: join(proof, name + '.png') })
+    await button('Nouveau projet')
+    await page.getByPlaceholder('Ex. Comprendre les logarithmes').fill('Cours interdisciplinaire')
+    await page.getByPlaceholder('Cours, démonstration, publicité…').fill('Cours pédagogique')
+    await button('Continuer')
+    await page.getByPlaceholder('Quel résultat voulez-vous obtenir ?').fill('Appliquer une méthode')
+    await page.getByPlaceholder('Ex. Élèves de 4e secondaire').fill('4e scientifique')
+    await page.getByRole('button', { name: /Créer et ouvrir/ }).click()
+    await button('Nouvelle scène')
+    const screen = page.locator('textarea[name="texteAffiche"]')
+    const voice = page.locator('textarea[name="narrationTexte"]')
+    await screen.fill('Observation')
+    const file = page.locator('input[aria-label="Document du cours"]')
+    const draft = page.getByLabel('Extrait du document')
+    const select = page.getByLabel('Passage source')
+    async function load(name) {
+      await file.setInputFiles(join(fixtures, name))
+      await page.getByText(name, { exact: true }).waitFor()
+      await draft.waitFor()
+    }
+    await button('Importer un document')
+    await load('francais.docx')
+    await select.selectOption('2')
+    assert.equal(await draft.inputValue(), 'Je | chante')
+    await select.selectOption('1')
+    assert.equal(await draft.inputValue(), 'Nous chantons dans la cour.')
+    await shot('01-francais')
+    await button('Ajouter à la narration')
+    await page.waitForFunction(
+      () =>
+        document.querySelector('textarea[name=narrationTexte]')?.value ===
+        'Nous chantons dans la cour.'
+    )
+    assert.equal(await voice.inputValue(), 'Nous chantons dans la cour.')
+    await button('Importer un document')
+    await load('physique.pptx')
+    await select.selectOption('3')
+    assert.match(await draft.inputValue(), /30 \/ 3 = 10 m\/s/)
+    await shot('02-physique')
+    await button('Ajouter à l’écran')
+    const expected = 'Observation\nRésolution : 30 / 3 = 10 m/s'
+    await page.waitForFunction(
+      (value) => document.querySelector('textarea[name=texteAffiche]')?.value === value,
+      expected
+    )
+    assert.equal(await screen.inputValue(), expected)
+    await button('Importer un document')
+    await load('cours.pdf')
+    await select.selectOption('1')
+    assert.equal(await draft.inputValue(), 'La vitesse est constante.')
+    await shot('03-pdf')
+    await select.selectOption('2')
+    assert.equal(await draft.inputValue(), '')
+    assert.equal(await page.getByRole('button', { name: 'Ajouter à l’écran' }).isDisabled(), true)
+    await file.setInputFiles(join(fixtures, 'erreur.docx'))
+    await page.getByText(/Document incomplet/).waitFor()
+    await shot('04-erreur')
+    await page.keyboard.press('Escape')
+    assert.equal(await screen.inputValue(), expected)
+    await button('Sauvegarder')
+    await page
+      .getByRole('button', { name: /Projets/ })
+      .first()
+      .click()
+    await page.getByText('Cours interdisciplinaire', { exact: true }).waitFor()
+    await page
+      .getByRole('button', { name: /Ouvrir/ })
+      .first()
+      .click()
+    await page.locator('.scene-list-panel .scene-item').first().click()
+    assert.equal(await screen.inputValue(), expected)
+    assert.equal(await voice.inputValue(), 'Nous chantons dans la cour.')
+    await shot('05-reouverture')
+    await button('Agrandir les outils')
+    const durations = []
+    for (const id of ['fr_FR-kokoro-studio', 'fr_FR-kokoro-michael']) {
+      await page.getByLabel('Voix de narration').selectOption(id)
+      await button('Tester la voix sans créer de prise')
+      const audio = page.getByLabel('Essai vocal')
+      await audio.waitFor({ timeout: 90000 })
+      await page.waitForFunction(
+        () => document.querySelector('audio[aria-label="Essai vocal"]')?.readyState >= 2
+      )
+      durations.push(await audio.evaluate((el) => el.duration))
+      await shot(id)
+    }
+    assert.ok(durations.every((d) => Number.isFinite(d) && d > 0.4))
+    assert.notEqual(durations[0], durations[1])
+    await page
+      .getByText(/· 0 prise$/)
+      .first()
+      .waitFor()
+    console.log('Deux essais sans prise', durations)
+    assert.deepEqual(errors, [])
+    console.log('PASS Electron • DOCX, PPTX, PDF, page sans texte, erreur, réouverture')
+  } catch (e) {
+    if (page) await page.screenshot({ path: join(proof, 'failure.png') }).catch(() => {})
+    throw e
+  } finally {
+    if (app) await app.close()
+    rmSync(root, { recursive: true, force: true })
+  }
+}
+run().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})

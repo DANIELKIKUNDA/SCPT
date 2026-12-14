@@ -1,4 +1,5 @@
-import { voiceIds, isKokoroVoice } from '../../shared/narration-voices'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { kokoroIds, voiceIds, isKokoroVoice } from '../../shared/narration-voices'
 import { registerAiHandlers } from '../ai/handlers'
 import { KokoroGenerationAdapter } from '../../contexts/projects/infrastructure/narration/kokoro-generation-adapter'
 import { ipcMain, app, dialog, shell, BrowserWindow, type IpcMainInvokeEvent } from 'electron'
@@ -843,6 +844,28 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
     } catch (error) {
       logger.error({ err: error }, 'narration:get failed')
       return ipcFailure(ErrorCodes.IPC_ERROR, error instanceof Error ? error.message : 'Narration indisponible')
+    }
+  })
+
+  let sampling = false
+  handle(IPC_CHANNELS.NARRATION_SAMPLE, async (_event, input: unknown) => {
+    const parsed = z.object({ voixId: z.enum(kokoroIds), texte: z.string().trim().min(1).max(220) }).strict().safeParse(input)
+    if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Choisissez une voix et un court extrait.')
+    if (sampling) return ipcFailure(ErrorCodes.IPC_ERROR, 'Un essai vocal est déjà en cours.')
+    sampling = true
+    let dir: string | undefined
+    try {
+      dir = await mkdtemp(join(app.getPath('temp'), 'scpt-voice-'))
+      const resource = join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'resources', 'kokoro')
+      const audio = await new KokoroGenerationAdapter(dir, resource).generate({
+        ...parsed.data, signal: AbortSignal.timeout(90000)
+      })
+      return ipcSuccess(new Uint8Array(await readFile(join(dir, audio.cheminRelatif))))
+    } catch {
+      return ipcFailure(ErrorCodes.IPC_ERROR, 'Essai indisponible. Vérifiez la présence des voix locales ou raccourcissez le texte.')
+    } finally {
+      sampling = false
+      if (dir) await rm(dir, { recursive: true, force: true }).catch(() => logger.warn('Voice preview cleanup failed'))
     }
   })
 

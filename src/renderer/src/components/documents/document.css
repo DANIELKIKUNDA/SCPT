@@ -1,0 +1,50 @@
+.lesson-import {
+  width: min(600px, 90vw);
+  max-height: 88dvh;
+  margin: auto;
+  border: 1px solid #ccd7ec;
+  border-radius: 18px;
+  padding: 22px;
+  background: #fff;
+  color: #132540;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  box-shadow: 0 20px 60px #06173944;
+}
+.lesson-import[open] {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.lesson-import::backdrop {
+  background: #061739a6;
+}
+.lesson-import header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 20px;
+}
+.lesson-import p {
+  margin: 0;
+  color: #445572;
+  line-height: 1.45;
+  font-size: 14px;
+}
+.lesson-import [role='alert'] {
+  color: #aa213b;
+}
+.lesson-import :is(textarea, select, input) {
+  width: 100%;
+  padding: 10px;
+  background: #f5f8fd;
+  border: 1px solid #bccae1;
+  border-radius: 8px;
+  color: #14213c;
+  font: inherit;
+}
+.lesson-import textarea {
+  margin-top: 6px;
+  line-height: 1.45;
+  resize: vertical;
+}
