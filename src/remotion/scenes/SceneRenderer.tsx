@@ -1,3 +1,5 @@
+import { lessonCards } from './lesson-cards'
+import { LessonBoard } from './LessonBoard'
 import { useCurrentFrame, useVideoConfig } from 'remotion'
 import type { PreviewDeclination, PreviewScene } from '../types/preview-types'
 import { resolveThemeForBackground, type PreviewTheme } from '../themes/themes'
@@ -24,10 +26,16 @@ export function SceneRenderer({ scene, theme, durationInFrames, reduceMotion, de
 
   let content: JSX.Element
   switch (scene.type) {
-    case 'texte':
-      content = <TextScene reveal={scene.transition.type === 'progressive' && !reduceMotion && scene.transition.durationMs > 0
+    case 'texte': {
+      const cards = scene.transition.type === 'progressive' && scene.transition.durationMs > 0
+        ? lessonCards(scene.texteAffiche ?? '', durationInFrames, fps) : []
+      content = cards.length > 0 ? (
+        <LessonBoard cards={cards} frame={frame} scene={scene} theme={readableTheme}
+          declination={declination} reduceMotion={reduceMotion} />
+      ) : <TextScene reveal={scene.transition.type === 'progressive' && !reduceMotion && scene.transition.durationMs > 0
         ? { frame, fps, durationInFrames } : undefined} scene={scene} theme={readableTheme} declination={declination} />
       break
+    }
     case 'formule':
       content = <FormulaScene scene={scene} theme={readableTheme} declination={declination} />
       break

@@ -80,6 +80,7 @@ export function DocumentImport({ scene, append, refreshMedia }: Props) {
     }
   }
   const excerpt = guided ? prepareExercise(draft, answers) : draft.trim()
+  const hasCues = guided && /^\[\d{1,3}:\d{2}\]/mu.test(excerpt)
   function value(key: Target) {
     return [scene[key], excerpt].filter(Boolean).join('\n')
   }
@@ -239,6 +240,17 @@ export function DocumentImport({ scene, append, refreshMedia }: Props) {
                     />
                   </label>
                 ))}
+                <details>
+                  <summary>Faire apparaître les étapes au rythme de la voix</summary>
+                  <p>
+                    Dans une scène Texte, ajoutez au moins deux rubriques à l’écran et choisissez
+                    la transition progressive avec une durée positive. Chaque rubrique dispose
+                    d’un temps égal. Pour caler un calcul, commencez une nouvelle ligne par
+                    [00:12] suivi du calcul pour l’afficher à la douzième seconde de la scène.
+                    Utilisez des temps croissants et inférieurs à la durée de la scène.
+                    Réservez ces repères au texte affiché.
+                  </p>
+                </details>
                 <strong>Aperçu de l’ajout</strong>
                 <div
                   role="region"
@@ -265,10 +277,11 @@ export function DocumentImport({ scene, append, refreshMedia }: Props) {
                 type="button"
                 className="btn btn-primary"
                 key={key}
-                disabled={adding || !excerpt || value(key).length > 20000}
+                disabled={(hasCues && key === 'narrationTexte') || adding || !excerpt || value(key).length > 20000}
                 onClick={() => void add(key)}
               >
                 {key === 'texteAffiche' ? 'Ajouter à l’écran' : 'Ajouter à la narration'}
+                {hasCues && key === 'narrationTexte' && ' · Retirez les repères de temps'}
                 {value(key).length > 20000 && ' · Extrait trop long'}
               </button>
             ))}
