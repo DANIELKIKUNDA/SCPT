@@ -1,4 +1,6 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { imageRequest, normalizePicture, recognizeFrench, sourceName } from './document-image'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { kokoroIds, voiceIds, isKokoroVoice } from '../../shared/narration-voices'
 import { registerAiHandlers } from '../ai/handlers'
 import { KokoroGenerationAdapter } from '../../contexts/projects/infrastructure/narration/kokoro-generation-adapter'
@@ -587,6 +589,42 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
     }
   })
 
+
+  let processingImage = false
+  handle(IPC_CHANNELS.DOCUMENT_IMAGE, async (_event, input: unknown) => {
+    const parsed = imageRequest.safeParse(input)
+    if (!parsed.success || !openProjectIds.has(parsed.data.projetId))
+      return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Image invalide ou projet fermé.')
+    if (processingImage) return ipcFailure(ErrorCodes.IPC_ERROR, 'Une image est déjà en cours de traitement.')
+    const { projetId, image, action, source } = parsed.data
+    processingImage = true
+    let temp: string | undefined
+    try {
+      const normalized = await normalizePicture(image)
+      if (action === 'ocr') {
+        const text = await recognizeFrench(normalized)
+        if (text === null) return ipcFailure(ErrorCodes.IPC_ERROR, 'Lecture impossible. Vérifiez Tesseract et son module français sur cet ordinateur.')
+        return text ? ipcSuccess(text) : ipcFailure(ErrorCodes.IPC_ERROR, 'Aucun texte reconnu sur cette image.')
+      }
+      if (!openProjectIds.has(projetId)) throw Error()
+      const checksum = createHash('sha256').update(normalized).digest('hex')
+      const known = await getMediaRepo(projetId).findByChecksum(ProjetAudiovisuelId.from(projetId), checksum)
+      if (known) return known.isDisponible ? ipcSuccess(known.nomOriginal) : ipcFailure(ErrorCodes.IPC_ERROR, 'Cette image figure déjà dans Médias. Rétablissez son fichier manquant.')
+      temp = await mkdtemp(join(app.getPath('temp'), 'scpt-image-'))
+      const file = join(temp, sourceName(source))
+      await writeFile(file, normalized, {flag:'wx'})
+      const result = await executeMediaImport(file, projetId)
+      const media = await new ImportMediaUseCase(getMediaRepo(projetId)).execute({
+        ...result, type:'image', projetId
+      })
+      return ipcSuccess(media.nomOriginal)
+    } catch {
+      return ipcFailure(ErrorCodes.IPC_ERROR, 'Image illisible ou trop grande. Limite de 16 mégapixels.')
+    } finally {
+      processingImage = false
+      if (temp) await rm(temp, {recursive:true,force:true}).catch(() => logger.warn('Image cleanup failed'))
+    }
+  })
 
   handle(IPC_CHANNELS.MEDIA_IMPORT, async (_event, input: unknown) => {
     try {

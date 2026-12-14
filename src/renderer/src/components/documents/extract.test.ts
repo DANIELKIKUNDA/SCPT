@@ -50,3 +50,47 @@ describe('Import de cours hors ligne', () => {
     )
   })
 })
+
+describe('Éléments de cours', () => {
+  it('préserve des groupes dans une fraction et la puissance', () => {
+    const xml =
+      '<p><oMath><f><num><r><t>x+1</t></r></num><den><sSup><e><r><t>y</t></r></e><sup><r><t>2</t></r></sup></sSup></den></f></oMath></p>'
+    expect(office(word(xml), true)[0].text).toBe('((x+1) / ((y)^(2)))')
+  })
+  it('ne confond pas une disposition sans barre et une fraction', () => {
+    const xml =
+      '<p><oMath><f><fPr><type val="noBar"/></fPr><num><r><t>1</t></r></num><den><r><t>2</t></r></den></f></oMath></p>'
+    expect(office(word(xml), true)[0].text).toBe('[Formule à vérifier]')
+  })
+  it('conserve les paragraphes dans la cellule et matérialise une cellule vide', () => {
+    const xml =
+      '<doc><tr><tc><p><t>Nom</t></p><p><t>Prénom</t></p></tc><tc><p/></tc><tc><p><t>Classe</t></p></tc></tr></doc>'
+    expect(office(word(xml), true)[0].text).toBe('Nom / Prénom | — | Classe')
+  })
+  it('associe uniquement les images internes du bon bloc', () => {
+    const img = new Uint8Array([1, 2, 3])
+    const zip = zipSync({
+      'word/document.xml': strToU8(
+        '<doc xmlns:r="urn:rel"><p><drawing><blip r:embed="one"/></drawing></p><p><drawing><blip r:embed="two"/></drawing></p></doc>'
+      ),
+      'word/_rels/document.xml.rels': strToU8(
+        '<Relationships><Relationship Id="one" Target="media/a.png"/><Relationship Id="two" TargetMode="External" Target="media/a.png"/></Relationships>'
+      ),
+      'word/media/a.png': img
+    })
+    const items = office(zip, true)
+    expect(items[0].pictures).toEqual([img])
+    expect(items[1].pictures).toBeUndefined()
+  })
+})
+
+it('permet de récupérer le tableau entier et signale la fusion', () => {
+  const rows = office(
+    word(
+      '<doc><tbl><tr><tc><gridSpan val="2"/><p><t>Cours</t></p></tc></tr><tr><tc><p><t>Nous</t></p></tc><tc><p><t>chantons</t></p></tc></tr></tbl></doc>'
+    ),
+    true
+  )
+  expect(rows[0].text).toBe('Cours [fusion]')
+  expect(rows[1].table).toBe('Cours [fusion]\nNous | chantons')
+})

@@ -194,7 +194,7 @@ export function EditorWorkspace({ project, reduceMotion, onClose, onSave, onRest
       <main className="editor-layout">
         <aside className="editor-left"><SceneList /></aside>
         <section className="editor-center"><PreviewPanel medias={medias} reduceMotion={reduceMotion} subtitles={subtitleTrack} showSubtitles={showSubtitles} declination={selectedDeclinaison} /></section>
-        <aside className="editor-right"><SceneProperties /></aside>
+        <aside className="editor-right"><SceneProperties refreshMedia={loadMedias} /></aside>
         <section className="editor-bottom">
           <div className="production-tools-heading">
             <span>Atelier de production</span>

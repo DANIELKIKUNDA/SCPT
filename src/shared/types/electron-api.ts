@@ -386,6 +386,7 @@ export interface ElectronAPI {
   scenesDelete: (input: { sceneId: string; projetId: string }) => Promise<IpcResult<{ deleted: boolean }>>
   scenesDuplicate: (input: { sceneId: string; projetId: string }) => Promise<IpcResult<SceneDto>>
   scenesReorder: (input: { projetId: string; orderedIds: string[] }) => Promise<IpcResult<{ reordered: boolean }>>
+  documentImage: (input: {projetId:string; action:'ocr'|'save'; source:string; image:Uint8Array}) => Promise<IpcResult<string>>
   mediaImport: (input: { projetId: string }) => Promise<IpcResult<(MediaDto & { thumbnailPath: string | null }) | null>>
   mediaList: (projetId: string) => Promise<IpcResult<MediaDto[]>>
   mediaAssociate: (input: { sceneId: string; mediaId: string; projetId: string }) => Promise<IpcResult<{ associated: boolean }>>

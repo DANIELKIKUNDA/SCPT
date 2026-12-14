@@ -38,6 +38,7 @@ const electronAPI: ElectronAPI = {
   scenesDelete: (input) => ipcRenderer.invoke(IPC_CHANNELS.SCENES_DELETE, input),
   scenesDuplicate: (input) => ipcRenderer.invoke(IPC_CHANNELS.SCENES_DUPLICATE, input),
   scenesReorder: (input) => ipcRenderer.invoke(IPC_CHANNELS.SCENES_REORDER, input),
+  documentImage: (input) => ipcRenderer.invoke(IPC_CHANNELS.DOCUMENT_IMAGE, input),
   mediaImport: (input) => ipcRenderer.invoke(IPC_CHANNELS.MEDIA_IMPORT, input),
   mediaList: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.MEDIA_LIST, projectId),
   mediaAssociate: (input) => ipcRenderer.invoke(IPC_CHANNELS.MEDIA_ASSOCIATE, input),

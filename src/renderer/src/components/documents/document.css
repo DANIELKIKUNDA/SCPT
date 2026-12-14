@@ -48,3 +48,18 @@
   line-height: 1.45;
   resize: vertical;
 }
+.lesson-import .course-picture {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  background: #eef4ff;
+  border-radius: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.course-picture img {
+  width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+  background: white;
+  border-radius: 8px;
+}

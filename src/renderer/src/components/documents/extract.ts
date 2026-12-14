@@ -1,6 +1,13 @@
 import { Unzip, UnzipInflate } from 'fflate'
 
-export type Passage = { origin: string; text: string }
+import { linearMath } from './math'
+export type Passage = {
+  origin: string
+  text: string
+  pictures?: Uint8Array[]
+  pageNumber?: number
+  table?: string
+}
 export const maxFile = 16 * 1024 * 1024
 const maxText = 400_000
 const limit = () => {
@@ -15,27 +22,44 @@ function archive(data: Uint8Array, word: boolean) {
   let bytes = 0,
     count = 0,
     pending = 0
+  const pictures = new Map<string, Uint8Array>()
+  let imageBytes = 0
   const zip = new Unzip((file) => {
     if (++count > 2000) limit()
+    const picture = /^(word|ppt)\/media\/[\w.-]+\.(png|jpe?g)$/i.test(file.name)
     if (
+      !picture &&
       !(word
-        ? file.name === 'word/document.xml'
-        : /^ppt\/(presentation\.xml|_rels\/presentation\.xml\.rels|slides\/slide\d+\.xml)$/.test(
+        ? ['word/document.xml', 'word/_rels/document.xml.rels'].includes(file.name)
+        : /^ppt\/(presentation\.xml|_rels\/presentation\.xml\.rels|slides\/(slide\d+\.xml|_rels\/slide\d+\.xml\.rels))$/.test(
             file.name
           ))
     )
       return
-    if (files.has(file.name)) invalid()
+    if (files.has(file.name) || pictures.has(file.name)) invalid()
     pending++
-    const decoder = new TextDecoder('utf-8', { fatal: true })
-    let xml = ''
+    const chunks: Uint8Array[] = []
+    let size = 0
     file.ondata = (error, chunk, final) => {
       if (error) invalid()
-      bytes += chunk.length
-      if (bytes > 6 * 1024 * 1024) limit()
-      xml += decoder.decode(chunk, { stream: !final })
+      size += chunk.length
+      if (picture) {
+        imageBytes += chunk.length
+        if (imageBytes > 24 * 1024 * 1024) limit()
+      } else {
+        bytes += chunk.length
+        if (bytes > 6 * 1024 * 1024) limit()
+      }
+      chunks.push(chunk)
       if (final) {
-        files.set(file.name, xml)
+        const buffer = new Uint8Array(size)
+        let offset = 0
+        for (const part of chunks) {
+          buffer.set(part, offset)
+          offset += part.length
+        }
+        if (picture) pictures.set(file.name, buffer)
+        else files.set(file.name, new TextDecoder('utf-8', { fatal: true }).decode(buffer))
         pending--
       }
     }
@@ -46,13 +70,30 @@ function archive(data: Uint8Array, word: boolean) {
     zip.push(data.subarray(i, i + 4096), i + 4096 >= data.length)
   }
   if (pending) invalid()
-  return (name: string) => {
+  const read = (name: string) => {
     const source = files.get(name)
     if (!source || /<!DOCTYPE|<!ENTITY/i.test(source)) return invalid()
     const doc = new DOMParser().parseFromString(source, 'application/xml')
     if (doc.querySelector('parsererror')) invalid()
     return doc
   }
+  function relations(name: string) {
+    const map = new Map<string, Uint8Array>()
+    if (files.has(name))
+      for (const link of elements(read(name), 'Relationship')) {
+        if (link.getAttribute('TargetMode') === 'External') continue
+        const id = link.getAttribute('Id')
+        const target = link.getAttribute('Target') ?? ''
+        const path = word
+          ? target.replace(/^\/word\//, '')
+          : target.replace(/^(\/ppt\/|\.\.\/)/, '')
+        if (!/^media\/[\w.-]+$/.test(path)) continue
+        const bytes = pictures.get((word ? 'word/' : 'ppt/') + path)
+        if (id && bytes) map.set(id, bytes)
+      }
+    return map
+  }
+  return { read, relations }
 }
 
 function elements(node: Document | Element, name: string) {
@@ -60,8 +101,13 @@ function elements(node: Document | Element, name: string) {
 }
 
 // Read only inert text nodes. Never resolve external links, macros or embedded objects.
-function blocks(doc: Document) {
-  const result: string[] = []
+function blocks(doc: Document, links: Map<string, Uint8Array>) {
+  const result: Omit<Passage, 'origin'>[] = []
+  let pictures: Uint8Array[] = []
+  const finish = (text: string) => {
+    result.push(pictures.length ? { text, pictures } : { text })
+    pictures = []
+  }
   let line = '',
     row: string[] | undefined,
     depth = 0
@@ -71,21 +117,50 @@ function blocks(doc: Document) {
     if (tag === 't') line += el.textContent ?? ''
     else if (tag === 'tab') line += '\t'
     else if (tag === 'br') line += '\n'
-    else if (tag === 'drawing' || tag === 'pic') line += ' [Illustration] '
-    else if (tag === 'oMath') line += ' [Formule à vérifier] '
-    else if (tag !== 'del' && tag !== 'AlternateContent') {
-      if (tag === 'tr') row = []
-      for (const child of Array.from(el.children)) visit(child)
-      if (tag === 'p' && !row && line.trim()) {
-        result.push(line.trim())
+    else if (tag === 'drawing' || tag === 'pic') {
+      for (const blip of elements(el, 'blip')) {
+        const id = Array.from(blip.attributes).find((a) => a.localName === 'embed')?.value
+        const image = id && links.get(id)
+        if (image && !pictures.includes(image)) pictures.push(image)
+      }
+      line += ' [Illustration] '
+      if (tag === 'pic' && !row) {
+        finish(line.trim())
         line = ''
       }
+    } else if (tag === 'oMath') line += linearMath(el)
+    else if (tag === 'AlternateContent') {
+      const choice = Array.from(el.children).find((child) => child.localName === 'Choice')
+      if (choice && elements(choice, 'oMath').length) visit(choice)
+      else line += ' [Objet à vérifier] '
+    } else if (tag === 'tbl' && row) line += ' [Tableau imbriqué à vérifier] '
+    else if (tag !== 'del') {
+      const firstRow = result.length
+      if (tag === 'tr') {
+        if (row) invalid()
+        row = []
+      }
+      for (const child of Array.from(el.children)) visit(child)
+      if (tag === 'tbl' && result.length > firstRow + 1) {
+        const rows = result.slice(firstRow)
+        const table = rows.map((item) => item.text).join('\n')
+        for (const item of rows) item.table = table
+      }
+      if (tag === 'p' && !row && line.trim()) {
+        finish(line.trim())
+        line = ''
+      }
+      if (tag === 'p' && row && line.trim()) line += ' / '
       if (tag === 'tc' && row) {
-        row.push(line.trim())
+        const value = line.replace(/ \/ $/, '').trim()
+        const merged = ['gridSpan', 'vMerge', 'hMerge', 'rowSpan'].some(
+          (name) => elements(el, name).length || el.hasAttribute(name)
+        )
+        row.push((value || '—') + (merged ? ' [fusion]' : ''))
         line = ''
       }
       if (tag === 'tr' && row) {
-        result.push(row.join(' | '))
+        finish(row.join(' | '))
         row = undefined
       }
     }
@@ -96,12 +171,12 @@ function blocks(doc: Document) {
 }
 
 export function office(data: Uint8Array, word: boolean): Passage[] {
-  const read = archive(data, word)
+  const { read, relations } = archive(data, word)
   if (word) {
-    const lines = blocks(read('word/document.xml'))
+    const lines = blocks(read('word/document.xml'), relations('word/_rels/document.xml.rels'))
     if (!lines.length) invalid()
-    if (lines.length > 5000 || lines.join('').length > maxText) limit()
-    return lines.map((text, i) => ({ origin: 'Bloc Word ' + (i + 1), text }))
+    if (lines.length > 5000 || lines.map((item) => item.text).join('').length > maxText) limit()
+    return lines.map((item, i) => ({ origin: 'Bloc Word ' + (i + 1), ...item }))
   }
   const slides = elements(read('ppt/presentation.xml'), 'sldId')
   if (!slides.length) invalid()
@@ -118,10 +193,15 @@ export function office(data: Uint8Array, word: boolean): Passage[] {
     )?.value
     const path = id && links.get(id)?.replace(/^\/ppt\//, '')
     if (!path || !/^slides\/slide\d+\.xml$/.test(path)) return invalid()
-    const text = blocks(read('ppt/' + path)).join('\n')
+    const items = blocks(
+      read('ppt/' + path),
+      relations('ppt/slides/_rels/' + path.slice(7) + '.rels')
+    )
+    const text = items.map((item) => item.text).join('\n')
+    const pictures = items.flatMap((item) => item.pictures ?? [])
     total += text.length
     if (total > maxText) limit()
-    return { origin: 'Diapositive ' + (i + 1), text }
+    return { origin: 'Diapositive ' + (i + 1), text, ...(pictures.length ? { pictures } : {}) }
   })
 }
 
@@ -156,7 +236,7 @@ async function pdf(data: Uint8Array, signal: AbortSignal) {
         text += item.str + (item.hasEOL ? '\n' : '')
         if (total + text.length > maxText) limit()
       }
-      pages.push({ origin: 'Page ' + i, text: text.trim() })
+      pages.push({ origin: 'Page ' + i, text: text.trim(), pageNumber: i })
       total += text.length
       page.cleanup()
     }
@@ -180,5 +260,47 @@ export async function extract(file: File, signal: AbortSignal) {
     if (e instanceof Error && e.name === 'PasswordException')
       throw Error('Ce PDF est protégé. Utilisez une copie déverrouillée.')
     return invalid()
+  }
+}
+
+// Rasterize only the requested page. The file never leaves the renderer.
+export async function pagePicture(file: File, number: number, signal: AbortSignal) {
+  if (file.size > maxFile) limit()
+  const api = await import('pdfjs-dist')
+  signal.throwIfAborted()
+  const task = api.getDocument({
+    data: new Uint8Array(await file.arrayBuffer()),
+    useWorkerFetch: false,
+    stopAtErrors: true,
+    disableFontFace: true,
+    maxImageSize: 16000000
+  })
+  const canvas = document.createElement('canvas')
+  const stop = () => {
+    void task.destroy()
+  }
+  signal.addEventListener('abort', stop, { once: true })
+  try {
+    signal.throwIfAborted()
+    const page = await (await task.promise).getPage(number)
+    const base = page.getViewport({ scale: 1 })
+    const viewport = page.getViewport({
+      scale: Math.min(3, 2100 / Math.max(base.width, base.height))
+    })
+    if (
+      !Number.isFinite(viewport.width + viewport.height) ||
+      Math.min(viewport.width, viewport.height) < 1
+    )
+      invalid()
+    canvas.width = Math.ceil(viewport.width)
+    canvas.height = Math.ceil(viewport.height)
+    await page.render({ canvas, viewport }).promise
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+    if (!blob) return invalid()
+    return new Uint8Array(await blob.arrayBuffer())
+  } finally {
+    signal.removeEventListener('abort', stop)
+    canvas.width = canvas.height = 0
+    if (!signal.aborted) await task.destroy()
   }
 }

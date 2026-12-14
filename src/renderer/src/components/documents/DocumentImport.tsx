@@ -1,12 +1,18 @@
+import { PicturePanel } from './PicturePanel'
 import { useEffect, useRef, useState } from 'react'
 import { FileInput, X } from 'lucide-react'
 import { extract, type Passage } from './extract'
 import './document.css'
 
 type Target = 'texteAffiche' | 'narrationTexte'
-type Props = { scene: Record<Target, string | null>; append: (key: Target, value: string) => void }
+type Props = {
+  refreshMedia?: () => Promise<void>
+  scene: Record<Target, string | null>
+  append: (key: Target, value: string) => void
+}
 
-export function DocumentImport({ scene, append }: Props) {
+export function DocumentImport({ scene, append, refreshMedia }: Props) {
+  const [source, setSource] = useState<File>()
   const picker = useRef<HTMLInputElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const request = useRef<AbortController>()
@@ -25,6 +31,7 @@ export function DocumentImport({ scene, append }: Props) {
     request.current?.abort()
     const controller = new AbortController()
     request.current = controller
+    setSource(file)
     setName(file.name)
     setPages([])
     setDraft('')
@@ -111,6 +118,25 @@ export function DocumentImport({ scene, append }: Props) {
                 </option>
               ))}
             </select>
+            {pages[index].table && (
+              <button
+                type="button"
+                className="btn"
+                disabled={draft !== pages[index].text}
+                onClick={() => setDraft(pages[index].table ?? draft)}
+              >
+                Reprendre tout le tableau
+              </button>
+            )}
+            {source && (
+              <PicturePanel
+                key={index}
+                item={pages[index]}
+                file={source}
+                refreshMedia={refreshMedia}
+                addText={(text) => setDraft((prev) => [prev, text].filter(Boolean).join('\n'))}
+              />
+            )}
             <label>
               Extrait à relire et à adapter
               <textarea
@@ -122,13 +148,14 @@ export function DocumentImport({ scene, append }: Props) {
             </label>
             {!pages[index].text && (
               <p role="status">
-                Aucun texte détecté. Pour une page numérisée, saisissez le texte ou utilisez la
-                reconnaissance de caractères avant l’import.
+                Aucun texte détecté. Affichez la page en image pour essayer la lecture automatique
+                ou saisissez le texte.
               </p>
             )}
             <p>
-              Vérifiez les formules et tableaux. Les images ne sont pas copiées. Les corrections de
-              cet extrait sont temporaires. Le texte sera ajouté à la suite.
+              Vérifiez les formules et tableaux. Les illustrations se conservent séparément dans
+              Médias. Les corrections de cet extrait sont temporaires. Le texte sera ajouté à la
+              suite.
             </p>
             {(['texteAffiche', 'narrationTexte'] as const).map((key) => (
               <button

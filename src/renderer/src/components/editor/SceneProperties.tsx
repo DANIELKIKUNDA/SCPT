@@ -23,7 +23,7 @@ const sceneSchema = z.object({
 
 type SceneFormData = z.infer<typeof sceneSchema>
 
-export function SceneProperties(): JSX.Element {
+export function SceneProperties({refreshMedia}: { refreshMedia?: () => Promise<void> }): JSX.Element {
   const selectedScene = useEditorStore((state) => state.selectedScene())
   const updateScene = useEditorStore((state) => state.updateScene)
   const removeScene = useEditorStore((state) => state.removeScene)
@@ -152,7 +152,7 @@ export function SceneProperties(): JSX.Element {
       <div className="scene-type-picker"><label>Type de scène<select aria-label="Type de scène" value={selectedScene.type} onChange={(event) => updateScene(selectedScene.id, { type: event.target.value as SceneTypeDto })}>
         <option value="texte">Texte</option><option value="formule">Formule mathématique</option><option value="image">Image</option><option value="diagramme">Diagramme</option><option value="code">Code</option>
       </select></label><small>Changez le type sans perdre le titre, la durée, la narration ou le contenu.</small></div>
-      {selectedScene.type === 'texte' && <DocumentImport key={selectedScene.id} scene={selectedScene} append={(key, value) => updateScene(selectedScene.id, { [key]: value })} />}
+      {selectedScene.type === 'texte' && <DocumentImport refreshMedia={refreshMedia} key={selectedScene.id} scene={selectedScene} append={(key, value) => updateScene(selectedScene.id, { [key]: value })} />}
       <form onChange={handleSubmit(onSubmit)} className="scene-form">
         <label>
           Titre

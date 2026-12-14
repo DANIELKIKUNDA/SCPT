@@ -27,6 +27,7 @@ export const IPC_CHANNELS = {
   SCENES_DELETE: 'scenes:delete',
   SCENES_DUPLICATE: 'scenes:duplicate',
   SCENES_REORDER: 'scenes:reorder',
+  DOCUMENT_IMAGE: 'document:image',
   MEDIA_IMPORT: 'media:import',
   MEDIA_LIST: 'media:list',
   MEDIA_ASSOCIATE: 'media:associate',
