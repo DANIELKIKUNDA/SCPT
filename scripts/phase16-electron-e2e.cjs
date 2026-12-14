@@ -89,6 +89,23 @@ async function run() {
     await select.selectOption('3')
     assert.match(await draft.inputValue(), /30 \/ 3 = 10 m\/s/)
     await shot('02-physique')
+    const original = await draft.inputValue()
+    await button('Résolution guidée')
+    await page.getByLabel('Données', { exact: true }).fill('d = 30 m, t = 3 s')
+    await page.getByLabel('Formules', { exact: true }).fill('v = d / t')
+    const preview = page.getByRole('region', { name: 'Aperçu de la résolution' })
+    const solution = original + '\n\nDonnées\nd = 30 m, t = 3 s\n\nFormules\nv = d / t'
+    assert.equal(await preview.textContent(), solution)
+    await preview.scrollIntoViewIfNeeded()
+    await shot('14-resolution')
+    await button('Revenir à l’extrait seul')
+    assert.equal(await draft.inputValue(), original)
+    await button('Résolution guidée')
+    assert.equal(await preview.textContent(), solution)
+    await select.selectOption('4')
+    await button('Résolution guidée')
+    assert.equal(await page.getByLabel('Données', { exact: true }).inputValue(), '')
+    await select.selectOption('3')
     await button('Ajouter à l’écran')
     const expected = 'Observation\nRésolution : 30 / 3 = 10 m/s'
     await page.waitForFunction(

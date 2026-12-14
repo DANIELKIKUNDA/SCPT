@@ -6,6 +6,16 @@ import { FileInput, X } from 'lucide-react'
 import { extract, type Passage } from './extract'
 import './document.css'
 
+const steps = ['Données', 'Inconnues', 'Formules', 'Résolution et applications numériques', 'Résultats']
+
+function prepareExercise(statement: string, answers: string[]) {
+  const sections = steps.flatMap((title, i) => {
+    const answer = answers[i]?.trim()
+    return answer ? [title + '\n' + answer] : []
+  })
+  return [statement.trim(), ...sections].filter(Boolean).join('\n\n')
+}
+
 type Target = 'texteAffiche' | 'narrationTexte'
 type Props = {
   refreshMedia?: () => Promise<void>
@@ -14,6 +24,8 @@ type Props = {
 }
 
 export function DocumentImport({ scene, append, refreshMedia }: Props) {
+  const [guided, setGuided] = useState(false)
+  const [answers, setAnswers] = useState<string[]>([])
   const [hash, setHash] = useState('')
   const [mode, setMode] = useState<DocumentSource['mode']>('text')
   const [adding, setAdding] = useState(false)
@@ -29,6 +41,8 @@ export function DocumentImport({ scene, append, refreshMedia }: Props) {
   const [error, setError] = useState('')
   useEffect(() => () => request.current?.abort(), [])
   function select(i: number, items = pages) {
+    setGuided(false)
+    setAnswers([])
     setIndex(i)
     setMode('text')
     setDraft(items[i]?.text ?? '')
@@ -65,11 +79,12 @@ export function DocumentImport({ scene, append, refreshMedia }: Props) {
       if (request.current === controller) setBusy(false)
     }
   }
+  const excerpt = guided ? prepareExercise(draft, answers) : draft.trim()
   function value(key: Target) {
-    return [scene[key], draft.trim()].filter(Boolean).join('\n')
+    return [scene[key], excerpt].filter(Boolean).join('\n')
   }
   async function add(key: Target) {
-    if (!draft.trim() || value(key).length > 20000) return
+    if (!excerpt || value(key).length > 20000) return
     if (adding || !hash || !source) return
     if ((scene.sources?.length ?? 0) >= 100) {
       setError('Cette scène contient déjà 100 extraits. Créez une autre scène.')
@@ -78,7 +93,6 @@ export function DocumentImport({ scene, append, refreshMedia }: Props) {
     const signal = request.current?.signal
     setAdding(true)
     try {
-      const excerpt = draft.trim()
       const excerptHash = await digest(new TextEncoder().encode(excerpt).buffer)
       if (signal?.aborted) return
       append(key, value(key), {
@@ -193,6 +207,48 @@ export function DocumentImport({ scene, append, refreshMedia }: Props) {
                 onChange={(e) => setDraft(e.target.value)}
               />
             </label>
+            <button
+              type="button"
+              className="btn"
+              aria-pressed={guided}
+              disabled={adding}
+              onClick={() => setGuided(!guided)}
+            >
+              {guided ? 'Revenir à l’extrait seul' : 'Résolution guidée'}
+            </button>
+            {guided && (
+              <section aria-label="Résolution guidée" style={{ display: 'grid', gap: 12 }}>
+                <strong>Résolution guidée</strong>
+                <p>
+                  Gardez l’énoncé ci-dessus ou adaptez-le. Remplissez les étapes utiles.
+                  Les rubriques vides seront omises. Changer de passage ou de fichier efface les réponses.
+                </p>
+                {steps.map((title, i) => (
+                  <label key={title}>
+                    {i + 1}. {title}
+                    <textarea
+                      aria-label={title}
+                      rows={2}
+                      disabled={adding}
+                      value={answers[i] ?? ''}
+                      onChange={(event) => {
+                        const next = answers.slice()
+                        next[i] = event.currentTarget.value
+                        setAnswers(next)
+                      }}
+                    />
+                  </label>
+                ))}
+                <strong>Aperçu de l’ajout</strong>
+                <div
+                  role="region"
+                  aria-label="Aperçu de la résolution"
+                  style={{ whiteSpace: 'pre-wrap', background: '#f5f8fd', padding: 12, borderRadius: 8 }}
+                >
+                  {excerpt || 'Aucun texte à ajouter.'}
+                </div>
+              </section>
+            )}
             {!pages[index].text && (
               <p role="status">
                 Aucun texte détecté. Affichez la page en image pour essayer la lecture automatique
@@ -209,7 +265,7 @@ export function DocumentImport({ scene, append, refreshMedia }: Props) {
                 type="button"
                 className="btn btn-primary"
                 key={key}
-                disabled={adding || !draft.trim() || value(key).length > 20000}
+                disabled={adding || !excerpt || value(key).length > 20000}
                 onClick={() => void add(key)}
               >
                 {key === 'texteAffiche' ? 'Ajouter à l’écran' : 'Ajouter à la narration'}
