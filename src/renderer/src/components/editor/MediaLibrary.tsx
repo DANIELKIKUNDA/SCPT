@@ -20,12 +20,10 @@ export function MediaLibrary({ medias, loading, onRefresh }: MediaLibraryProps):
 
   async function handleImport(): Promise<void> {
     if (!projectId || !window.electronAPI) return
-    const sourcePath = prompt('Chemin complet du fichier à importer :')
-    if (!sourcePath) return
 
     setError(null)
     try {
-      unwrapIpc(await window.electronAPI.mediaImport({ sourcePath, projetId: projectId }))
+      unwrapIpc(await window.electronAPI.mediaImport({ projetId: projectId }))
       await onRefresh()
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Import média impossible')
@@ -60,11 +58,9 @@ export function MediaLibrary({ medias, loading, onRefresh }: MediaLibraryProps):
   }
   async function handleReplace(mediaId: string): Promise<void> {
     if (!projectId || !window.electronAPI) return
-    const sourcePath = prompt('Chemin complet du fichier de remplacement :')
-    if (!sourcePath) return
     setError(null)
     try {
-      unwrapIpc(await window.electronAPI.mediaReplace({ mediaId, projetId: projectId, sourcePath }))
+      unwrapIpc(await window.electronAPI.mediaReplace({ mediaId, projetId: projectId }))
       await onRefresh()
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Remplacement impossible')
@@ -157,7 +153,7 @@ export function MediaLibrary({ medias, loading, onRefresh }: MediaLibraryProps):
                   title={!selectedSceneId
                     ? 'Sélectionnez une scène'
                     : selectedSceneType !== 'image'
-                      ? 'Phase 5 : l’association visuelle est disponible pour les scènes image'
+                      ? 'Choisissez une scène de type image'
                       : canAssociate
                         ? 'Associer à la scène image sélectionnée'
                         : 'Sélectionnez un média image compatible'}

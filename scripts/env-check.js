@@ -3,11 +3,12 @@
 const requiredNodeMajor = 24
 const nodeVersion = process.versions.node
 const nodeMajor = parseInt(nodeVersion.split('.')[0], 10)
+const nodeMinor = parseInt(nodeVersion.split('.')[1], 10)
 
 let hasError = false
 
-if (nodeMajor !== requiredNodeMajor) {
-  console.error(`ERROR: Node.js ${requiredNodeMajor}.x required, found ${nodeVersion}`)
+if (nodeMajor !== requiredNodeMajor || nodeMinor < 15) {
+  console.error(`ERROR: Node.js ${requiredNodeMajor}.15.0 or newer within 24.x required, found ${nodeVersion}`)
   hasError = true
 } else {
   console.log(`Node.js ${nodeVersion} — OK`)

@@ -12,7 +12,7 @@ import {
   writeFile
 } from 'node:fs/promises'
 import { createReadStream, existsSync, type Dirent } from 'node:fs'
-import { basename, dirname, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { computeProjectSourceFingerprint } from '../../contexts/projects/infrastructure/persistence/project-source-snapshot'
 
 export type BackupKind = 'automatic' | 'manual' | 'close' | 'migration' | 'pre_restore'
@@ -67,7 +67,7 @@ function assertContained(root: string, target: string): void {
   const rootResolved = resolve(root)
   const targetResolved = resolve(target)
   const rel = relative(rootResolved, targetResolved)
-  if (rel.startsWith('..') || rel === '..' || rel.includes(`..${sep}`)) throw new Error('BACKUP_PATH_ESCAPE')
+  if (isAbsolute(rel) || rel === '..' || rel.startsWith(`..${sep}`)) throw new Error('BACKUP_PATH_ESCAPE')
 }
 
 export async function sha256File(filePath: string): Promise<string> {
@@ -288,7 +288,17 @@ export class ProjectBackupService {
     const manifest = await this.readManifest(backupId)
     if (expectedProjectId && manifest.projectId !== expectedProjectId) throw new Error('BACKUP_PROJECT_MISMATCH')
     const snapshotDir = join(this.backupsDir, backupId, SNAPSHOT_DIR)
+    const recorded = new Set(manifest.files.map((file) => file.path))
+    const actual = (await walkFiles(snapshotDir)).map((file) => toPosix(relative(snapshotDir, file)))
+    if (!recorded.has('database/project.sqlite') || recorded.size !== manifest.files.length ||
+        actual.length !== recorded.size || actual.some((path) => !recorded.has(path))) {
+      throw new Error('BACKUP_INVENTORY_MISMATCH')
+    }
     for (const file of manifest.files) {
+      if (file.path !== 'database/project.sqlite' && file.path !== 'project.scpt.json' &&
+          !SNAPSHOT_ROOTS.some((root) => file.path.startsWith(root + '/'))) {
+        throw new Error('BACKUP_PATH_ESCAPE')
+      }
       const full = join(snapshotDir, ...file.path.split('/'))
       assertContained(snapshotDir, full)
       const info = await stat(full)
@@ -333,7 +343,9 @@ export class ProjectBackupService {
     if (!backupId || backupId.includes('/') || backupId.includes('\\') || backupId.includes('..')) throw new Error('BACKUP_ID_INVALID')
     const manifestPath = join(this.backupsDir, backupId, BACKUP_MANIFEST)
     assertContained(this.backupsDir, manifestPath)
-    return parseBackupManifest(JSON.parse(await readFile(manifestPath, 'utf-8')) as unknown)
+    const manifest = parseBackupManifest(JSON.parse(await readFile(manifestPath, 'utf-8')) as unknown)
+    if (manifest.backupId !== backupId) throw new Error('BACKUP_ID_INVALID')
+    return manifest
   }
 
   private toSummary(manifest: ProjectBackupManifest): BackupSummary {

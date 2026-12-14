@@ -1,6 +1,6 @@
 import type { PisteNarration } from '../../../domain/aggregates/piste-narration'
 import type { PisteNarrationRepository } from '../../../domain/repositories/piste-narration.repository'
-import type { GenerationVoixPort } from '../../ports/generation-voix.port'
+import type { GenerationVoixPort, GeneratedVoiceFile } from '../../ports/generation-voix.port'
 
 export interface GenerateNarrationInput {
   track: PisteNarration
@@ -8,6 +8,8 @@ export interface GenerateNarrationInput {
   voixId: string
   sceneId?: string | null
   signal?: AbortSignal
+  scenes?: Array<{ id: string; text: string }>
+  onGenerated?: (audio: GeneratedVoiceFile) => void
 }
 
 export class GenerateNarrationUseCase {
@@ -22,7 +24,8 @@ export class GenerateNarrationUseCase {
     const generated = await this.generationVoix.generate({
       texte,
       voixId: input.voixId,
-      signal: input.signal
+      signal: input.signal,
+      scenes: input.scenes
     })
     const updated = input.track.addTake({
       texte,
@@ -30,11 +33,12 @@ export class GenerateNarrationUseCase {
       fichierAudio: generated.cheminRelatif,
       dureeMs: generated.dureeMs,
       statut: 'generee',
-      source: 'piper',
+      source: input.voixId === 'fr_FR-kokoro-siwis' ? 'kokoro' : 'piper',
       voixId: input.voixId,
       checksum: generated.checksum
     })
     await this.repository.save(updated)
+    input.onGenerated?.(generated)
     return updated
   }
 }

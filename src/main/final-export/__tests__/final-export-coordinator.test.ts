@@ -136,7 +136,7 @@ function createFixture(encoderOverride?: EncodageVideoPort, failCompletedSave = 
     encoder: encoderOverride ?? defaultEncoder,
     inspector,
     contextFor: () => ({
-      finalExports: finalRepo, renders: renderRepo, declinaisons: declRepo, narrations: narrationRepo,
+      medias: { findAll: async () => [] }, finalExports: finalRepo, renders: renderRepo, declinaisons: declRepo, narrations: narrationRepo,
       sourceVersions: { current: async () => sourceVersion }, projectDir: root, projectTitle: 'Cours Logarithmes'
     })
   })
@@ -156,6 +156,16 @@ function createFixture(encoderOverride?: EncodageVideoPort, failCompletedSave = 
 }
 
 describe('FinalExportCoordinator', () => {
+  it('accepts a new export after reopening a project with no unfinished jobs', async () => {
+    const f = createFixture()
+    await f.coordinator.pauseProject(f.projectId.value)
+    f.coordinator.resumeProject(f.projectId.value)
+    const job = f.createJob()
+    f.coordinator.schedule(f.projectId.value, job.id.value)
+    await f.coordinator.waitForIdle()
+    expect(f.jobs.get(job.id.value)?.statut).toBe('termine')
+  })
+
   it('produces and persists one verified immutable final MP4', async () => {
     const f = createFixture()
     const job = f.createJob()

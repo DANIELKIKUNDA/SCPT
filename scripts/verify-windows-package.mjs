@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { join, resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '..')
@@ -30,11 +31,66 @@ check(pkg.build?.nsis?.createDesktopShortcut === 'always', 'Desktop shortcut ena
 
 const version = pkg.version
 const setup = join(root, 'dist', `SCPT Setup ${version}.exe`)
-if (process.argv.includes('--artifacts')) {
+if (!process.argv.includes('--config-only')) {
   check(existsSync(setup), `installer exists: dist/SCPT Setup ${version}.exe`)
   if (existsSync(setup)) check(statSync(setup).size > 0, 'installer is non-empty')
   check(existsSync(`${setup}.blockmap`), `blockmap exists: dist/SCPT Setup ${version}.exe.blockmap`)
-  check(existsSync(join(root, 'dist', 'win-unpacked', 'SCPT.exe')), 'portable packaged executable exists')
+  const unpacked = join(root, 'dist', 'win-unpacked')
+  const resources = join(unpacked, 'resources')
+  check(existsSync(join(unpacked, 'SCPT.exe')), 'application SCPT.exe')
+  for (const file of [
+    'app.asar', 'remotion/index.html', 'remotion/bundle.js', 'branding/scpt-icon.png',
+    'resources/piper/windows-x64/piper.exe', 'resources/voices/fr/fr_FR-siwis-medium/model.onnx',
+    'resources/voices/fr/fr_FR-siwis-medium/model.onnx.json',
+    'resources/voices/fr/fr_FR-mls-medium/model.onnx',
+    'resources/voices/fr/fr_FR-mls-medium/model.onnx.json',
+    'resources/voices/fr/fr_FR-mls-medium/MODEL_CARD',
+    'resources/kokoro/worker.cjs', 'resources/kokoro/model/model.int8.onnx', 'resources/kokoro/model/voices.bin',
+    'resources/kokoro/model/tokens.txt', 'resources/kokoro/model/LICENSE', 'resources/kokoro/runtime/sherpa-onnx.node',
+    'resources/kokoro/runtime/onnxruntime.dll', 'resources/kokoro/runtime/sherpa-onnx-c-api.dll',
+    'resources/voices/fr/fr_FR-mls-medium/LICENSE-CC-BY-4.0.txt',
+    'app.asar.unpacked/node_modules/ffmpeg-static/ffmpeg.exe',
+    'app.asar.unpacked/node_modules/@remotion/compositor-win32-x64-msvc/remotion.exe',
+    'app.asar.unpacked/node_modules/@remotion/compositor-win32-x64-msvc/ffmpeg.exe',
+    'app.asar.unpacked/node_modules/@remotion/compositor-win32-x64-msvc/ffprobe.exe',
+    'third-party/inventory.json', 'third-party/Electron-LICENSE', 'third-party/Electron-LICENSES.chromium.html',
+    'resources/legal/piper-runtime-sha256.json', 'resources/legal/espeak-ng-GPL-3.0.txt',
+    'resources/legal/onnxruntime-1.14.1-ThirdPartyNotices.txt',
+    'app.asar.unpacked/node_modules/better-sqlite3/build/Release/better_sqlite3.node'
+  ]) check(existsSync(join(resources, file)), file)
+  check(!existsSync(join(resources, 'resources/piper/windows-x64/libtashkeel_model.ort')), 'Arabic-only model excluded')
+  const inventoryPath = join(resources, 'third-party/inventory.json')
+  if (existsSync(inventoryPath)) {
+    const inventory = JSON.parse(readFileSync(inventoryPath, 'utf8'))
+    const digest = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
+    check(inventory.version === version && inventory.platform === 'win32' && inventory.arch === 'x64',
+      'notice inventory identifies this Windows x64 candidate')
+    check(inventory.lockfileSha256 === digest(join(root, 'pnpm-lock.yaml')), 'notice inventory matches the lockfile')
+    const notices = inventory.packages.flatMap((entry) => entry.files)
+    check(notices.length > 0 && notices.every((entry) => {
+      const file = join(resources, 'third-party', entry.path)
+      return existsSync(file) && digest(file) === entry.sha256
+    }), 'all inventoried notice files exist with matching SHA-256')
+    console.log(`Notice dossiers requiring legal review: ${inventory.packagesRequiringReview.length}`)
+    check(digest(join(resources, 'resources/voices/fr/fr_FR-mls-medium/model.onnx')) === '0ed223f78466917f2bae05ee90096ce69ab1fdeb251f55590d0e7422d234e162', 'MLS voice model SHA-256')
+    const kokoroModel = join(resources, 'resources/kokoro/model/model.int8.onnx')
+    const kokoroVoices = join(resources, 'resources/kokoro/model/voices.bin')
+    check(existsSync(kokoroModel) && digest(kokoroModel) === '75635ea3b85a32d00094dcdd61a258aba87c160f7c264c304a7b3ae9d734195e', 'Kokoro model SHA-256')
+    check(existsSync(kokoroVoices) && digest(kokoroVoices) === '1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29', 'Kokoro voices SHA-256')
+    const newRuntime = {
+      'sherpa-onnx.node': 'f5fd562bdc4bea167eee8ac981c6acd88c05cc8d2792b67d8951566818e293ca',
+      'onnxruntime.dll': '7f66f939a881baf4f46a2216496798edf4a1429878b646d12674aa62f27d8a25',
+      'sherpa-onnx-c-api.dll': 'b0801cd8eeead83213c60b92cc004de6f3ac4cd4a9ac7c388c16b97c590f1e99',
+      'sherpa-onnx-cxx-api.dll': 'e709c46a63e4b84f3862aa0c843a804040b42ea054a398b420142f6c8e58ec77',
+      'onnxruntime_providers_shared.dll': '551d0e1fe4c227d8542314ba718d52f4379e0c7bfe729a37c59833a884e27b4d'
+    }
+    check(Object.entries(newRuntime).every(([file, hash]) => { const path = join(resources, 'resources/kokoro/runtime', file); return existsSync(path) && digest(path) === hash }), 'Kokoro native runtime SHA-256')
+    const runtime = JSON.parse(readFileSync(join(root, 'resources/legal/piper-runtime-sha256.json'), 'utf8'))
+    check(runtime.every((entry) => {
+      const file = join(resources, entry.path)
+      return existsSync(file) && digest(file) === entry.sha256
+    }), 'Piper runtime files match the recorded SHA-256')
+  }
 }
 
 for (const item of checks) console.log(`${item.condition ? 'PASS' : 'FAIL'}  ${item.label}`)

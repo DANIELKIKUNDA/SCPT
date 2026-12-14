@@ -103,7 +103,7 @@ function SegmentEditor({
   }
 
   return (
-    <article className="subtitle-segment-editor">
+    <article id={`subtitle-${segment.id}`} className="subtitle-segment-editor">
       <div className="subtitle-segment-head">
         <strong>#{segment.ordre}</strong>
         <span>{formatTime(segment.debutMs)} → {formatTime(segment.finMs)}</span>
@@ -139,6 +139,7 @@ export function SubtitlePanel({
   onShowInPreviewChange,
   onTrackChange
 }: SubtitlePanelProps): JSX.Element {
+  const [zoom, setZoom] = useState(1)
   const [working, setWorking] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [exportInfo, setExportInfo] = useState<string | null>(null)
@@ -262,22 +263,28 @@ export function SubtitlePanel({
       {error && <p className="subtitle-error" role="alert">{error}</p>}
       {exportInfo && <p className="subtitle-success">{exportInfo}</p>}
 
-      <div className="subtitle-timeline" aria-label="Timeline des sous-titres">
+      <div className="subtitle-timeline" aria-label="Chronologie des sous-titres">
+        <div className="subtitle-zoom"><span>Chronologie · cliquez sur un segment pour le modifier</span><label>Zoom <select value={zoom} onChange={event => setZoom(Number(event.target.value))}>{[1, 2, 4, 8].map(value => <option key={value} value={value}>{value}×</option>)}</select></label></div>
+        <div className="subtitle-timeline-scroll"><div style={{ width: `${zoom * 100}%` }}>
         <div className="subtitle-timeline-ruler"><span>0:00</span><span>{formatTime(timelineDurationMs / 2)}</span><span>{formatTime(timelineDurationMs)}</span></div>
         <div className="subtitle-timeline-track">
           {track?.segments.map((segment) => {
             const left = Math.max(0, Math.min(100, (segment.debutMs / timelineDurationMs) * 100))
-            const width = Math.max(0.6, Math.min(100 - left, ((segment.finMs - segment.debutMs) / timelineDurationMs) * 100))
+            const width = Math.max(0, Math.min(100 - left, ((segment.finMs - segment.debutMs) / timelineDurationMs) * 100))
             return (
-              <div
+              <button
+                type="button"
                 key={segment.id}
                 className="subtitle-timeline-segment"
+                aria-label={`Sous-titre ${segment.ordre} : ${segment.texte}`}
+                onClick={() => document.getElementById(`subtitle-${segment.id}`)?.scrollIntoView({ block: 'nearest' })}
                 style={{ left: `${left}%`, width: `${width}%` }}
                 title={`${segment.ordre}. ${segment.texte.replace(/\n/g, ' ')}`}
-              >{segment.ordre}</div>
+              >{width * zoom >= 2.5 ? segment.ordre : null}</button>
             )
           })}
         </div>
+        </div></div>
       </div>
 
       <div className="subtitle-body">

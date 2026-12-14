@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable'
-import { GripVertical, Plus } from 'lucide-react'
+import { ArrowDown, ArrowUp, GripVertical, Plus } from 'lucide-react'
 import type { SceneTypeDto } from '../../../../shared/types/electron-api'
 import { unwrapIpc } from '../../lib/ipc'
 import { useEditorStore } from '../../stores/editor-store'
@@ -59,6 +59,16 @@ export function SceneList(): JSX.Element {
   const [newType, setNewType] = useState<SceneTypeDto>('texte')
   const [creating, setCreating] = useState(false)
 
+  const selectedIndex = scenes.findIndex((scene) => scene.id === selected)
+  function moveSelected(direction: -1 | 1): void {
+    const target = selectedIndex + direction
+    if (selectedIndex < 0 || target < 0 || target >= scenes.length) return
+    const ids = scenes.map((scene) => scene.id)
+    const [id] = ids.splice(selectedIndex, 1)
+    ids.splice(target, 0, id!)
+    reorderScenes(ids)
+  }
+
   function handleDragEnd(event: DragEndEvent): void {
     const { active, over } = event
     if (!over || active.id === over.id) return
@@ -93,7 +103,7 @@ export function SceneList(): JSX.Element {
       <div className="scene-list-header">
         <span>Scènes ({scenes.length})</span>
         <div className="scene-create-controls">
-          <select value={newType} onChange={(event) => setNewType(event.target.value as SceneTypeDto)}>
+          <select aria-label="Type de nouvelle scène" value={newType} onChange={(event) => setNewType(event.target.value as SceneTypeDto)}>
             {CREATE_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
           </select>
           <button
@@ -109,6 +119,10 @@ export function SceneList(): JSX.Element {
         </div>
       </div>
 
+      <div className="scene-order-toolbar" aria-label="Réorganiser la scène sélectionnée">
+        <button className="btn btn-sm" aria-label="Monter la scène" disabled={selectedIndex <= 0} onClick={() => moveSelected(-1)}><ArrowUp size={14}/> Monter</button>
+        <button className="btn btn-sm" aria-label="Descendre la scène" disabled={selectedIndex < 0 || selectedIndex >= scenes.length - 1} onClick={() => moveSelected(1)}><ArrowDown size={14}/> Descendre</button>
+      </div>
       <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={scenes.map((scene) => scene.id)} strategy={verticalListSortingStrategy}>
           <div className="scene-list">

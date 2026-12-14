@@ -20,7 +20,7 @@ Le runtime Windows x64 inclut :
 - `libtashkeel_model.ort` (diacritisation arabe)
 
 Aucun téléchargement automatique n'est prévu dans l'application : ces fichiers
-sont versionnés comme ressources du dépôt et embarqués à l'installation.
+sont versionnés dans le dépôt. Le paquet français exclut le modèle arabe libtashkeel_model.ort.
 
 ### Voix française
 

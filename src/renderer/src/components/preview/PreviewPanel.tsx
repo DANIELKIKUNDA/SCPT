@@ -133,7 +133,7 @@ export function PreviewPanel({ medias, reduceMotion, subtitles, showSubtitles, d
     : { height: '100%', maxWidth: '100%', aspectRatio, background: '#05070d' }
 
   return (
-    <section className="preview-panel" aria-label="Prévisualisation Remotion">
+    <section className="preview-panel" aria-label="Aperçu vidéo">
       <div className="preview-toolbar">
         <div className="segmented-control" aria-label="Niveau de prévisualisation">
           <button
@@ -202,7 +202,7 @@ export function PreviewPanel({ medias, reduceMotion, subtitles, showSubtitles, d
         >
           <ShieldCheck size={15} /> Zones sûres
         </button>
-        <span className="preview-quality"><Maximize2 size={14} /> Recomposition déterministe</span>
+        <span className="preview-quality"><Maximize2 size={14} /> Aperçu actualisé</span>
       </div>
     </section>
   )

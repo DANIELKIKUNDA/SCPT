@@ -1,8 +1,21 @@
 import { existsSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
 import { rm } from 'node:fs/promises'
+import { renderCheckpointed } from './render-checkpoints'
 import { bundle } from '@remotion/bundler'
 import { makeCancelSignal, renderMedia, selectComposition } from '@remotion/renderer'
 import type { MoteurRenduPort, RenderEngineRequest, RenderEngineResult } from '../../application/ports/moteur-rendu.port'
+
+// Windows CreateProcess and its DLL loader need physical paths outside ASAR.
+// Use Remotion's public binariesDirectory option instead of mutating its module.
+let packagedBinariesDirectory: string | null = null
+export function configurePackagedCompositor(appPath: string): void {
+  const directory = join(appPath + '.unpacked', 'node_modules', '@remotion/compositor-win32-x64-msvc')
+  for (const executable of ['remotion.exe', 'ffmpeg.exe', 'ffprobe.exe']) {
+    if (!existsSync(join(directory, executable))) throw new Error('RENDER_ENGINE_MISSING')
+  }
+  packagedBinariesDirectory = directory
+}
 
 function cancelledError(): Error {
   return new Error('RENDER_CANCELLED')
@@ -32,7 +45,8 @@ export class RemotionRenderAdapter implements MoteurRenduPort {
       serveUrl,
       id: request.compositionId,
       inputProps: request.inputProps,
-      browserExecutable: request.browserExecutable
+      browserExecutable: request.browserExecutable,
+      binariesDirectory: packagedBinariesDirectory
     })
     if (options.signal.aborted) throw cancelledError()
 
@@ -41,18 +55,41 @@ export class RemotionRenderAdapter implements MoteurRenduPort {
     options.signal.addEventListener('abort', onAbort, { once: true })
 
     try {
-      await renderMedia({
-        composition,
-        serveUrl,
-        codec: 'h264',
-        outputLocation: request.outputPath,
-        inputProps: request.inputProps,
-        browserExecutable: request.browserExecutable,
-        cancelSignal: cancellation.cancelSignal,
-        onProgress: ({ progress }: { progress: number }) => {
-          void options.onProgress({ progress })
-        }
-      })
+      const render = async (frameRange: [number, number] | undefined, outputLocation: string, progress: (value: number) => void): Promise<void> => {
+        await renderMedia({
+          composition,
+          serveUrl,
+          codec: 'h264',
+          outputLocation,
+          inputProps: request.inputProps,
+          browserExecutable: request.browserExecutable,
+          binariesDirectory: packagedBinariesDirectory,
+          cancelSignal: cancellation.cancelSignal,
+          frameRange,
+          concurrency: 1,
+          offthreadVideoThreads: 1,
+          disallowParallelEncoding: true,
+          muted: true,
+          pixelFormat: 'yuv420p',
+          colorSpace: 'bt709',
+          x264Preset: 'veryfast',
+          ffmpegOverride: ({ args }) => ['-filter_threads', '1', ...args.slice(0, -1), '-threads', '1', '-bf', '0', args[args.length - 1]],
+          onProgress: ({ progress: value }) => progress(value)
+        })
+      }
+      const progress = (value: number): void => { void options.onProgress({ progress: value }) }
+      if (request.checkpointDir) {
+        await renderCheckpointed({
+          directory: request.checkpointDir,
+          fingerprint: JSON.stringify(['rc6-render-v2-bt709', request.compositionId, composition, request.inputProps]),
+          frames: composition.durationInFrames,
+          spec: { width: composition.width, height: composition.height, fps: composition.fps },
+          output: request.outputPath,
+          signal: options.signal,
+          progress,
+          render
+        })
+      } else await render(undefined, request.outputPath, progress)
       if (options.signal.aborted) throw cancelledError()
       return { outputPath: request.outputPath }
     } catch (error) {
@@ -77,6 +114,8 @@ export class RemotionRenderAdapter implements MoteurRenduPort {
   }
 
   private ensureBundle(entryPoint: string): Promise<string> {
+    // The installed composition is immutable and already compiled during packaging.
+    if (basename(entryPoint) === 'index.html') return Promise.resolve(dirname(entryPoint))
     if (this.bundlePromise && this.bundleEntryPoint === entryPoint) return this.bundlePromise
     this.bundleEntryPoint = entryPoint
     this.bundlePromise = bundle({ entryPoint })

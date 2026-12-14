@@ -69,7 +69,7 @@ function fixture(options?: { rights?: 'originale' | 'autorisee' | 'libre' | 'inc
   const request = new RequestFinalExportUseCase(finalRepo, renderRepo, narrationRepo, mediaRepo, sourceVersions)
   return {
     projectId, render, narration, media, finalMap, finalRepo, renderRepo, narrationRepo,
-    sourceVersions, request,
+    sourceVersions, request, mediaRepo,
     setNarration: (value: PisteNarration) => { narration = value }
   }
 }
@@ -88,6 +88,18 @@ describe('Phase 10 final-export use cases', () => {
     const f = fixture({ rights: 'inconnue' })
     await expect(f.request.execute({ projectId: f.projectId.value, renderJobId: f.render.id.value }))
       .rejects.toThrow('FINAL_EXPORT_MEDIA_RIGHTS_UNKNOWN')
+  })
+
+  it('allows the same rendered video after correcting rights, but blocks retry after revocation', async () => {
+    const f = fixture({ rights: 'inconnue' })
+    await expect(f.request.execute({ projectId: f.projectId.value, renderJobId: f.render.id.value })).rejects.toThrow('FINAL_EXPORT_MEDIA_RIGHTS_UNKNOWN')
+    await f.mediaRepo.save(f.media.withDroits('originale'))
+    const requested = await f.request.execute({ projectId: f.projectId.value, renderJobId: f.render.id.value })
+    expect(requested.sourceRenderChecksum).toBe(f.render.checksum)
+    await f.finalRepo.save(requested.beginPreparation().fail('synthetic'))
+    await f.mediaRepo.save(f.media.withDroits('interdite'))
+    const retry = new RetryFinalExportUseCase(f.finalRepo, f.renderRepo, f.narrationRepo, f.sourceVersions, f.mediaRepo)
+    await expect(retry.execute(requested.id.value)).rejects.toThrow('FINAL_EXPORT_MEDIA_FORBIDDEN')
   })
 
   it('blocks explicitly forbidden media rights', async () => {
@@ -120,7 +132,7 @@ describe('Phase 10 final-export use cases', () => {
     const f = fixture()
     const requested = await f.request.execute({ projectId: f.projectId.value, renderJobId: f.render.id.value })
     await f.finalRepo.save(requested.beginPreparation().fail('synthetic'))
-    const retry = new RetryFinalExportUseCase(f.finalRepo, f.renderRepo, f.narrationRepo, f.sourceVersions)
+    const retry = new RetryFinalExportUseCase(f.finalRepo, f.renderRepo, f.narrationRepo, f.sourceVersions, f.mediaRepo)
     const result = await retry.execute(requested.id.value)
     expect(result.statut).toBe('en_attente')
     expect(result.tentative).toBe(2)
@@ -131,7 +143,7 @@ describe('Phase 10 final-export use cases', () => {
   it('refuses retry when the source export is not retryable', async () => {
     const f = fixture()
     const requested = await f.request.execute({ projectId: f.projectId.value, renderJobId: f.render.id.value })
-    const retry = new RetryFinalExportUseCase(f.finalRepo, f.renderRepo, f.narrationRepo, f.sourceVersions)
+    const retry = new RetryFinalExportUseCase(f.finalRepo, f.renderRepo, f.narrationRepo, f.sourceVersions, f.mediaRepo)
     await expect(retry.execute(requested.id.value)).rejects.toThrow('FINAL_EXPORT_NOT_RETRYABLE')
   })
 })

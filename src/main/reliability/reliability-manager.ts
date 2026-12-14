@@ -175,7 +175,11 @@ export class ProjectReliabilityManager {
     return new ProjectTaskBoard(this.manifests.getDatabasePath(projectId)).list(projectId)
   }
 
-  async restoreBackup(projectId: string, backupId: string): Promise<{
+  async restoreBackup(
+    projectId: string,
+    backupId: string,
+    beforeRestore?: () => Promise<void>
+  ): Promise<{
     restored: true
     backupId: string
     safetyBackupId: string
@@ -184,6 +188,8 @@ export class ProjectReliabilityManager {
     const projectDir = this.manifests.getProjectDir(projectId)
     const service = new ProjectBackupService(projectDir)
     const targetManifest = await service.validate(backupId, projectId)
+    // An invalid snapshot must leave the editor, file watcher and lock intact.
+    await beforeRestore?.()
     const current = this.manifests.readManifestStrict(projectId)
     const safety = await service.create({
       projectId,

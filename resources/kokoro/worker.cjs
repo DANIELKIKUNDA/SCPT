@@ -1,0 +1,85 @@
+// Isolated offline TTS process. Input is UTF-8 JSON over stdin, not shell arguments.
+const fs = require('node:fs')
+const { join, dirname } = require('node:path')
+const { createHash } = require('node:crypto')
+const { stdin } = require('node:process')
+async function run() {
+  const chunks = []
+  for await (const chunk of stdin) chunks.push(chunk)
+  const request = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  if (typeof request.text !== 'string' || !request.text.trim() || request.text.length > 100000) throw Error('Invalid narration')
+  const root = __dirname
+  const modelDir = join(root, 'model')
+  const addon = require(join(root, 'runtime', 'sherpa-onnx.node'))
+  const handle = addon.createOfflineTts({ model: { kokoro: {
+    model: join(modelDir, 'model.int8.onnx'), voices: join(modelDir, 'voices.bin'),
+    tokens: join(modelDir, 'tokens.txt'), dataDir: join(modelDir, 'espeak-ng-data'), lang: 'fr'
+  }, numThreads: 2, provider: 'cpu' }, maxNumSentences: 1 })
+  const sr = addon.getOfflineTtsSampleRate(handle)
+  if (sr !== 24000) throw Error('Unexpected sample rate')
+  // Split into short sentence groups, keeping paragraphs and natural punctuation.
+  function splitParts(text) { return text.trim().split(/\n\s*\n/u).flatMap(paragraph => {
+    const sentences = [...new Intl.Segmenter('fr', { granularity: 'sentence' }).segment(paragraph)].map(s => s.segment.trim()).filter(Boolean)
+    return sentences.flatMap(sentence => {
+      if (sentence.length <= 450) return [sentence]
+      const words = sentence.split(/\s+/u); const groups = []; let current = ''
+      for (const word of words) {
+        if (current.length + word.length > 420 && current) { groups.push(current); current = '' }
+        current += (current ? ' ' : '') + word
+      }
+      if (current) groups.push(current)
+      return groups
+    })
+  }) }
+  const groups = Array.isArray(request.scenes) ? request.scenes : [{id:null, text:request.text}]
+  const timings = []
+  const cacheDir = join(dirname(request.output), 'kokoro-cache-v1')
+  fs.mkdirSync(cacheDir, {recursive:true})
+  const digest = value => createHash('sha256').update(value).digest('hex')
+  const pieces = []
+  let sampleCount = 0
+  for (const group of groups) {
+    const start = sampleCount
+    const parts = splitParts(group.text)
+    if (!parts.length) throw Error('Empty scene narration')
+    for (const text of parts) {
+    const cacheKey = digest('kokoro-v1.0-int8|sid30|speed0.94|pcm-v1|' + text)
+    const cacheFile = join(cacheDir, cacheKey + '.pcm')
+    let pcm
+    try {
+      const candidate = fs.readFileSync(cacheFile)
+      const checksum = fs.readFileSync(cacheFile + '.sha256', 'utf8')
+      if (candidate.length > 0 && candidate.length % 2 === 0 && digest(candidate) === checksum) pcm = candidate
+    } catch { /* Cache is optional; always regenerate on missing/corrupt entry. */ }
+    if (!pcm) {
+    const audio = addon.offlineTtsGenerate(handle, { text, sid: 30, speed: 0.94, enableExternalBuffer: false })
+    if (!audio.samples?.length || audio.sampleRate !== sr) throw Error('Empty or invalid audio segment')
+    const samples = audio.samples
+    pcm = Buffer.alloc(samples.length * 2)
+    let peak = 0
+    for (const v of samples) { if (!Number.isFinite(v)) throw Error('Invalid audio sample'); peak = Math.max(peak, Math.abs(v)) }
+    const gain = Math.min(1, 0.85 / Math.max(peak, 0.01))
+    for (let i = 0; i < samples.length; i++) pcm.writeInt16LE(Math.round(Math.max(-1, Math.min(1, samples[i] * gain)) * 32767), i * 2)
+    try {
+      fs.writeFileSync(cacheFile + '.tmp', pcm)
+      fs.renameSync(cacheFile + '.tmp', cacheFile)
+      fs.writeFileSync(cacheFile + '.sha256', digest(pcm))
+    } catch { /* An unavailable cache never prevents narration. */ }
+    }
+    pieces.push(pcm); sampleCount += pcm.length / 2
+    const pause = Buffer.alloc(Math.round(sr * 0.18) * 2)
+    pieces.push(pause); sampleCount += pause.length / 2
+    if (sampleCount > sr * 60 * 60) throw Error('Narration too long')
+    }
+    if (group.id) timings.push({sceneId:group.id,dureeMs:Math.round(sampleCount / sr * 1000) - Math.round(start / sr * 1000)})
+  }
+  const data = Buffer.concat(pieces)
+  const h = Buffer.alloc(44)
+  h.write('RIFF'); h.writeUInt32LE(data.length + 36, 4); h.write('WAVEfmt ', 8)
+  h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22)
+  h.writeUInt32LE(sr, 24); h.writeUInt32LE(sr * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34)
+  h.write('data', 36); h.writeUInt32LE(data.length, 40)
+  fs.writeFileSync(request.output, Buffer.concat([h, data]), { flag: 'wx' })
+  process.stdout.write(JSON.stringify(timings))
+}
+run().catch(error => { console.error('Kokoro worker:', error.message); process.exitCode = 1 })

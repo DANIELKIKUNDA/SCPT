@@ -1,0 +1,69 @@
+{
+  "version": "1.0.0-rc.2",
+  "commit": "d537bbf2546a88f44d177d8671058a239d1e241d",
+  "run": 48936498008,
+  "job": 150510994844,
+  "date": "2026-12-12",
+  "setupSHA256": "21B5F57BDEFEEF73FA4D6AEE336D4C8AEFD869E1747F006DA765AFDC1055695C",
+  "tests": 391,
+  "files": 72,
+  "packageChecks": 44,
+  "electronChecks": 15,
+  "sceneCount": 10,
+  "subtitles": 18,
+  "timings": {
+    "creationSeconds": 4.7,
+    "previewSeconds": 0.5,
+    "render_HORIZONTAL_16_9_seconds": 170.7,
+    "render_VERTICAL_9_16_seconds": 158.7,
+    "export_01M9MC1BGTZZKP0ZK29YX8YYNK_seconds": 20.1,
+    "export_01M9MC1BHNMCMGDXCZ4KBF6N5Y_seconds": 20.1,
+    "reopenSeconds": 0.1,
+    "reproductionSeconds": 176.7,
+    "totalSeconds": 556.6
+  },
+  "exports": [
+    {
+      "format": "HORIZONTAL_16_9",
+      "checksum": "f87194d7106eed693e0a53712277392da77d8c8497feba85776444d67f0aeb51",
+      "tailleOctets": 3124836,
+      "dureeMs": 61500,
+      "largeur": 1920,
+      "hauteur": 1080,
+      "fps": 30,
+      "codecVideo": "h264",
+      "pixelFormat": "yuv420p",
+      "codecAudio": "aac",
+      "audioSampleRate": 48000
+    },
+    {
+      "format": "VERTICAL_9_16",
+      "checksum": "ad8fdb55875f2f0ef309794d0c92ceea330151f55ca9f6229905286c25f1d3df",
+      "tailleOctets": 3156398,
+      "dureeMs": 61500,
+      "largeur": 1080,
+      "hauteur": 1920,
+      "fps": 30,
+      "codecVideo": "h264",
+      "pixelFormat": "yuv420p",
+      "codecAudio": "aac",
+      "audioSampleRate": 48000
+    }
+  ],
+  "reproduction": {
+    "checksum": "f87194d7106eed693e0a53712277392da77d8c8497feba85776444d67f0aeb51",
+    "tailleOctets": 3124836,
+    "dureeMs": 61500,
+    "largeur": 1920,
+    "hauteur": 1080,
+    "fps": 30,
+    "codecVideo": "h264",
+    "pixelFormat": "yuv420p",
+    "codecAudio": "aac",
+    "audioSampleRate": 48000
+  },
+  "comparison": {
+    "audioSha256": "b886434a392a28adcd0da0e4304bebc6c10e1648c0e8edbac6985dbd13292e83",
+    "ssim": 1
+  }
+}

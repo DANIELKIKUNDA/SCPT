@@ -24,6 +24,7 @@
     ]
   },
   "include": [
+    "vitest.setup.ts",
     "src/renderer/src/**/*.ts",
     "src/renderer/src/**/*.tsx",
     "src/renderer/src/**/*.css",

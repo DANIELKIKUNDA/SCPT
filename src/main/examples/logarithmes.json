@@ -1,0 +1,71 @@
+{
+  "project": {
+    "titre": "SCPT — Prototype Phase 13 — Les logarithmes",
+    "type": "vidéo pédagogique",
+    "objectif": "Comprendre la définition, les conditions et les propriétés essentielles des logarithmes",
+    "publicCible": "Élèves du secondaire",
+    "langueSource": "fr"
+  },
+  "scenes": [
+    {
+      "type": "texte",
+      "titre": "Les logarithmes",
+      "texteAffiche": "Comprendre une nouvelle façon de lire les puissances",
+      "narrationTexte": "Dans cette leçon, nous allons comprendre les logarithmes comme une autre manière de lire les puissances."
+    },
+    {
+      "type": "texte",
+      "titre": "Rappel : les puissances",
+      "texteAffiche": "2³ = 8 signifie que 2 × 2 × 2 = 8",
+      "narrationTexte": "Commençons par un rappel. Deux puissance trois vaut huit, car on multiplie trois fois le nombre deux."
+    },
+    {
+      "type": "formule",
+      "titre": "Définition",
+      "texteAffiche": "\\log_a(x)=y \\iff a^y=x",
+      "narrationTexte": "Le logarithme de x en base a est le nombre y tel que a puissance y soit égal à x."
+    },
+    {
+      "type": "formule",
+      "titre": "Conditions d’existence",
+      "texteAffiche": "a>0,\\quad a\\neq 1,\\quad x>0",
+      "narrationTexte": "Cette définition exige une base strictement positive et différente de un, ainsi qu’un argument x strictement positif."
+    },
+    {
+      "type": "formule",
+      "titre": "Produit et quotient",
+      "texteAffiche": "\\log_a(xy)=\\log_a(x)+\\log_a(y)\\\\[8pt]\\log_a\\!\\left(\\frac{x}{y}\\right)=\\log_a(x)-\\log_a(y)",
+      "narrationTexte": "Le logarithme transforme un produit en somme et un quotient en différence."
+    },
+    {
+      "type": "formule",
+      "titre": "Puissance",
+      "texteAffiche": "\\log_a(x^n)=n\\,\\log_a(x)",
+      "narrationTexte": "Lorsqu’un argument est élevé à une puissance n, cet exposant devient un facteur devant le logarithme."
+    },
+    {
+      "type": "texte",
+      "titre": "Exemple numérique",
+      "texteAffiche": "log₂(8) = 3, car 2³ = 8",
+      "narrationTexte": "Par exemple, logarithme de huit en base deux vaut trois, puisque deux puissance trois vaut huit."
+    },
+    {
+      "type": "diagramme",
+      "titre": "La courbe de f(x) = log₂(x)",
+      "texteAffiche": "@line\n0.25: -2\n0.5: -1\n1: 0\n2: 1\n4: 2\n8: 3",
+      "narrationTexte": "La courbe de logarithme en base deux est définie seulement pour x positif. Elle passe par un, zéro, puis augmente lentement."
+    },
+    {
+      "type": "formule",
+      "titre": "Application guidée",
+      "texteAffiche": "\\log_2(32)=?\\quad 2^5=32\\quad\\Longrightarrow\\quad\\log_2(32)=5",
+      "narrationTexte": "Cherchons logarithme de trente-deux en base deux. Comme deux puissance cinq vaut trente-deux, la réponse est cinq."
+    },
+    {
+      "type": "texte",
+      "titre": "À retenir",
+      "texteAffiche": "Le logarithme répond à la question : quel exposant ?",
+      "narrationTexte": "Retenons que le logarithme répond à la question : quel exposant faut-il donner à la base pour obtenir le nombre étudié ?"
+    }
+  ]
+}

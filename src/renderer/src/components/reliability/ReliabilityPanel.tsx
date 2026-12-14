@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   ArchiveRestore,
@@ -16,11 +16,12 @@ import type {
   ReliabilityOverviewDto,
   ReliabilityTaskDto
 } from '../../../../shared/types/electron-api'
+import { saveEditor } from '../../stores/save-editor'
 import { unwrapIpc } from '../../lib/ipc'
 
 interface ReliabilityPanelProps {
   project: ProjectDto
-  onRestored: () => Promise<void>
+  onRestored: (error?: string) => Promise<void>
 }
 
 const BACKUP_LABELS: Record<ReliabilityBackupDto['kind'], string> = {
@@ -39,10 +40,11 @@ function humanBytes(value: number): string {
 }
 
 function taskLabel(task: ReliabilityTaskDto): string {
-  return task.kind === 'render' ? 'Rendu Remotion' : 'Export final FFmpeg'
+  return task.kind === 'render' ? 'Préparation vidéo' : 'Export MP4'
 }
 
 export function ReliabilityPanel({ project, onRestored }: ReliabilityPanelProps): JSX.Element {
+  const restoreDialog = useRef<HTMLDialogElement>(null)
   const [overview, setOverview] = useState<ReliabilityOverviewDto | null>(null)
   const [loading, setLoading] = useState(false)
   const [busyAction, setBusyAction] = useState<string | null>(null)
@@ -86,6 +88,7 @@ export function ReliabilityPanel({ project, onRestored }: ReliabilityPanelProps)
     setBusyAction('backup')
     setMessage(null)
     try {
+      await saveEditor()
       const backup = unwrapIpc(await window.electronAPI.reliabilityCreateBackup(project.id))
       setMessage(`Point de récupération créé : ${BACKUP_LABELS[backup.kind]}.`)
       await load()
@@ -121,18 +124,28 @@ export function ReliabilityPanel({ project, onRestored }: ReliabilityPanelProps)
     setBusyAction(`restore:${backup.id}`)
     setMessage(null)
     try {
-      const result = unwrapIpc(await window.electronAPI.reliabilityRestoreBackup({ projectId: project.id, backupId: backup.id }))
-      setMessage(`Restauration terminée. Sauvegarde de sécurité : ${result.safetyBackupId}.`)
+      restoreDialog.current?.showModal?.()
+      await saveEditor()
+      const response = await window.electronAPI.reliabilityRestoreBackup({ projectId: project.id, backupId: backup.id })
+      if (!response.ok && response.error.code === 'RESTORE_REOPEN_REQUIRED') {
+        await onRestored(response.error.message)
+        return
+      }
+      unwrapIpc(response)
       await onRestored()
     } catch (restoreError) {
       setError(restoreError instanceof Error ? restoreError.message : 'Restauration impossible. Rouvrez le projet avant de continuer.')
     } finally {
+      restoreDialog.current?.close?.()
       setBusyAction(null)
     }
   }
 
   return (
     <section className="reliability-panel studio-tool-panel" aria-label="Fiabilité et récupération">
+      <dialog ref={restoreDialog} aria-label="Restauration en cours" onCancel={(event) => event.preventDefault()}>
+        Vérification et restauration du projet en cours…
+      </dialog>
       <div className="tool-stage-banner">
         <div><span className="tool-stage-kicker">07 · SÉCURITÉ DU STUDIO</span><strong>Fiabilité & récupération</strong><small>Contrôlez l’intégrité du projet, créez des points de récupération et gardez les incidents traçables.</small></div>
         <div className="tool-stage-metrics"><span><b>{overview?.backups.length ?? 0}</b> sauvegardes</span><span><b>{activeTasks.length}</b> tâches actives</span><span className={overview?.audit.status === 'healthy' ? 'is-ready' : ''}><b>{overview?.audit.status === 'healthy' ? '✓' : '—'}</b> santé</span></div>
@@ -140,7 +153,7 @@ export function ReliabilityPanel({ project, onRestored }: ReliabilityPanelProps)
       <div className="reliability-header">
         <div>
           <h3>Fiabilité & récupération</h3>
-          <p>Audit local · snapshots · reprise après incident · historique des tâches</p>
+          <p>Audit local · sauvegardes · reprise après incident · historique des tâches</p>
         </div>
         <button className="icon-btn" title="Actualiser" onClick={() => void load()} disabled={loading}>
           <RefreshCw size={14} />
@@ -209,7 +222,7 @@ export function ReliabilityPanel({ project, onRestored }: ReliabilityPanelProps)
 
           <section className="reliability-card reliability-backups">
             <h4><ArchiveRestore size={15} /> Points de récupération</h4>
-            {overview.backups.length === 0 ? <p className="reliability-empty">Aucun snapshot disponible.</p> : (
+            {overview.backups.length === 0 ? <p className="reliability-empty">Aucune sauvegarde disponible.</p> : (
               <div className="reliability-backup-list">
                 {overview.backups.map((backup) => (
                   <div key={backup.id} className="reliability-backup-row">

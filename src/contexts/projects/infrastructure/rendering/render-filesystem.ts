@@ -5,6 +5,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
 export interface RenderAttemptPaths {
   attemptDir: string
+  checkpointDir: string
   temporaryOutput: string
   finalRelativePath: string
   finalAbsolutePath: string
@@ -55,6 +56,7 @@ export class RenderFilesystem {
 
     return {
       attemptDir,
+      checkpointDir: join(dirname(attemptDir), 'checkpoints'),
       temporaryOutput: join(attemptDir, 'intermediate.mp4'),
       finalRelativePath: posixRelative(this.projectDir, finalAbsolutePath),
       finalAbsolutePath,
@@ -81,6 +83,10 @@ export class RenderFilesystem {
     // Small append-only diagnostic log. writeFile with flag=a is atomic enough for the
     // single-render Phase 9 queue and avoids keeping a file handle open across crashes.
     await writeFile(target, line, { encoding: 'utf8', flag: 'a' })
+  }
+
+  async cleanupCheckpoints(paths: RenderAttemptPaths): Promise<void> {
+    await rm(assertInsideProject(this.projectDir, paths.checkpointDir), { recursive: true, force: true })
   }
 
   async cleanupAttempt(paths: RenderAttemptPaths): Promise<void> {

@@ -70,7 +70,7 @@ export interface MediaDto {
 
 export type NarrationTrackStatusDto = 'brouillon' | 'generee' | 'validee' | 'obsolete'
 export type NarrationSegmentStatusDto = 'generee' | 'importee' | 'erreur' | 'annulee'
-export type NarrationSourceDto = 'piper' | 'import'
+export type NarrationSourceDto = 'piper' | 'kokoro' | 'import'
 
 export interface NarrationTakeDto {
   id: string
@@ -94,6 +94,7 @@ export interface NarrationTrackDto {
   priseFinaleId: string | null
   statut: NarrationTrackStatusDto
   versionTexte: number
+  sceneTimings?: Array<{sceneId: string; dureeMs: number}>
 }
 
 
@@ -324,6 +325,8 @@ export interface ReliabilityOverviewDto {
 
 export interface ElectronAPI {
   systemPing: () => Promise<IpcResult<{ message: 'pong'; timestamp: number }>>
+  onMenuCommand?: (callback: (command: 'new-project' | 'projects' | 'save') => void) => () => void
+  systemResetView?: () => Promise<IpcResult<{ reset: boolean }>>
   systemGetAppInfo: () => Promise<IpcResult<{
     name: string
     version: string
@@ -358,6 +361,7 @@ export interface ElectronAPI {
     dureeMs?: number
   }) => Promise<IpcResult<SceneDto>>
   scenesUpdate: (input: {
+    type?: SceneTypeDto
     sceneId: string
     projetId: string
     titre?: string | null
@@ -370,16 +374,16 @@ export interface ElectronAPI {
   scenesDelete: (input: { sceneId: string; projetId: string }) => Promise<IpcResult<{ deleted: boolean }>>
   scenesDuplicate: (input: { sceneId: string; projetId: string }) => Promise<IpcResult<SceneDto>>
   scenesReorder: (input: { projetId: string; orderedIds: string[] }) => Promise<IpcResult<{ reordered: boolean }>>
-  mediaImport: (input: { sourcePath: string; projetId: string }) => Promise<IpcResult<MediaDto & { thumbnailPath: string | null }>>
+  mediaImport: (input: { projetId: string }) => Promise<IpcResult<(MediaDto & { thumbnailPath: string | null }) | null>>
   mediaList: (projetId: string) => Promise<IpcResult<MediaDto[]>>
   mediaAssociate: (input: { sceneId: string; mediaId: string; projetId: string }) => Promise<IpcResult<{ associated: boolean }>>
   mediaMarkMissing: (input: { mediaId: string; projetId: string }) => Promise<IpcResult<{ id: string; statut: string }>>
-  mediaReplace: (input: { mediaId: string; projetId: string; sourcePath: string }) => Promise<IpcResult<{
+  mediaReplace: (input: { mediaId: string; projetId: string }) => Promise<IpcResult<{
     id: string
     cheminRelatif: string
     statut: string
     thumbnailPath: string | null
-  }>>
+  } | null>>
   mediaUpdateRights: (input: { mediaId: string; projetId: string; droits: MediaDto['droits'] }) => Promise<IpcResult<MediaDto>>
   narrationGet: (input: { projectId: string; langue: string }) => Promise<IpcResult<NarrationTrackDto>>
   narrationGenerate: (input: {
@@ -387,6 +391,7 @@ export interface ElectronAPI {
     langue: string
     texte: string
     voixId: string
+    synchronizeScenes?: boolean
     sceneId?: string | null
   }) => Promise<IpcResult<NarrationTrackDto>>
   narrationImport: (input: {

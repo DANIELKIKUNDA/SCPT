@@ -1,5 +1,6 @@
 export const IPC_CHANNELS = {
   SYSTEM_PING: 'system:ping',
+  SYSTEM_RESET_VIEW: 'system:reset-view',
   SYSTEM_GET_APP_INFO: 'system:get-app-info',
   PREFERENCES_GET: 'preferences:get',
   PREFERENCES_SET: 'preferences:set',

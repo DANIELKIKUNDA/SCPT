@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'fs'
 import { join } from 'path'
 import { tmpdir } from 'os'
 import { ProjetAudiovisuelId } from '../../../domain/value-objects/projet-audiovisuel-id'
-import { createProjectSourceSnapshotService } from '../project-source-snapshot'
+import { createProjectSourceSnapshotService, computeProjectSourceFingerprint } from '../project-source-snapshot'
 
 const roots: string[] = []
 const projectId = ProjetAudiovisuelId.from('01J00000000000000000000000')
@@ -133,5 +133,70 @@ describe('ProjectSourceSnapshotService', () => {
     } finally {
       service.close()
     }
+  })
+})
+
+describe('Media rights and audiovisual source versions', () => {
+  function mediaDatabase(): string {
+    const path = databasePath()
+    const db = new Database(path)
+    db.exec(`CREATE TABLE ressources_media (
+      id TEXT, projet_id TEXT, type TEXT, chemin_relatif TEXT, nom_original TEXT,
+      checksum TEXT, taille_octets INTEGER, mime_type TEXT, duree_ms INTEGER,
+      largeur INTEGER, hauteur INTEGER, statut TEXT, droits TEXT, version INTEGER, source_media_id TEXT
+    )`)
+    db.prepare('INSERT INTO ressources_media VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
+      'media-1', projectId.value, 'image', 'media/a.png', 'a.png', 'a'.repeat(64),
+      100, 'image/png', null, 800, 600, 'disponible', 'inconnue', 1, null)
+    db.close()
+    return path
+  }
+
+  it('keeps the completed render source version after rights edits and reopening', () => {
+    const path = mediaDatabase()
+    const first = createProjectSourceSnapshotService(path)
+    const before = first.current(projectId)
+    first.close()
+    const db = new Database(path)
+    db.exec("UPDATE ressources_media SET droits = 'originale', version = 2")
+    db.close()
+    const reopened = createProjectSourceSnapshotService(path)
+    try {
+      expect(reopened.current(projectId)).toEqual(before)
+      const editor = new Database(path)
+      editor.exec("UPDATE ressources_media SET checksum = 'changed', version = 3")
+      editor.close()
+      expect(reopened.current(projectId).version.value).toBe(before.version.value + 1)
+    } finally { reopened.close() }
+  })
+
+  it('upgrades a matching legacy snapshot without invalidating its render', () => {
+    const path = mediaDatabase()
+    const initial = createProjectSourceSnapshotService(path)
+    initial.current(projectId)
+    initial.close()
+    const db = new Database(path)
+    const legacy = computeProjectSourceFingerprint(db)
+    db.prepare('UPDATE project_source_state SET fingerprint = ?, version = 7').run(legacy)
+    db.close()
+    const service = createProjectSourceSnapshotService(path)
+    try {
+      expect(service.current(projectId).version.value).toBe(7)
+      expect(service.current(projectId).fingerprint).not.toBe(legacy)
+    } finally { service.close() }
+  })
+
+  it('does not bless an already-obsolete legacy snapshot', () => {
+    const path = mediaDatabase()
+    const initial = createProjectSourceSnapshotService(path)
+    initial.current(projectId)
+    initial.close()
+    const db = new Database(path)
+    db.prepare('UPDATE project_source_state SET fingerprint = ?, version = 7').run(computeProjectSourceFingerprint(db))
+    db.exec("UPDATE ressources_media SET checksum = 'modified'")
+    db.close()
+    const service = createProjectSourceSnapshotService(path)
+    try { expect(service.current(projectId).version.value).toBe(8) }
+    finally { service.close() }
   })
 })

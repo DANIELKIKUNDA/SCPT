@@ -210,7 +210,12 @@ const getHandler = (channel: string) =>
 describe('IPC Handlers (Phase 1 + Phase 2)', () => {
   beforeEach(() => {
     ;(ipcMain as unknown as { _clear: () => void })._clear()
-    registerIpcHandlers()
+    registerIpcHandlers(() => true)
+  })
+
+  it('refuse les appels provenant d’une fenêtre non autorisée', async () => {
+    registerIpcHandlers(() => false)
+    expect(await getHandler(IPC_CHANNELS.SYSTEM_PING)()).toMatchObject({ ok: false })
   })
 
   // Phase 1 tests
@@ -289,6 +294,19 @@ describe('IPC Handlers (Phase 1 + Phase 2)', () => {
       const result = (await openHandler!(null as never, created.data.id)) as IpcResult<{ titre: string }>
       expect(result.ok).toBe(true)
       if (result.ok) expect(result.data.titre).toBe('To Open')
+    })
+
+    it('refuses a duplicate open without closing the first session', async () => {
+      const create = getHandler(IPC_CHANNELS.PROJECTS_CREATE)
+      const created = await create!(null as never, {
+        titre: 'Session', type: 'cours', objectif: 'Test', publicCible: 'Tous', langueSource: 'fr'
+      }) as IpcResult<{ id: string }>
+      if (!created.ok) throw new Error(created.error.message)
+      const open = getHandler(IPC_CHANNELS.PROJECTS_OPEN)
+      const openOnce = () => open!(null as never, created.data.id)
+      expect(await openOnce()).toMatchObject({ ok: true })
+      expect(await openOnce()).toMatchObject({ ok: false })
+      expect(await openOnce()).toMatchObject({ ok: false })
     })
 
     it('returns error for missing project', async () => {

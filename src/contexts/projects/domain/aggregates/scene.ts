@@ -134,6 +134,7 @@ export class Scene {
 
   /** Update editable fields */
   update(params: {
+    type?: SceneType
     titre?: string | null
     narrationTexte?: string | null
     texteAffiche?: string | null
@@ -146,6 +147,7 @@ export class Scene {
     }
     return new Scene({
       ...this.props,
+      type: params.type === undefined ? this.props.type : validateSceneType(params.type),
       titre: params.titre !== undefined ? params.titre : this.props.titre,
       narrationTexte: params.narrationTexte !== undefined ? params.narrationTexte : this.props.narrationTexte,
       texteAffiche: params.texteAffiche !== undefined ? params.texteAffiche : this.props.texteAffiche,

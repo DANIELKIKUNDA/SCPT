@@ -18,6 +18,7 @@ function toPosixRelative(path: string): string {
 export interface PiperVoiceConfig {
   voiceId: string
   modelPath: string
+  speakerId?: number
 }
 
 export class PiperGenerationAdapter implements GenerationVoixPort {
@@ -47,7 +48,7 @@ export class PiperGenerationAdapter implements GenerationVoixPort {
       const tempOutput = join(tempDir, `piper-${token}.wav`)
       const finalOutput = join(narrationDir, `narration-${token}.wav`)
       try {
-        await execa(this.piperExe, ['--model', voice.modelPath, '--output_file', tempOutput], {
+        await execa(this.piperExe, ['--model', voice.modelPath, ...(voice.speakerId === undefined ? [] : ['--speaker', String(voice.speakerId)]), '--output_file', tempOutput], {
           shell: false,
           input: texte,
           cancelSignal: input.signal,
@@ -92,4 +93,9 @@ export function defaultFrenchVoice(rootDir: string): PiperVoiceConfig {
 
 export function defaultPiperExecutable(rootDir: string): string {
   return join(rootDir, 'resources', 'piper', 'windows-x64', 'piper.exe')
+}
+
+export function frenchVoices(rootDir: string): PiperVoiceConfig[] {
+  const modelPath = join(rootDir, 'resources', 'voices', 'fr', 'fr_FR-mls-medium', 'model.onnx')
+  return [defaultFrenchVoice(rootDir), { voiceId: 'fr_FR-mls-claire', modelPath, speakerId: 1 }, { voiceId: 'fr_FR-mls-grave', modelPath, speakerId: 0 }]
 }

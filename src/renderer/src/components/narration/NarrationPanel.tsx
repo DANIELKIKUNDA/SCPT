@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Import, Loader2, Mic2, Square } from 'lucide-react'
 import type { NarrationTrackDto, ProjectDto, SceneDto } from '../../../../shared/types/electron-api'
+import { saveEditor } from '../../stores/save-editor'
+import { useEditorStore } from '../../stores/editor-store'
 import { unwrapIpc } from '../../lib/ipc'
 import { NarrationWaveform } from './NarrationWaveform'
 
@@ -29,6 +31,8 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
   const [text, setText] = useState(suggestedText)
   const [textTouched, setTextTouched] = useState(false)
   const [selectedTakeId, setSelectedTakeId] = useState<string | null>(null)
+  const [voiceId, setVoiceId] = useState('fr_FR-kokoro-siwis')
+  const [timing, setTiming] = useState<{ takeId: string; source: string; values: NonNullable<NarrationTrackDto['sceneTimings']> } | null>(null)
   const [working, setWorking] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -56,7 +60,7 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
     return () => { cancelled = true }
   }, [project.id, project.langueSource, onTrackChange])
 
-  async function generate(): Promise<void> {
+  async function generate(synchronizeScenes = false): Promise<void> {
     if (!window.electronAPI || !text.trim()) {
       setError('Ajoutez un texte de narration avant de générer la voix.')
       return
@@ -64,13 +68,17 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
     setWorking(true)
     setError(null)
     try {
+      if (synchronizeScenes) await saveEditor()
       const updated = unwrapIpc(await window.electronAPI.narrationGenerate({
         projectId: project.id,
         langue: project.langueSource,
         texte: text,
-        voixId: 'fr_FR-siwis-medium'
+        voixId: voiceId,
+        synchronizeScenes
       }))
       setTrack(updated)
+      const take = updated.prises.at(-1)
+      setTiming(updated.sceneTimings && take ? {takeId:take.id,source:text,values:updated.sceneTimings} : null)
       onTrackChange?.(updated)
       setSelectedTakeId(updated.prises.at(-1)?.id ?? null)
     } catch (generationError) {
@@ -141,7 +149,7 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
             ) : (
               <>
                 <button className="btn btn-sm" onClick={() => void importAudio()}><Import size={13} /> Importer WAV/MP3</button>
-                <button className="btn btn-sm btn-primary" onClick={() => void generate()} disabled={!text.trim()}><Mic2 size={13} /> Générer avec Piper</button>
+                <button className="btn btn-sm btn-primary" onClick={() => void generate()} disabled={!text.trim()}><Mic2 size={13} /> Générer la voix</button>
               </>
             )}
           </div>
@@ -153,11 +161,13 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
           aria-label="Texte de narration"
         />
         <div className="narration-hint">
-          <span>Voix : Français · SIWIS Medium</span>
+          <label className="voice-select">Choisir la voix <select aria-label="Voix de narration" value={voiceId} disabled={working} onChange={(event) => setVoiceId(event.target.value)}><option value="fr_FR-kokoro-siwis">Kokoro — voix française douce (nouvelle)</option><option value="fr_FR-siwis-medium">SIWIS — féminine (Piper)</option><option value="fr_FR-mls-claire">Voix claire — français</option><option value="fr_FR-mls-grave">Voix grave — français</option></select></label>
           <button className="text-button" onClick={() => { setText(suggestedText); setTextTouched(false) }}>Reprendre le texte des scènes</button>
           {working && <span className="narration-working"><Loader2 size={13} className="spin" /> Génération en cours…</span>}
         </div>
         {error && <p className="narration-error" role="alert">{error}</p>}
+        {voiceId === 'fr_FR-kokoro-siwis' && text === suggestedText && scenes.length > 0 && scenes.every(scene => scene.narrationTexte?.trim()) && <button className="btn btn-sm" disabled={working} onClick={() => void generate(true)}>Générer avec minutage par scène</button>}
+        {timing && selectedTakeId === timing.takeId && timing.source === suggestedText && timing.values.every((value,index) => value.sceneId === scenes[index]?.id) && <div className="narration-sync-review"><strong>Durées mesurées sur la voix générée</strong><span>{timing.values.length} scènes · {formatDuration(timing.values.reduce((sum,item) => sum + item.dureeMs,0))}</span><button className="btn btn-primary btn-sm" disabled={working} onClick={() => { for (const value of timing.values) useEditorStore.getState().updateScene(value.sceneId,{dureeMs:value.dureeMs}); setTiming(null); void saveEditor().catch(error => setError(error instanceof Error ? error.message : 'Sauvegarde impossible')) }}>Adapter les durées des scènes</button></div>}
       </div>
 
       <div className="narration-takes">
@@ -180,7 +190,7 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
               >
                 <span className="take-main">
                   <strong>Prise {take.ordre}</strong>
-                  <small>{take.source === 'piper' ? 'Piper' : 'Import'} · {formatDuration(take.dureeMs)}</small>
+                  <small>{take.source === 'kokoro' ? 'Kokoro' : take.source === 'piper' ? (take.voixId === 'fr_FR-mls-grave' ? 'Voix grave' : take.voixId === 'fr_FR-mls-claire' ? 'Voix claire' : 'SIWIS') : 'Audio importé'} · {formatDuration(take.dureeMs)}</small>
                 </span>
                 {final ? (
                   <span className="final-badge"><CheckCircle2 size={13} /> Finale</span>
@@ -189,7 +199,7 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
                     type="button"
                     className="take-select-final"
                     onClick={(event) => { event.stopPropagation(); void selectFinal(take.id) }}
-                  >Retenir</button>
+                  >Choisir</button>
                 )}
               </article>
             )

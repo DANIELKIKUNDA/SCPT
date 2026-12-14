@@ -3,13 +3,14 @@
  * Detects file type, computes checksum, copies file, extracts metadata,
  * generates thumbnails, and persists the RessourceMedia record.
  */
-import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, copyFileSync, mkdirSync, statSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { copyFile, mkdir, rename, rm, stat } from 'node:fs/promises'
+import { sha256File } from '../reliability/project-backup'
 import { join, basename } from 'node:path'
 import { app } from 'electron'
-import { fileTypeFromBuffer } from 'file-type'
+import { fileTypeFromFile } from 'file-type'
 import sharp from 'sharp'
-import { safeDestPath, getProjectMediaDir } from '../persistence/media-filesystem'
+import { getProjectMediaDir } from '../persistence/media-filesystem'
 
 export interface MediaImportResult {
   id: string
@@ -36,34 +37,37 @@ export async function executeMediaImport(
   sourcePath: string,
   projectId: string
 ): Promise<MediaImportResult> {
-  if (!existsSync(sourcePath)) {
-    throw new Error(`Source file not found: ${sourcePath}`)
+  const source = await stat(sourcePath)
+  if (!source.isFile() || source.size === 0 || source.size > 4 * 1024 ** 3) {
+    throw new Error('Sélectionnez un fichier non vide de 4 Go maximum.')
   }
-
-  // 1. Detect real type (never trust extension)
-  const buffer = readFileSync(sourcePath)
-  const typeResult = await fileTypeFromBuffer(buffer)
-  if (!typeResult) {
-    throw new Error('Could not detect file type from content')
-  }
-
-  // Map MIME to media type
-  const mediaType = mapMimeToMediaType(typeResult.mime)
-
-  // 2. Compute checksum
-  const checksum = createHash('sha256').update(buffer).digest('hex')
-
-  // 3. Prepare destination
-  const projectsDir = join(app.getPath('userData'), 'projects')
-  const projectDir = join(projectsDir, projectId)
+  const projectDir = join(app.getPath('userData'), 'projects', projectId)
   const mediaDir = getProjectMediaDir(projectDir)
-  const { destPath, safeName } = safeDestPath(mediaDir, typeResult.ext ? `import.${typeResult.ext}` : 'import.bin')
-
-  // 4. Copy file (preserve source)
-  if (!existsSync(mediaDir)) mkdirSync(mediaDir, { recursive: true })
-  copyFileSync(sourcePath, destPath)
-
-  const stats = statSync(destPath)
+  await mkdir(mediaDir, { recursive: true })
+  const token = randomUUID()
+  const tempDir = join(projectDir, 'temp')
+  await mkdir(tempDir, { recursive: true })
+  const temporary = join(tempDir, token)
+  // Inspect the project copy so the recorded checksum and type describe the same bytes.
+  let typeResult
+  let checksum: string
+  let safeName: string
+  let destPath: string
+  let size: number
+  try {
+    await copyFile(sourcePath, temporary)
+    size = (await stat(temporary)).size
+    if (size > 4 * 1024 ** 3) throw new Error('Le fichier dépasse 4 Go.')
+    typeResult = await fileTypeFromFile(temporary)
+    if (!typeResult) throw new Error('Le format du fichier sélectionné est inconnu.')
+    checksum = await sha256File(temporary)
+    safeName = `import-${token}.${typeResult.ext}`
+    destPath = join(mediaDir, safeName)
+    await rename(temporary, destPath)
+  } finally {
+    await rm(temporary, { force: true })
+  }
+  const mediaType = mapMimeToMediaType(typeResult.mime)
   const cheminRelatif = 'media/source/' + safeName
 
   // 5. Extract metadata (images)
@@ -79,7 +83,7 @@ export async function executeMediaImport(
 
       // 6. Generate thumbnail
       const thumbDir = join(mediaDir, '..', 'thumbnails')
-      if (!existsSync(thumbDir)) mkdirSync(thumbDir, { recursive: true })
+      await mkdir(thumbDir, { recursive: true })
       const thumbDest = join(thumbDir, safeName.replace(/\.\w+$/, '_thumb.jpg'))
       await sharp(destPath).resize(256, 256, { fit: 'inside' }).jpeg({ quality: 80 }).toFile(thumbDest)
       thumbnailPath = thumbDest
@@ -96,7 +100,7 @@ export async function executeMediaImport(
     cheminRelatif,
     nomOriginal: basename(sourcePath),
     checksum,
-    tailleOctets: stats.size,
+    tailleOctets: size,
     mimeType: typeResult.mime,
     largeur,
     hauteur,

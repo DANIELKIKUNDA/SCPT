@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Copy, Trash2 } from 'lucide-react'
-import type { SceneLayoutDto, SceneTransitionTypeDto } from '../../../../shared/types/electron-api'
+import type { SceneLayoutDto, SceneTransitionTypeDto, SceneTypeDto } from '../../../../shared/types/electron-api'
 import { configureMonaco } from '../../monaco/configure-monaco'
 import { unwrapIpc } from '../../lib/ipc'
 import { useEditorStore } from '../../stores/editor-store'
@@ -129,7 +129,7 @@ export function SceneProperties(): JSX.Element {
   }
 
   const visibleTextLabel = selectedScene.type === 'formule'
-    ? 'Formule KaTeX'
+    ? 'Formule mathématique'
     : selectedScene.type === 'diagramme'
       ? 'Données du diagramme'
       : 'Texte affiché'
@@ -148,6 +148,9 @@ export function SceneProperties(): JSX.Element {
         </div>
       </div>
 
+      <div className="scene-type-picker"><label>Type de scène<select aria-label="Type de scène" value={selectedScene.type} onChange={(event) => updateScene(selectedScene.id, { type: event.target.value as SceneTypeDto })}>
+        <option value="texte">Texte</option><option value="formule">Formule mathématique</option><option value="image">Image</option><option value="diagramme">Diagramme</option><option value="code">Code</option>
+      </select></label><small>Changez le type sans perdre le titre, la durée, la narration ou le contenu.</small></div>
       <form onChange={handleSubmit(onSubmit)} className="scene-form">
         <label>
           Titre
@@ -191,6 +194,7 @@ export function SceneProperties(): JSX.Element {
                   : 'Texte visible à l’écran'}
               rows={selectedScene.type === 'diagramme' ? 6 : 4}
             />
+            {selectedScene.type === 'formule' && <small>Exemple : v=\frac&#123;d&#125;&#123;t&#125; — le rendu apparaît dans l’aperçu.</small>}
             {selectedScene.type === 'diagramme' && (
               <small>Une ligne par donnée : « Libellé: valeur ».</small>
             )}

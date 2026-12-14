@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import ffmpegPath from 'ffmpeg-static'
-import ffprobeStatic from 'ffprobe-static'
+import { RenderInternals } from '@remotion/renderer'
 
 function unpackAsarPath(value: string): string {
   return value.includes('app.asar') ? value.replace('app.asar', 'app.asar.unpacked') : value
@@ -18,7 +18,11 @@ export function resolveFfmpegExecutable(): string {
 }
 
 export function resolveFfprobeExecutable(): string {
-  return assertBinary(ffprobeStatic?.path, 'FFPROBE_NOT_FOUND')
+  // Reuse the maintained native probe already shipped with our pinned renderer.
+  // ffprobe-static previously shipped a 2018 binary from the defunct Zeranoe site.
+  return assertBinary(RenderInternals.getExecutablePath({
+    type: 'ffprobe', binariesDirectory: null, indent: false, logLevel: 'error'
+  }), 'FFPROBE_NOT_FOUND')
 }
 
 export function resolvePackagedBinaryPathForTest(value: string): string {

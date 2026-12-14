@@ -77,7 +77,7 @@ function stableRow(row: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(row).sort(([a], [b]) => a.localeCompare(b)))
 }
 
-export function computeProjectSourceFingerprint(db: Database.Database): string {
+export function computeProjectSourceFingerprint(db: Database.Database, audiovisualOnly = false): string {
   const payload: Array<{ table: string; rows: Record<string, unknown>[] }> = []
   for (const spec of SOURCE_TABLES) {
     if (!tableExists(db, spec.name)) {
@@ -85,8 +85,11 @@ export function computeProjectSourceFingerprint(db: Database.Database): string {
       continue
     }
     const where = spec.where ? ` WHERE ${spec.where}` : ''
+    const columns = audiovisualOnly && spec.name === 'ressources_media'
+      ? spec.columns.replace(', droits, version,', ',')
+      : spec.columns
     const rows = db.prepare(
-      `SELECT ${spec.columns} FROM ${spec.name}${where} ORDER BY ${spec.orderBy}`
+      `SELECT ${columns} FROM ${spec.name}${where} ORDER BY ${spec.orderBy}`
     ).all() as Record<string, unknown>[]
     payload.push({ table: spec.name, rows: rows.map(stableRow) })
   }
@@ -119,13 +122,19 @@ export function createProjectSourceSnapshotService(dbPath: string): {
 
   return {
     current(projectId): ProjectSourceSnapshot {
-      const fingerprint = computeProjectSourceFingerprint(db)
+      const fingerprint = computeProjectSourceFingerprint(db, true)
       const row = read.get(projectId.value) as SourceStateRow | undefined
       if (!row) {
         insert.run(projectId.value, 1, fingerprint, new Date().toISOString())
         return { version: VersionMetier.initial(), fingerprint }
       }
       if (row.fingerprint === fingerprint) {
+        return { version: VersionMetier.from(row.version), fingerprint }
+      }
+      // Upgrade legacy snapshots without obsoleting a still-current render.
+      // Never infer equality for a legacy fingerprint that no longer matches.
+      if (row.fingerprint === computeProjectSourceFingerprint(db)) {
+        update.run(row.version, fingerprint, new Date().toISOString(), projectId.value)
         return { version: VersionMetier.from(row.version), fingerprint }
       }
       const nextVersion = row.version + 1
