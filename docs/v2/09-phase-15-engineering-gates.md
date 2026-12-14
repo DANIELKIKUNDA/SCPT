@@ -29,3 +29,12 @@ Le candidat personnel alpha a désormais une identité de paquet explicitement d
 La préparation locale (typecheck/lint, suite 483/483 avant ajout du bouton pilote, tests ciblés 11/11 après ajout, build et configuration NSIS) ne constitue pas la preuve de l'installateur définitif. Le runner Windows doit valider la version exacte. Le chiffrement RSA/AES-GCM et le fractionnement ont été testés sur une fixture locale. Seule la clé publique figure dans le dépôt ; le runner ne publie que des fragments chiffrés si l'installation et les deux robots ont réussi.
 
 Première CI alpha [49151098308](https://github.com/DANIELKIKUNDA/SCPT/actions/runs/49151098308) : 484/484 tests PASS, packaging 60/60, robot hérité PASS ; dernier contrôle du profil par défaut FAIL, car le paramètre booléen de lancement ne supprimait pas effectivement l'argument --user-data-dir de la fixture. Le code applicatif est inchangé ; correction du robot puis nouveau packaging/installation. Aucun EXE rejeté n'est distribué.
+
+## Validation du candidat isolé (run 49151890521)
+- Commit de packaging/robot `6feb6a5801d2243f731144a7c0b542fc471354f4`. Application identique à `c576ea4752f0906bfc10df3480d0d3b3d4be838f`, correction du test seulement.
+- [CI Windows 49151890521](https://github.com/DANIELKIKUNDA/SCPT/actions/runs/49151890521) : PASS, **484/484 tests**, build, NSIS 60/60, robot phase 12 22/22, robot phase 15 PASS. Isolation du profil par défaut vérifiée, consentement refusé et simulé, TCP localhost, usage, déchargement/pull synthétiques, coffre Windows, redémarrage et suppression de clé.
+- SHA-256 du Setup avant chiffrement : `053c46f0a69c907c6e084b021af6cb4488ebc8ddef4b49b3eb7b5d378801c798`. Enveloppe chiffrée SHA-256 `56d40543d5431fe9ad5702f743988d065aaec15577523b64d99783db74b35e61`, 10 fragments.
+- Le candidat isolé (configuration, installation, robot, profil) passe désormais la gate technique. Livrable personnel à enregistrer après contrôle des octets.
+- Certification du socle technique phase 15 : preuves acquises. Recette finale sur ordinateur personnel et véritable fournisseur distant : toujours à réaliser ; pas de déclaration de gratuité illimitée ni de version de production. Phase 16 non entamée.
+
+Les dix fragments ont été récupérés et leur archive ZIP vérifiée. Après concaténation, l'empreinte de l'enveloppe correspond à celle de CI ; après déchiffrement authentifié, le fichier NSIS de 497 045 095 octets correspond exactement au SHA-256 de la CI ci-dessus. PASS intégrité du livrable local. Aucune publication publique.
