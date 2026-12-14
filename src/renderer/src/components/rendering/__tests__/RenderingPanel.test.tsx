@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { DeclinaisonDto, ElectronAPI, ProjectDto, RenderJobDto } from '../../../../../shared/types/electron-api'
+import type { DeclinaisonDto, ElectronAPI, MediaDto, ProjectDto, RenderJobDto } from '../../../../../shared/types/electron-api'
 import { RenderingPanel } from '../RenderingPanel'
 
 const project: ProjectDto = {
@@ -60,6 +60,7 @@ function job(status: RenderJobDto['statut'] = 'en_attente'): RenderJobDto {
 
 function installApi(overrides: Partial<ElectronAPI> = {}): ElectronAPI {
   const api = {
+    mediaList: vi.fn(async () => ({ ok: true as const, data: [] })),
     renderList: vi.fn(async () => ({ ok: true as const, data: [] })),
     renderStart: vi.fn(async () => ({ ok: true as const, data: job() })),
     renderCancel: vi.fn(async () => ({ ok: true as const, data: { canceled: true } })),
@@ -84,6 +85,15 @@ describe('RenderingPanel', () => {
     fireEvent.click(button)
     await waitFor(() => expect(api.renderStart).toHaveBeenCalledWith({ projectId: project.id, declinaisonId: declination.id }))
     expect(await screen.findByText(/ajouté à la file/i)).toBeTruthy()
+  })
+
+  it('warns before expensive rendering when media rights are unresolved', async () => {
+    const api = installApi()
+    vi.mocked(api.mediaList).mockResolvedValue({ ok: true, data: [{ nomOriginal: 'MRU.png', droits: 'inconnue' } as MediaDto] })
+    render(<RenderingPanel project={project} declinaisons={[declination]} />)
+    fireEvent.click(await screen.findByRole('button', { name: /lancer le rendu/i }))
+    expect(await screen.findByText(/renseignez les droits.*MRU.png/i)).toBeTruthy()
+    expect(api.renderStart).not.toHaveBeenCalled()
   })
 
   it('renders persisted completion metadata and relative output without exposing a machine path', async () => {

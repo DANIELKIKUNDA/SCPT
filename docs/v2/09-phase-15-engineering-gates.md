@@ -38,3 +38,6 @@ Première CI alpha [49151098308](https://github.com/DANIELKIKUNDA/SCPT/actions/r
 - Certification du socle technique phase 15 : preuves acquises. Recette finale sur ordinateur personnel et véritable fournisseur distant : toujours à réaliser ; pas de déclaration de gratuité illimitée ni de version de production. Phase 16 non entamée.
 
 Les dix fragments ont été récupérés et leur archive ZIP vérifiée. Après concaténation, l'empreinte de l'enveloppe correspond à celle de CI ; après déchiffrement authentifié, le fichier NSIS de 497 045 095 octets correspond exactement au SHA-256 de la CI ci-dessus. PASS intégrité du livrable local. Aucune publication publique.
+
+## Correctif terrain après livraison alpha.1
+Le correctif RC.7 sur la séparation des droits des médias et du contenu audiovisuel est porté sur la branche de développement. 489/489 tests (84 fichiers), typecheck et lint PASS en Work. Ce correctif ne change pas le précédent installateur alpha.1 déjà livré ; le prochain candidat V2 l’intégrera.

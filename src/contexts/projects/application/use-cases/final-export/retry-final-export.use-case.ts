@@ -2,6 +2,8 @@ import type { ProjectSourceVersionPort } from '../../ports/project-source-versio
 import type { ExportAudiovisuelRepository } from '../../../domain/repositories/export-audiovisuel.repository'
 import type { ExportFinalAudiovisuelRepository } from '../../../domain/repositories/export-final-audiovisuel.repository'
 import type { PisteNarrationRepository } from '../../../domain/repositories/piste-narration.repository'
+import type { RessourceMediaRepository } from '../../../domain/repositories/ressource-media.repository'
+import { assertExportMediaRights } from './assert-export-media-rights'
 import { ExportId } from '../../../domain/value-objects/export-id'
 
 export class RetryFinalExportUseCase {
@@ -9,7 +11,8 @@ export class RetryFinalExportUseCase {
     private readonly finalExports: ExportFinalAudiovisuelRepository,
     private readonly renders: ExportAudiovisuelRepository,
     private readonly narrations: PisteNarrationRepository,
-    private readonly sourceVersions: ProjectSourceVersionPort
+    private readonly sourceVersions: ProjectSourceVersionPort,
+    private readonly medias: RessourceMediaRepository
   ) {}
 
   async execute(exportIdValue: string) {
@@ -24,6 +27,8 @@ export class RetryFinalExportUseCase {
     }
     const sourceVersion = await this.sourceVersions.current(current.projetId)
     if (!renderJob.versionsSources.versionProjetSource.equals(sourceVersion)) throw new Error('FINAL_EXPORT_SOURCE_OBSOLETE')
+
+    await assertExportMediaRights(this.medias, current.projetId)
 
     const narration = await this.narrations.findByProject(current.projetId)
     const take = narration?.priseFinale ?? null
