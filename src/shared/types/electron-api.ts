@@ -3,7 +3,7 @@ import type { AiStatus, AiAnswer, AiConnection, AiLocalModels, AiRemoteProvider,
 
 export type SceneTypeDto = 'texte' | 'formule' | 'image' | 'code' | 'diagramme'
 export type SceneLayoutDto = 'centered' | 'top' | 'split-left' | 'split-right'
-export type SceneTransitionTypeDto = 'fade' | 'slide-left' | 'slide-right' | 'none'
+export type SceneTransitionTypeDto = 'fade' | 'slide-left' | 'slide-right' | 'progressive' | 'none'
 
 export interface SceneCompositionDto {
   backgroundColor: string

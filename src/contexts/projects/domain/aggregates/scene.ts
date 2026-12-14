@@ -20,7 +20,7 @@ export interface CompositionScene {
  * Describes the transition effect between this scene and the next.
  */
 export interface TransitionScene {
-  type: 'fade' | 'slide-left' | 'slide-right' | 'none'
+  type: 'fade' | 'slide-left' | 'slide-right' | 'progressive' | 'none'
   durationMs: number
 }
 
@@ -59,7 +59,7 @@ function validateComposition(composition: CompositionScene): CompositionScene {
 }
 
 function validateTransition(transition: TransitionScene): TransitionScene {
-  if (!['fade', 'slide-left', 'slide-right', 'none'].includes(transition.type)) {
+  if (!['fade', 'slide-left', 'slide-right', 'progressive', 'none'].includes(transition.type)) {
     throw new Error(`Invalid scene transition: ${transition.type}`)
   }
   if (!Number.isFinite(transition.durationMs) || transition.durationMs < 0) {

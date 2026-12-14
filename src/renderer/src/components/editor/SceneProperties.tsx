@@ -16,7 +16,7 @@ const sceneSchema = z.object({
   dureeMs: z.number().min(100, 'Durée minimum 100ms').max(300000, 'Max 5 minutes'),
   backgroundColor: z.string().min(1),
   layout: z.enum(['centered', 'top', 'split-left', 'split-right']),
-  transitionType: z.enum(['fade', 'slide-left', 'slide-right', 'none']),
+  transitionType: z.enum(['fade', 'slide-left', 'slide-right', 'progressive', 'none']),
   transitionDurationMs: z.number().int().min(0).max(5000)
 })
 
@@ -232,6 +232,7 @@ export function SceneProperties(): JSX.Element {
           <label>
             Transition
             <select {...register('transitionType')}>
+              {selectedScene.type === 'texte' && <option value="progressive">Ligne par ligne</option>}
               <option value="fade">Fondu</option>
               <option value="slide-left">Glissement gauche</option>
               <option value="slide-right">Glissement droite</option>

@@ -1,3 +1,4 @@
+import { isKokoroVoice } from '../../../../shared/narration-voices'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, rename, rm } from 'node:fs/promises'
@@ -9,13 +10,12 @@ import PQueue from 'p-queue'
 import type { GenerateVoiceInput, GeneratedVoiceFile, GenerationVoixPort } from '../../application/ports/generation-voix.port'
 
 const queue = new PQueue({ concurrency: 1 })
-export const KOKORO_VOICE_ID = 'fr_FR-kokoro-siwis'
 export class KokoroGenerationAdapter implements GenerationVoixPort {
   constructor(private readonly projectDir: string, private readonly resourceDir: string) {}
   async generate(input: GenerateVoiceInput): Promise<GeneratedVoiceFile> {
     if (!input.texte.trim()) throw new Error('EMPTY_TEXT')
     const worker = join(this.resourceDir, 'worker.cjs')
-    if (input.voixId !== KOKORO_VOICE_ID || !existsSync(worker) || !existsSync(join(this.resourceDir,'runtime','sherpa-onnx.node'))) throw new Error('KOKORO_NOT_FOUND')
+    if (!isKokoroVoice(input.voixId) || !existsSync(worker) || !existsSync(join(this.resourceDir,'runtime','sherpa-onnx.node'))) throw new Error('KOKORO_NOT_FOUND')
     const result = await queue.add(async () => {
       if (input.signal?.aborted) throw new Error('NARRATION_CANCELLED')
       const temporaryDir = join(this.projectDir, 'audio', 'temp')
@@ -26,7 +26,7 @@ export class KokoroGenerationAdapter implements GenerationVoixPort {
       try {
         const generated = await execa(process.execPath,[worker], {
           env:{ ELECTRON_RUN_AS_NODE:'1' }, shell:false, cwd:this.resourceDir,
-          input:JSON.stringify({text:input.texte,output,scenes:input.scenes}), cancelSignal:input.signal, timeout: 30*60*1000,
+          input:JSON.stringify({voiceId:input.voixId,text:input.texte,output,scenes:input.scenes}), cancelSignal:input.signal, timeout: 30*60*1000,
           windowsHide:true, stdout:'pipe', stderr:'ignore'
         })
         const metadata=await parseFile(output)

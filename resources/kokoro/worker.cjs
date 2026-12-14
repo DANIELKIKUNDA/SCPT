@@ -3,11 +3,25 @@ const fs = require('node:fs')
 const { join, dirname } = require('node:path')
 const { createHash } = require('node:crypto')
 const { stdin } = require('node:process')
+function profile(id = 'fr_FR-kokoro-siwis') {
+  switch (id) {
+    case 'fr_FR-kokoro-siwis': return { sid: 30, speed: 0.94, classic: true }
+    case 'fr_FR-kokoro-studio': return { sid: 30, speed: 0.99, classic: false }
+    case 'fr_FR-kokoro-michael': return { sid: 16, speed: 0.99, classic: false }
+    default: throw Error('Unknown voice')
+  }
+}
+function pauseSeconds(classic, text, sceneEnd) {
+  if (classic) return 0.18
+  if (/[?？]\s*[»”"]?$/u.test(text)) return 0.65
+  return sceneEnd ? 0.45 : 0.25
+}
 async function run() {
   const chunks = []
   for await (const chunk of stdin) chunks.push(chunk)
   const request = JSON.parse(Buffer.concat(chunks).toString('utf8'))
   if (typeof request.text !== 'string' || !request.text.trim() || request.text.length > 100000) throw Error('Invalid narration')
+  const { sid, speed, classic } = profile(request.voiceId)
   const root = __dirname
   const modelDir = join(root, 'model')
   const addon = require(join(root, 'runtime', 'sherpa-onnx.node'))
@@ -42,8 +56,8 @@ async function run() {
     const start = sampleCount
     const parts = splitParts(group.text)
     if (!parts.length) throw Error('Empty scene narration')
-    for (const text of parts) {
-    const cacheKey = digest('kokoro-v1.0-int8|sid30|speed0.94|pcm-v1|' + text)
+    for (const [index, text] of parts.entries()) {
+    const cacheKey = digest(`kokoro-v1.0-int8|sid${sid}|speed${speed}|pcm-v1|` + text)
     const cacheFile = join(cacheDir, cacheKey + '.pcm')
     let pcm
     try {
@@ -52,7 +66,7 @@ async function run() {
       if (candidate.length > 0 && candidate.length % 2 === 0 && digest(candidate) === checksum) pcm = candidate
     } catch { /* Cache is optional; always regenerate on missing/corrupt entry. */ }
     if (!pcm) {
-    const audio = addon.offlineTtsGenerate(handle, { text, sid: 30, speed: 0.94, enableExternalBuffer: false })
+    const audio = addon.offlineTtsGenerate(handle, { text, sid, speed, enableExternalBuffer: false })
     if (!audio.samples?.length || audio.sampleRate !== sr) throw Error('Empty or invalid audio segment')
     const samples = audio.samples
     pcm = Buffer.alloc(samples.length * 2)
@@ -67,7 +81,7 @@ async function run() {
     } catch { /* An unavailable cache never prevents narration. */ }
     }
     pieces.push(pcm); sampleCount += pcm.length / 2
-    const pause = Buffer.alloc(Math.round(sr * 0.18) * 2)
+    const pause = Buffer.alloc(Math.round(sr * pauseSeconds(classic, text, index === parts.length - 1)) * 2)
     pieces.push(pause); sampleCount += pause.length / 2
     if (sampleCount > sr * 60 * 60) throw Error('Narration too long')
     }
@@ -82,4 +96,5 @@ async function run() {
   fs.writeFileSync(request.output, Buffer.concat([h, data]), { flag: 'wx' })
   process.stdout.write(JSON.stringify(timings))
 }
-run().catch(error => { console.error('Kokoro worker:', error.message); process.exitCode = 1 })
+module.exports = { profile, pauseSeconds }
+if (require.main === module) run().catch(error => { console.error('Kokoro worker:', error.message); process.exitCode = 1 })

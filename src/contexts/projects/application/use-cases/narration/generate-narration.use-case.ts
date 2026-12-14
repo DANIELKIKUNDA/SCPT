@@ -1,3 +1,4 @@
+import { isKokoroVoice } from '../../../../../shared/narration-voices'
 import type { PisteNarration } from '../../../domain/aggregates/piste-narration'
 import type { PisteNarrationRepository } from '../../../domain/repositories/piste-narration.repository'
 import type { GenerationVoixPort, GeneratedVoiceFile } from '../../ports/generation-voix.port'
@@ -33,7 +34,7 @@ export class GenerateNarrationUseCase {
       fichierAudio: generated.cheminRelatif,
       dureeMs: generated.dureeMs,
       statut: 'generee',
-      source: input.voixId === 'fr_FR-kokoro-siwis' ? 'kokoro' : 'piper',
+      source: isKokoroVoice(input.voixId) ? 'kokoro' : 'piper',
       voixId: input.voixId,
       checksum: generated.checksum
     })

@@ -22,13 +22,14 @@ export function transitionStyle(params: {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp'
   })
-  const exitStart = Math.max(0, durationInFrames - transitionFrames)
+  const exitStart = Math.max(0, durationInFrames - Math.max(2, transitionFrames))
   const exit = interpolate(frame, [exitStart, durationInFrames - 1], [1, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp'
   })
   const opacity = Math.min(enter, exit)
 
+  if (transition.type === 'progressive') return { opacity: exit }
   if (transition.type === 'fade') return { opacity }
 
   const direction = transition.type === 'slide-left' ? 1 : -1

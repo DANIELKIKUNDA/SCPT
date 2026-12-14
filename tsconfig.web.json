@@ -30,6 +30,7 @@
     "src/renderer/src/**/*.css",
     "src/remotion/**/*.ts",
     "src/remotion/**/*.tsx",
+    "src/shared/narration-voices.ts",
     "src/shared/types/**/*.ts",
     "tsconfig.web.json"
   ]

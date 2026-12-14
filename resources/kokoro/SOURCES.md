@@ -8,3 +8,8 @@
 - eSpeak NG is GPL-3.0 and ONNX Runtime has third-party notices; the exact corresponding native dependencies and redistribution conditions need a dedicated review. This candidate remains personal, with public redistribution BLOCKED.
 
 The worker consumes UTF-8 JSON over stdin and emits local mono 24 kHz PCM; no remote service or credentials are required. The model is loaded only when selected.
+
+V2 uses the same archive. Studio uses ff_siwis (30) at speed 0.99.
+Michael uses am_michael (16), a US English voice tested with French phonemization.
+The IDs come from the ONNX speaker_names metadata. Accent and pronunciation
+require listening review. No additional model is downloaded.

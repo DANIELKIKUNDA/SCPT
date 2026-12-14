@@ -1,9 +1,10 @@
+import { lineProgress, type Reveal } from './line-progress'
 import type { PreviewDeclination, PreviewScene } from '../types/preview-types'
 import type { PreviewTheme } from '../themes/themes'
 import { SceneShell } from '../components/SceneShell'
 import { metricsForDeclination } from '../utils/declination-layout'
 
-export function TextScene({ scene, theme, declination }: { scene: PreviewScene; theme: PreviewTheme; declination: PreviewDeclination }): JSX.Element {
+export function TextScene({ scene, theme, declination, reveal }: { reveal?: Reveal; scene: PreviewScene; theme: PreviewTheme; declination: PreviewDeclination }): JSX.Element {
   const metrics = metricsForDeclination(declination)
   return (
     <SceneShell scene={scene} theme={theme} declination={declination}>
@@ -23,7 +24,12 @@ export function TextScene({ scene, theme, declination }: { scene: PreviewScene; 
             whiteSpace: 'pre-wrap'
           }}
         >
-          {scene.texteAffiche}
+          {reveal ? scene.texteAffiche.split(/\r?\n/u).map((line, index, lines) => {
+            const progress = lineProgress(reveal, index, lines.length, scene.transition.durationMs)
+            return <span key={index} style={{
+              display: 'block', opacity: progress, transform: 'translateY(' + (1 - progress) * 18 + 'px)'
+            }}>{line || '\u00a0'}</span>
+          }) : scene.texteAffiche}
         </p>
       )}
       {!scene.titre && !scene.texteAffiche && (

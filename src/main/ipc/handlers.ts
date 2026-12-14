@@ -1,5 +1,6 @@
+import { voiceIds, isKokoroVoice } from '../../shared/narration-voices'
 import { registerAiHandlers } from '../ai/handlers'
-import { KokoroGenerationAdapter, KOKORO_VOICE_ID } from '../../contexts/projects/infrastructure/narration/kokoro-generation-adapter'
+import { KokoroGenerationAdapter } from '../../contexts/projects/infrastructure/narration/kokoro-generation-adapter'
 import { ipcMain, app, dialog, shell, BrowserWindow, type IpcMainInvokeEvent } from 'electron'
 import { writeLogarithmScenes, logarithmProject } from '../examples/logarithmes'
 import { z } from 'zod'
@@ -114,7 +115,7 @@ const SceneCompositionInputSchema = z.object({
 })
 
 const SceneTransitionInputSchema = z.object({
-  type: z.enum(['fade', 'slide-left', 'slide-right', 'none']),
+  type: z.enum(['fade', 'slide-left', 'slide-right', 'progressive', 'none']),
   durationMs: z.number().int().min(0).max(5000)
 })
 
@@ -814,7 +815,7 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
     projectId: z.string().min(1),
     langue: z.string().min(1).max(10),
     texte: z.string().min(1).max(100000),
-    voixId: z.enum(['fr_FR-siwis-medium', 'fr_FR-mls-claire', 'fr_FR-mls-grave', KOKORO_VOICE_ID]),
+    voixId: z.enum(voiceIds),
     synchronizeScenes: z.boolean().optional(),
     sceneId: z.string().min(1).nullable().optional()
   })
@@ -861,12 +862,12 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
       let sceneTimings: Array<{sceneId: string; dureeMs: number}> | undefined
       let scenes: Array<{id: string; text: string}> | undefined
       if (parsed.data.synchronizeScenes) {
-        if (voixId !== KOKORO_VOICE_ID) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'La synchronisation par scène utilise Kokoro.')
+        if (!isKokoroVoice(voixId)) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'La synchronisation par scène utilise Kokoro.')
         const sequence = await getSceneRepo(projectId).loadSequence(ProjetAudiovisuelId.from(projectId))
         scenes = sequence.map(scene => ({id:scene.id.value,text:scene.narrationTexte?.trim() ?? ''}))
         if (!scenes.length || scenes.some(scene => !scene.text) || scenes.map(scene => scene.text).join('\n\n') !== texte.trim()) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Toutes les scènes doivent avoir une narration enregistrée ; reprenez le texte des scènes.')
       }
-      const updated = await new GenerateNarrationUseCase(narrationRepo, voixId === KOKORO_VOICE_ID ? new KokoroGenerationAdapter(manifestService.getProjectDir(projectId), join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'resources', 'kokoro')) : getPiperAdapter(projectId)).execute({
+      const updated = await new GenerateNarrationUseCase(narrationRepo, isKokoroVoice(voixId) ? new KokoroGenerationAdapter(manifestService.getProjectDir(projectId), join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'resources', 'kokoro')) : getPiperAdapter(projectId)).execute({
         track,
         texte,
         voixId,

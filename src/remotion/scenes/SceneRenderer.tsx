@@ -25,7 +25,8 @@ export function SceneRenderer({ scene, theme, durationInFrames, reduceMotion, de
   let content: JSX.Element
   switch (scene.type) {
     case 'texte':
-      content = <TextScene scene={scene} theme={readableTheme} declination={declination} />
+      content = <TextScene reveal={scene.transition.type === 'progressive' && !reduceMotion && scene.transition.durationMs > 0
+        ? { frame, fps, durationInFrames } : undefined} scene={scene} theme={readableTheme} declination={declination} />
       break
     case 'formule':
       content = <FormulaScene scene={scene} theme={readableTheme} declination={declination} />
