@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, release/phase14-rc]
   pull_request:
     branches: [main]
 
@@ -51,7 +51,7 @@ jobs:
       # Expensive release checks run only on the Phase 14 integration request.
       - name: Verify Windows candidate and installed desktop
         id: verified_setup
-        if: github.event_name == 'pull_request' && github.head_ref == 'release/phase14-rc'
+        if: github.ref == 'refs/heads/release/phase14-rc'
         shell: pwsh
         run: |
           pnpm package:win
@@ -85,28 +85,134 @@ jobs:
           }
 
       # Personal validation only: only encrypted content leaves the runner.
-      - name: Encrypt RC.6 installer for personal delivery
-        if: steps.verified_setup.outputs.version == '1.0.0-rc.6'
+      - name: Encrypt RC.7 installer for personal delivery
+        if: steps.verified_setup.outputs.version == '1.0.0-rc.7'
         shell: pwsh
         run: |
           @'
           const fs=require('node:fs'),crypto=require('node:crypto');const {pipeline}=require('node:stream/promises');(async()=>{const [src,dst]=process.argv.slice(2);const key=crypto.randomBytes(32),iv=crypto.randomBytes(12);const wrapped=crypto.publicEncrypt({key:"-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAtKM1J72XTGQFlhLiKfz8\nGV0SHLL4Kwuo78/zWW4MzBLiOHzIL6GO1Bu1x9qaB2HEcZDKBOakeM0OaYi1EfLK\nZ2TtzLE6SIy1AAsg/4EKaCucdN72WExy9tmk3cJ1qq9G4yNUKUQguOgJi6xt1TE7\ncSbO8K4L+Bdcbpc5pP20mt/Ip/5xVBdQj9VHRr/FXw4n3W8spqnGOlRJp3m6Oqid\nsiuTMOvAQE45GJWatppfjYzo0KJkpNKk6JvXE90rcra03qwI+duXFVu0jDnNbUm/\naTvG5gcfsCeZ811F4JUeS5V/+/sqetsYm0/b5Dze5tiUz+O9DFAj4EQhuINKzmd2\nLySXmeocOgT+MOh5AUUB+RdI+P20dxQ3NhcepEUxTHIUAERpLjYOiE+bTsnqpm+S\nA6Z2cu6fu0i0e98BJZyWmc1db8wCmRKrgTKot6SRoKThgTjt+GP/DX+0T2vKjQOj\nkj5LoWilFgCnv/WGlrvaFfuiIkhXrx5BWA/TRc+FHyNhAgMBAAE=\n-----END PUBLIC KEY-----",oaepHash:'sha256'},key);const cipher=crypto.createCipheriv('aes-256-gcm',key,iv);const header=Buffer.concat([wrapped,iv]);fs.writeFileSync(dst,header,{flag:'wx'});await pipeline(fs.createReadStream(src),cipher,fs.createWriteStream(dst,{flags:'a'}));fs.appendFileSync(dst,cipher.getAuthTag());})().catch(e=>{console.error(e.message);process.exitCode=1});
           '@ | Set-Content -Encoding utf8 "$env:RUNNER_TEMP/encrypt.cjs"
-          node "$env:RUNNER_TEMP/encrypt.cjs" 'dist/SCPT Setup 1.0.0-rc.6.exe' 'dist/scpt-personal.enc'
+          node "$env:RUNNER_TEMP/encrypt.cjs" 'dist/SCPT Setup 1.0.0-rc.7.exe' 'dist/scpt-personal.enc'
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Split encrypted installer
+        if: steps.verified_setup.outputs.version == '1.0.0-rc.7'
+        shell: pwsh
+        run: |
+          node scripts/split-private-preview.cjs dist/scpt-personal.enc dist/personal-chunks
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
       - uses: actions/upload-artifact@v4
-        if: steps.verified_setup.outputs.version == '1.0.0-rc.6'
+        if: success() && hashFiles('dist/personal-chunks/part-00') != ''
         with:
-          name: scpt-rc6-personal-encrypted
-          path: dist/scpt-personal.enc
+          name: scpt-rc7-personal-encrypted-00
+          path: dist/personal-chunks/part-00
           compression-level: 0
           retention-days: 1
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
-        if: always() && github.event_name == 'pull_request' && github.head_ref == 'release/phase14-rc'
+        if: success() && hashFiles('dist/personal-chunks/part-01') != ''
         with:
-          name: scpt-rc6-ux-screens
+          name: scpt-rc7-personal-encrypted-01
+          path: dist/personal-chunks/part-01
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/personal-chunks/part-02') != ''
+        with:
+          name: scpt-rc7-personal-encrypted-02
+          path: dist/personal-chunks/part-02
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/personal-chunks/part-03') != ''
+        with:
+          name: scpt-rc7-personal-encrypted-03
+          path: dist/personal-chunks/part-03
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/personal-chunks/part-04') != ''
+        with:
+          name: scpt-rc7-personal-encrypted-04
+          path: dist/personal-chunks/part-04
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/personal-chunks/part-05') != ''
+        with:
+          name: scpt-rc7-personal-encrypted-05
+          path: dist/personal-chunks/part-05
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/personal-chunks/part-06') != ''
+        with:
+          name: scpt-rc7-personal-encrypted-06
+          path: dist/personal-chunks/part-06
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/personal-chunks/part-07') != ''
+        with:
+          name: scpt-rc7-personal-encrypted-07
+          path: dist/personal-chunks/part-07
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/personal-chunks/part-08') != ''
+        with:
+          name: scpt-rc7-personal-encrypted-08
+          path: dist/personal-chunks/part-08
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/personal-chunks/part-09') != ''
+        with:
+          name: scpt-rc7-personal-encrypted-09
+          path: dist/personal-chunks/part-09
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/personal-chunks/part-10') != ''
+        with:
+          name: scpt-rc7-personal-encrypted-10
+          path: dist/personal-chunks/part-10
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('dist/personal-chunks/part-11') != ''
+        with:
+          name: scpt-rc7-personal-encrypted-11
+          path: dist/personal-chunks/part-11
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always() && github.ref == 'refs/heads/release/phase14-rc'
+        with:
+          name: scpt-rc7-ux-screens
           path: dist/ux-screens/*.png
           retention-days: 7
           if-no-files-found: ignore

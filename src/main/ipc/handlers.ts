@@ -1530,6 +1530,7 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
         const manifest = getProjectManifestService().readManifest(projectId)
         return {
           finalExports: getFinalExportRepo(projectId),
+          medias: getMediaRepo(projectId),
           renders: getRenderRepo(projectId),
           declinaisons: getDeclinaisonRepo(projectId),
           narrations: getNarrationRepo(projectId),
@@ -1656,7 +1657,8 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
         getFinalExportRepo(parsed.data.projectId),
         getRenderRepo(parsed.data.projectId),
         getNarrationRepo(parsed.data.projectId),
-        getSourceVersion(parsed.data.projectId)
+        getSourceVersion(parsed.data.projectId),
+        getMediaRepo(parsed.data.projectId)
       ).execute(parsed.data.exportId)
       getFinalExportCoordinator().schedule(parsed.data.projectId, item.id.value)
       return ipcSuccess(serializeFinalExport(item))

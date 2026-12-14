@@ -7,7 +7,7 @@ import type { RessourceMediaRepository } from '../../../domain/repositories/ress
 import { ExportId } from '../../../domain/value-objects/export-id'
 import { ProjetAudiovisuelId } from '../../../domain/value-objects/projet-audiovisuel-id'
 
-const ALLOWED_RIGHTS = new Set(['originale', 'autorisee', 'libre'])
+import { assertExportMediaRights } from './assert-export-media-rights'
 
 export class RequestFinalExportUseCase {
   constructor(
@@ -39,13 +39,7 @@ export class RequestFinalExportUseCase {
     const finalTake = narration?.priseFinale ?? null
     if (!narration || narration.statut !== 'validee' || !finalTake) throw new Error('FINAL_EXPORT_AUDIO_MISSING')
 
-    const medias = await this.medias.findAll(projectId)
-    const blocked = medias.find((media) => !ALLOWED_RIGHTS.has(media.droits))
-    if (blocked) {
-      throw new Error(blocked.droits === 'interdite' ? 'FINAL_EXPORT_MEDIA_FORBIDDEN' : 'FINAL_EXPORT_MEDIA_RIGHTS_UNKNOWN')
-    }
-    const unavailable = medias.find((media) => !media.isDisponible)
-    if (unavailable) throw new Error('FINAL_EXPORT_MEDIA_UNAVAILABLE')
+    await assertExportMediaRights(this.medias, projectId)
 
     const tentative = (await this.finalExports.maxAttemptForRenderJob(renderJobId)) + 1
     const exportFinal = ExportFinalAudiovisuel.request({

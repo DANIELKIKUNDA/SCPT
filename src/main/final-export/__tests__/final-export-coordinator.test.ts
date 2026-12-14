@@ -136,7 +136,7 @@ function createFixture(encoderOverride?: EncodageVideoPort, failCompletedSave = 
     encoder: encoderOverride ?? defaultEncoder,
     inspector,
     contextFor: () => ({
-      finalExports: finalRepo, renders: renderRepo, declinaisons: declRepo, narrations: narrationRepo,
+      medias: { findAll: async () => [] }, finalExports: finalRepo, renders: renderRepo, declinaisons: declRepo, narrations: narrationRepo,
       sourceVersions: { current: async () => sourceVersion }, projectDir: root, projectTitle: 'Cours Logarithmes'
     })
   })

@@ -70,6 +70,12 @@ export function RenderingPanel({ project, declinaisons }: RenderingPanelProps): 
     if (!api) return
     setMessage(null)
     try {
+      const medias = unwrapIpc(await api.mediaList(project.id))
+      const unresolved = medias.filter(media => !['originale', 'autorisee', 'libre'].includes(media.droits))
+      if (unresolved.length > 0) {
+        setMessage('Avant le rendu, renseignez les droits des médias dans l’onglet Médias : ' + unresolved.map(media => media.nomOriginal).join(', '))
+        return
+      }
       unwrapIpc(await api.renderStart({ projectId: project.id, declinaisonId: declinaison.id }))
       setMessage(`Rendu ${formatLabel(declinaison.format)} ajouté à la file.`)
       await loadJobs(true)

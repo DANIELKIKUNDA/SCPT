@@ -107,7 +107,7 @@ export class RessourceMedia {
 
   /**
    * Phase 10 closes the rights gate required before final export. Updating rights
-   * is a semantic media change and therefore increments the source version.
+   * increments the media metadata version, not the audiovisual source version.
    */
   withDroits(droits: MediaDroits): RessourceMedia {
     const allowed: MediaDroits[] = ['originale', 'autorisee', 'libre', 'inconnue', 'interdite']

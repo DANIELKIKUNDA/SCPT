@@ -1,4 +1,6 @@
 import PQueue from 'p-queue'
+import type { RessourceMediaRepository } from '../../contexts/projects/domain/repositories/ressource-media.repository'
+import { assertExportMediaRights } from '../../contexts/projects/application/use-cases/final-export/assert-export-media-rights'
 import type { EncodageVideoPort } from '../../contexts/projects/application/ports/encodage-video.port'
 import type { InspectionMediaPort } from '../../contexts/projects/application/ports/inspection-media.port'
 import type { ProjectSourceVersionPort } from '../../contexts/projects/application/ports/project-source-version.port'
@@ -16,6 +18,7 @@ import { logger } from '../logging/logger'
 const ACTIVE_STATUSES = ['demande', 'en_attente', 'en_preparation', 'en_encodage', 'en_verification'] as const
 
 export interface FinalExportCoordinatorContext {
+  medias: Pick<RessourceMediaRepository, 'findAll'>
   finalExports: ExportFinalAudiovisuelRepository
   renders: ExportAudiovisuelRepository
   declinaisons: DeclinaisonAudiovisuelleRepository
@@ -148,6 +151,7 @@ export class FinalExportCoordinator {
 
       current = current.beginPreparation()
       await context.finalExports.save(current)
+      await assertExportMediaRights(context.medias, current.projetId)
       const input = await new FinalExportInputBuilder(
         context.projectDir,
         context.renders,
@@ -209,6 +213,7 @@ export class FinalExportCoordinator {
         height: input.height,
         durationMs: input.expectedDurationMs
       })
+      await assertExportMediaRights(context.medias, current.projetId)
       const committed = await files.commitVerifiedOutput(paths)
       committedRelativePath = paths.finalRelativePath
       current = current.complete({
