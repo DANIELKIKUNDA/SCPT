@@ -31,6 +31,7 @@
     "src/remotion/**/*.ts",
     "src/remotion/**/*.tsx",
     "src/shared/narration-voices.ts",
+    "src/shared/atelier-timing.ts",
     "src/shared/types/**/*.ts",
     "tsconfig.web.json"
   ]
