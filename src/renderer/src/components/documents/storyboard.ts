@@ -35,11 +35,14 @@ export function propose(passages: {origin:string; text:string}[],pace: number): 
     const paragraphs=text.replace(/\r\n?/gu,'\n').split(/\n\s*\n/gu)
     for (const paragraph of paragraphs) {
       const parts=paragraph.trim().split(/\n|(?<=[!?])\s+|(?<=\.)\s+(?=[A-ZÀ-ÖØ-Þ])/u)
+      const rubric=/^(Données|Inconnues|Formules?|Résolution(?: et applications numériques)?|Résultats?|Observation|Définition|À retenir|Objectif|Correction)\s*:?$/iu
       let chunk=''
       function flush() {
         if (!chunk) return
-        const label=heading(chunk,!plan.length)
-        plan.push({title:label,screen:chunk,voice:chunk,seconds:estimate(chunk,pace),origin})
+        const [lead,...rest]=chunk.split('\n')
+        const title=rest.length ? rubric.exec(lead)?.[1] : undefined
+        const body=title ? rest.join('\n') : chunk
+        plan.push({title:title ?? heading(chunk,!plan.length),screen:body,voice:body,seconds:estimate(body,pace),origin})
         chunk=''
         if (plan.length>30) throw new Error('Plus de 30 scènes proposées. Réduisez la plage ou divisez le passage.')
       }
@@ -47,8 +50,8 @@ export function propose(passages: {origin:string; text:string}[],pace: number): 
         const part=raw.trim()
         if (!part) continue
         if (part.length>20000) throw new Error('Passage trop long. Ajoutez des retours à la ligne avant de continuer.')
-        if (chunk && (chunk.length+part.length+1>165 || heading(part,false)!=='Explication' ||
-            /[?=]/u.test(chunk) || /^(Données|Inconnues|Formules|Résolution et applications numériques|Résultats)$/iu.test(part))) flush()
+        if (chunk && (rubric.test(part) || (!rubric.test(chunk) &&
+          (chunk.length+part.length+1>165 || heading(part,false)!=='Explication' || /[?=]/u.test(chunk))))) flush()
         chunk=chunk ? chunk+'\n'+part : part
       }
       flush()

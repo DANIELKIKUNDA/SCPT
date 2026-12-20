@@ -9,6 +9,11 @@ describe('scénario pédagogique local', () => {
     expect(rows[3].voice).toBe('À retenir : x = vt')
     expect(rows.every(ready)).toBe(true)
   })
+  it('garde les rubriques avec leurs valeurs sans répéter le titre',()=>{
+    const rows=plan('Données\nx₀ = 50 m\n\nInconnues\nPosition\n\nFormules\nx(t) = x₀ + vt')
+    expect(rows.map(r=>r.title)).toEqual(['Données','Inconnues','Formules'])
+    expect(rows.map(r=>r.voice)).toEqual(['x₀ = 50 m','Position','x(t) = x₀ + vt'])
+  })
   it('conserve les virgules, les décimales et les unités',()=>{
     expect(plan('v = 3.5 m/s, soit 12,6 km/h')[0].screen).toBe('v = 3.5 m/s, soit 12,6 km/h')
   })
