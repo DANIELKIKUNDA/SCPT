@@ -1,3 +1,4 @@
+import type { DocumentSource } from '../../../../../shared/types/document-source'
 import type { SequenceSceneRepository } from '../../../domain/repositories/sequence-scene.repository'
 import { Scene } from '../../../domain/aggregates/scene'
 import { ProjetAudiovisuelId } from '../../../domain/value-objects/projet-audiovisuel-id'
@@ -12,6 +13,7 @@ export class CreateSceneUseCase {
     titre?: string | null
     narrationTexte?: string | null
     texteAffiche?: string | null
+    sources?: DocumentSource[]
     dureeMs?: number
   }): Promise<Scene> {
     const projetId = ProjetAudiovisuelId.from(input.projetId)
@@ -24,6 +26,7 @@ export class CreateSceneUseCase {
       titre: input.titre ?? null,
       narrationTexte: input.narrationTexte ?? null,
       texteAffiche: input.texteAffiche ?? null,
+      sources: input.sources,
       dureeMs: input.dureeMs
     })
 

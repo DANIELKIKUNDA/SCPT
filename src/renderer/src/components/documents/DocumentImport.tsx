@@ -1,3 +1,4 @@
+import { Storyboard } from './ScenarioDialog'
 import { digest } from './digest'
 import type { DocumentSource } from '../../../../shared/types/document-source'
 import { PicturePanel } from './PicturePanel'
@@ -261,6 +262,8 @@ export function DocumentImport({ scene, append, refreshMedia }: Props) {
                 </div>
               </section>
             )}
+            {!hasCues && <Storyboard key={index} pages={pages} index={index} excerpt={excerpt}
+              hash={hash} file={name} mode={mode} finish={()=>dialog.current?.close()}/>}
             {!pages[index].text && (
               <p role="status">
                 Aucun texte détecté. Affichez la page en image pour essayer la lecture automatique

@@ -1,0 +1,150 @@
+import { useRef, useState } from 'react'
+import { unwrapIpc } from '../../lib/ipc'
+import { useEditorStore } from '../../stores/editor-store'
+import type { DocumentSource } from '../../../../shared/types/document-source'
+import { digest } from './digest'
+import { estimate, propose, ready, type PlanItem } from './storyboard'
+
+type Props = {
+  pages: {origin:string; text:string}[]
+  index: number
+  excerpt: string
+  file: string
+  hash: string
+  mode: DocumentSource['mode']
+  finish: () => void
+}
+
+export function Storyboard({pages,index,excerpt,file,hash,mode,finish}: Props) {
+  const dialog=useRef<HTMLDialogElement>(null)
+  const lock=useRef(false)
+  const [rows,setRows]=useState<PlanItem[]>([])
+  const [last,setLast]=useState(index)
+  const [pace,setPace]=useState(130)
+  const [error,setError]=useState('')
+  const [busy,setBusy]=useState(false)
+  const [done,setDone]=useState(0)
+  const [empty,setEmpty]=useState(0)
+  function build() {
+    try {
+      const passages=pages.slice(index,last+1).map((page,i)=>({
+        origin:page.origin, text:i===0 ? excerpt : page.text
+      }))
+      const next=propose(passages,pace)
+      setRows(next)
+      setEmpty(passages.filter(item=>!item.text.trim()).length)
+      setError('')
+    } catch (err) {
+      setError(err instanceof Error?err.message:'Découpage impossible.')
+    }
+  }
+  function change(i:number,patch:Partial<PlanItem>) {
+    setRows(rows.map((row,j)=>i===j?{...row,...patch}:row))
+  }
+  function move(i:number,direction:number) {
+    const next=rows.slice()
+    const [removed]=next.splice(i,1)
+    next.splice(i+direction,0,removed)
+    setRows(next)
+  }
+  async function create() {
+    const {projectId}=useEditorStore.getState()
+    if (lock.current || !rows.length || !rows.every(ready)) return
+    if (!projectId || !window.electronAPI) {
+      setError('Ouvrez un projet avant de créer les scènes.')
+      return
+    }
+    lock.current=true
+    setBusy(true)
+    setError('')
+    try {
+      for (const row of rows) {
+        const sources=await Promise.all((['texteAffiche','narrationTexte'] as const).map(async target=>{
+          const value=(target==='texteAffiche'?row.screen:row.voice).trim()
+          return {file:file.replace(/[/\\:\p{Cc}]/gu,'_').slice(-255),sha256:hash,
+            location:row.origin,target,mode:row.origin===pages[index].origin?mode:'text' as const,
+            start:0,length:value.length,excerptHash:await digest(new TextEncoder().encode(value).buffer)}
+        }))
+        if (useEditorStore.getState().projectId!==projectId) throw new Error('Projet changé.')
+        const scene=unwrapIpc(await window.electronAPI.scenesCreate({
+          projetId:projectId,type:'texte',titre:row.title.trim(),texteAffiche:row.screen.trim(),
+          narrationTexte:row.voice.trim(),dureeMs:row.seconds*1000,sources
+        }))
+        useEditorStore.setState(state=>state.projectId!==projectId?state:{
+          scenes:[...state.scenes,scene],
+          undoStack:state.undoStack.map(snapshot=>[...snapshot,scene])
+        })
+        setRows(previous=>previous.slice(1))
+        setDone(n=>n+1)
+      }
+    } catch (err) {
+      setError(err instanceof Error?err.message:'Création interrompue. Vérifiez les scènes déjà ajoutées.')
+    } finally {
+      lock.current=false
+      setBusy(false)
+    }
+  }
+  function close() {
+    if (lock.current) return
+    dialog.current?.close()
+    if (done) finish()
+  }
+  return <>
+    <button type="button" className="btn" disabled={!hash} onClick={()=>{
+      setRows([]);setLast(index);setDone(0);setEmpty(0);setError('')
+      dialog.current?.showModal()
+    }}>Préparer un scénario</button>
+    <dialog ref={dialog} className="lesson-import" aria-label="Scénario du cours"
+      onCancel={event=>{event.preventDefault();close()}}
+      style={{width:'min(850px,94vw)'}}>
+      <header><strong>Scénario du cours</strong>
+        <button type="button" className="btn" disabled={busy} onClick={close}>Fermer le scénario</button>
+      </header>
+      {!rows.length && !done && <>
+        <p>Le premier passage reprend votre extrait corrigé. Les suivants utilisent le texte extrait du document. Le découpage local propose des titres et des durées sans ajouter de contenu.</p>
+        <strong>{file} · À partir de {pages[index].origin}</strong>
+        <label>Dernier passage (30 passages maximum)
+          <select aria-label="Dernier passage" value={last} onChange={event=>setLast(Number(event.currentTarget.value))}>
+            {pages.slice(index,index+30).map((page,i)=><option key={i} value={index+i}>{page.origin} · {page.text.slice(0,40)}</option>)}
+          </select>
+        </label>
+        <label>Débit estimé
+          <select aria-label="Débit estimé" value={pace} onChange={event=>setPace(Number(event.currentTarget.value))}>
+            {[100,130,160].map(n=><option key={n} value={n}>{n} mots par minute</option>)}
+          </select>
+        </label>
+        <button type="button" className="btn btn-primary" onClick={build}>Proposer le découpage</button>
+      </>}
+      {done>0 && <p role="status">Scènes ajoutées au projet · {done}</p>}
+      {error && <p role="alert">{error}</p>}
+      {rows.length>0 && <>
+        <strong>À ajouter · {rows.length} · Durée estimée {rows.reduce((n,row)=>n+row.seconds,0)} s</strong>
+        {empty>0 && <p role="alert">Passages sans texte ignorés · {empty}</p>}
+        <p>Vérifiez les titres et les formules. Adaptez la narration à l’oral. Les scènes seront ajoutées en fin de projet. Fermer abandonne les propositions non créées.</p>
+        {rows.map((row,i)=><fieldset key={i} disabled={busy}
+          style={{minWidth:0,border:'1px solid #c4d3ea',borderRadius:14,display:'grid',gap:10,padding:16}}>
+          <legend>Scène {i+1} · {row.origin}</legend>
+          <label>Titre<input aria-label={'Titre '+(i+1)} maxLength={300} value={row.title}
+            onChange={event=>change(i,{title:event.currentTarget.value})}/></label>
+          <label>À l’écran<textarea aria-label={'Écran '+(i+1)} rows={3} maxLength={20000} value={row.screen}
+            onChange={event=>change(i,{screen:event.currentTarget.value})}/></label>
+          {row.screen.length>165 && <p>Écran dense. Pensez à raccourcir ce texte.</p>}
+          <label>Narration<textarea aria-label={'Narration '+(i+1)} rows={3} maxLength={20000} value={row.voice}
+            onChange={event=>change(i,{voice:event.currentTarget.value})}/></label>
+          <label>Durée en secondes<input aria-label={'Durée '+(i+1)} type="number" min={1} max={300}
+            value={row.seconds||''} onChange={event=>change(i,{seconds:Number(event.currentTarget.value)})}/></label>
+          <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+            <button type="button" className="btn" onClick={()=>change(i,{seconds:estimate(row.voice,pace)})}>Recalculer la durée</button>
+            <button type="button" className="btn" disabled={!i} onClick={()=>move(i,-1)}>Monter</button>
+            <button type="button" className="btn" disabled={i===rows.length-1} onClick={()=>move(i,1)}>Descendre</button>
+            <button type="button" className="btn" onClick={()=>setRows(rows.filter((_,j)=>j!==i))}>Écarter</button>
+          </div>
+          {!ready(row) && <p role="alert">Tous les champs sont requis. Durée entière de 1 à 300 secondes.</p>}
+        </fieldset>)}
+        <button type="button" className="btn btn-primary" disabled={busy||!rows.every(ready)} onClick={()=>void create()}>
+          {busy?'Création en cours…':'Ajouter les scènes au projet'}
+        </button>
+      </>}
+    </dialog>
+  </>
+}

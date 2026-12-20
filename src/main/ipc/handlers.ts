@@ -124,6 +124,7 @@ const SceneTransitionInputSchema = z.object({
 })
 
 const SceneCreateInputSchema = z.object({
+  sources: sourceList.optional(),
   projetId: z.string().min(1),
   type: z.enum(SCENE_TYPES),
   titre: z.string().max(300).nullable().optional(),

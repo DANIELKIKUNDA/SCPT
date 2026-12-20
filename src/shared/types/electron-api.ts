@@ -367,6 +367,7 @@ export interface ElectronAPI {
   projectsRestore: (projectId: string) => Promise<IpcResult<{ id: string; statut: string }>>
   scenesLoadSequence: (projectId: string) => Promise<IpcResult<SceneDto[]>>
   scenesCreate: (input: {
+    sources?: DocumentSource[]
     projetId: string
     type: SceneTypeDto
     titre?: string | null
