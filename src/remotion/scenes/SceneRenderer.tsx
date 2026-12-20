@@ -1,3 +1,5 @@
+import { LessonSlide } from './LessonSlide'
+import { readLesson } from './lesson'
 import { readMotion } from './mru'
 import { MruBoard } from './MruBoard'
 import { lessonCards } from './lesson-cards'
@@ -29,6 +31,18 @@ export function SceneRenderer({ scene, theme, durationInFrames, reduceMotion, de
   let content: JSX.Element
   switch (scene.type) {
     case 'texte': {
+      const lesson = readLesson(scene.texteAffiche)
+      if (lesson) {
+        const safe = declination.safeZone
+        content = <div style={{position:'absolute',inset:0,background:'#091b30'}}>
+          <div style={{position:'absolute',top:safe?.top ?? '5%',left:safe?.left ?? '4%',
+            right:safe?.right ?? '4%',bottom:'20%'}}>
+            <LessonSlide lesson={lesson} elapsed={frame / fps}
+              portrait={declination.format !== 'HORIZONTAL_16_9'}/>
+          </div>
+        </div>
+        break
+      }
       const model = readMotion(scene.texteAffiche)
       if (model) {
         const fraction = durationInFrames <= 1 ? 1 : frame / (durationInFrames - 1)

@@ -1,3 +1,4 @@
+import { readLesson } from '../../../../remotion/scenes/lesson'
 import { MotionEditor } from './MotionEditor'
 import { readMotion } from '../../../../remotion/scenes/mru'
 import { SourceHistory } from '../documents/SourceHistory'
@@ -132,7 +133,8 @@ export function SceneProperties({refreshMedia}: { refreshMedia?: () => Promise<v
     return <div className="scene-properties-empty">Sélectionnez une scène pour modifier ses propriétés.</div>
   }
 
-  const mru = selectedScene.type === 'texte' && readMotion(selectedScene.texteAffiche)
+  const lesson = selectedScene.type === 'texte' ? readLesson(selectedScene.texteAffiche) : null
+  const hasModel = !!lesson || (selectedScene.type === 'texte' && !!readMotion(selectedScene.texteAffiche))
   const visibleTextLabel = selectedScene.type === 'formule'
     ? 'Formule mathématique'
     : selectedScene.type === 'diagramme'
@@ -153,15 +155,15 @@ export function SceneProperties({refreshMedia}: { refreshMedia?: () => Promise<v
         </div>
       </div>
 
-      <div className="scene-type-picker"><label>Type de scène<select aria-label="Type de scène" value={selectedScene.type} onChange={(event) => updateScene(selectedScene.id, { type: event.target.value as SceneTypeDto })}>
+      <div className="scene-type-picker"><label>Type de scène<select aria-label="Type de scène" disabled={hasModel} value={selectedScene.type} onChange={(event) => updateScene(selectedScene.id, { type: event.target.value as SceneTypeDto })}>
         <option value="texte">Texte</option><option value="formule">Formule mathématique</option><option value="image">Image</option><option value="diagramme">Diagramme</option><option value="code">Code</option>
-      </select></label><small>Changez le type sans perdre le titre, la durée, la narration ou le contenu.</small></div>
+      </select></label><small>{hasModel ? 'Retirez le modèle pour changer de type.' : 'Changez le type sans perdre le titre, la durée, la narration ou le contenu.'}</small></div>
       {selectedScene.type === 'texte' && <MotionEditor key={'mru-'+selectedScene.id} text={selectedScene.texteAffiche ?? null}
         apply={(texteAffiche, dureeMs) => updateScene(selectedScene.id, { texteAffiche, dureeMs, transition: { type: 'none', durationMs: 0 } })}/>}
-      {mru && <div><p>{selectedScene.texteAffiche}</p>
+      {hasModel && <div><p>{lesson ? lesson.format + ' · ' + lesson.lines[0] : selectedScene.texteAffiche}</p>
         <button type="button" className="btn btn-ghost" onClick={() => updateScene(selectedScene.id, { texteAffiche: null })}>Retirer le modèle</button>
       </div>}
-      {selectedScene.type === 'texte' && !mru && <DocumentImport refreshMedia={refreshMedia} key={selectedScene.id} scene={selectedScene} append={(key, value, record) => updateScene(selectedScene.id, {
+      {selectedScene.type === 'texte' && !hasModel && <DocumentImport refreshMedia={refreshMedia} key={selectedScene.id} scene={selectedScene} append={(key, value, record) => updateScene(selectedScene.id, {
         [key]: value, sources:[...(selectedScene.sources??[]),record]
       })} />}
       <SourceHistory key={'sources-'+selectedScene.id} scene={selectedScene} />
@@ -171,7 +173,7 @@ export function SceneProperties({refreshMedia}: { refreshMedia?: () => Promise<v
           <input {...register('titre')} placeholder="Titre de la scène" />
         </label>
 
-        {mru ? <input type="hidden" {...register('texteAffiche')} /> : selectedScene.type === 'code' ? (
+        {hasModel ? <input type="hidden" {...register('texteAffiche')} /> : selectedScene.type === 'code' ? (
           <label className="code-editor-field">
             Code source
             <div className="monaco-shell">
@@ -223,7 +225,7 @@ export function SceneProperties({refreshMedia}: { refreshMedia?: () => Promise<v
         <div className="form-grid-2">
           <label>
             Durée (ms)
-             <input type="number" readOnly={Boolean(mru)} {...register('dureeMs', { valueAsNumber: true })} />
+             <input type="number" readOnly={hasModel} {...register('dureeMs', { valueAsNumber: true })} />
             {errors.dureeMs && <span className="error">{errors.dureeMs.message}</span>}
           </label>
           <label>
