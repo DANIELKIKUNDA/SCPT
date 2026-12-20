@@ -34,7 +34,7 @@ async function showVersion(): Promise<void> {
       'Cette préversion conserve son propre catalogue, séparé de SCPT V1.',
       'Pour mettre à jour la V2, sauvegardez vos projets, fermez SCPT puis lancez le nouvel installateur V2 Preview sous le même compte Windows. La recherche en ligne est désactivée.',
       'Dossier des données de la V2 : ' + folder
-    ].join('\\n\\n'),
+    ].join('\n\n'),
     buttons: ['Fermer', 'Ouvrir le dossier des données'],
     defaultId: 0,
     cancelId: 0
