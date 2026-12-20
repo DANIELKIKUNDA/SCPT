@@ -55,7 +55,7 @@ export function Atelier(){
  }
  function pick(i:number){
    if(i===id)return
-   setDrafts({...drafts,[id]:lab});setVoices({...voices,[id]:voice})
+   setDrafts({...drafts,[id]:lab});setVoices(old=>{const next={...old};if(custom)next[id]=voice;else delete next[id];return next})
    const next=drafts[i]??preset(i)
    play(false);setLab(next);personal(voices[i]!==undefined)
    setVoice(voices[i]??guide(next).join('\n'));seek(i<3?.96:.56);report('')
