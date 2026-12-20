@@ -35,12 +35,13 @@ function extractText(provider: AiProvider, body: unknown): string {
   return content
 }
 export class HttpAiAdapter implements AiAdapter {
-  constructor(private readonly provider: AiProvider, private readonly key: () => string | undefined, private readonly http: typeof fetch = fetch, private readonly timeoutMs = 30000) {}
+  constructor(private readonly provider: AiProvider, private readonly key: () => string | undefined, private readonly http: typeof fetch = fetch, private readonly timeoutMs?: number) {}
   async generate(input: AiConnection, cancel: AbortSignal): Promise<unknown> {
     if (input.provider !== this.provider || !isModelAllowed(this.provider, input.model)) throw new AiError('AI_RESPONSE')
     const key = !isLocalProvider(this.provider) ? this.key() : undefined
     if (!isLocalProvider(this.provider) && !key) throw new AiError('AI_KEY')
-    const timeout = AbortSignal.timeout(this.timeoutMs)
+    const localLesson = input.task==='lesson' && (this.provider==='ollama' || this.provider==='local')
+    const timeout = AbortSignal.timeout(this.timeoutMs ?? (localLesson ? 90000 : 30000))
     const signal = AbortSignal.any([cancel, timeout])
     // Fixed destinations. Model is part of the path, encoded, never an input URL.
     const url = this.provider === 'gemini'

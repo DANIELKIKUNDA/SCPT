@@ -28,7 +28,7 @@ jobs:
         run: |
           docker run -d --name lesson-engine -p 127.0.0.1:11434:11434 ollama/ollama@sha256:be17b353bf3cfab0b6980530284e64716a57589ed753a82d9a6a2a5fa9a61a31
           curl --retry 15 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:11434/api/version
-          curl --retry 3 --retry-all-errors -fsS http://127.0.0.1:11434/api/pull -d '{"model":"qwen2.5:7b","stream":false}'
+          curl --retry 3 --retry-all-errors -fsS http://127.0.0.1:11434/api/pull -d '{"model":"qwen2.5:3b","stream":false}'
           docker exec lesson-engine ollama list
           SCPT_MODEL_SMOKE=1 pnpm exec vitest run src/main/ai/lesson.test.ts --reporter=verbose
       - if: always()
