@@ -111,7 +111,7 @@ export function Atelier(){
  <div className="vt-cues" aria-label="Étapes de la scène">
  {lines.map((line,i)=><button key={i} title={line} aria-pressed={p>=points[i]&&(p<points[i+1]||i===lines.length-1)}
  onClick={()=>position(points[i])}>{id===3?['Admission','Compression','Détente','Échappement'][i]:id<3?(i?'Ligne '+i:'Saisie'):'Étape '+(i+1)} · {(points[i]*duration).toFixed(1)} s</button>)}</div>
- <label>Narration par étapes<textarea rows={5} maxLength={2000} value={voice} onChange={e=>{play(false);personal(true);setVoice(e.target.value);setLab({...lab,partMs:undefined})}}/></label>
+ <label>Narration par étapes<textarea aria-label="Narration par étapes" rows={5} maxLength={2000} value={voice} onChange={e=>{play(false);personal(true);setVoice(e.target.value);setLab({...lab,partMs:undefined})}}/></label>
  <p>{measured?'Repères mesurés sur la voix · '+duration.toFixed(2)+' s':aligned?'Une ligne par étape. Dans Narration, générez avec minutage puis adaptez les durées.':'Pour synchroniser, prévoyez '+lines.length+' lignes non vides, une par étape.'}</p>
  {custom&&<><p>Texte conservé. Après modification des valeurs, vérifiez les explications.</p>
  <button disabled={!!problem} onClick={()=>{if(voice&&voice!==script&&!window.confirm('Remplacer les explications par celles du modèle ?'))return;setVoice(script);personal(false);setLab({...lab,partMs:undefined})}}>Recalculer la narration</button></>}

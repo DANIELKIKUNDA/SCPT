@@ -442,7 +442,7 @@ async function run() {
     for(const subject of ['Cycle à quatre temps','Java']){
       await page.locator('.vt-open').click()
       await lab.locator('nav button').filter({hasText:subject==='Java'?/Programmation\s*Java$/:subject}).first().click()
-      const script=await lab.getByLabel('Narration par étapes',{exact:true}).inputValue()
+      const script=await lab.locator('textarea[aria-label="Narration par étapes"]').inputValue()
       assert.equal(script.split('\n').length,subject==='Java'?5:4)
       await lab.getByRole('button',{name:'Ajouter une scène',exact:true}).click()
       await page.locator('.save-status.saved').waitFor()
@@ -451,7 +451,7 @@ async function run() {
     await page.getByLabel('Voix de narration',{exact:true}).selectOption('fr_FR-kokoro-studio')
     await button('Générer avec minutage par scène')
     const applyTimes=page.getByRole('button',{name:'Adapter les durées des scènes'})
-    await applyTimes.waitFor({timeout:180000})
+    await Promise.race([applyTimes.waitFor({timeout:180000}),page.locator('.narration-error').waitFor({timeout:180000}).then(async()=>{throw Error(await page.locator('.narration-error').innerText())})])
     assert.match(await page.locator('.narration-sync-review').innerText(),/2 atelier/)
     await shot('28-minutage')
     await applyTimes.click()
@@ -460,7 +460,7 @@ async function run() {
     await page.locator('.vt-open').click()
     await lab.getByText(/Repères mesurés/).waitFor()
     await lab.getByRole('button',{name:/^Compression ·/}).click()
-    await lab.getByText('Temps 2 / 4',{exact:true}).waitFor()
+    assert.ok((await lab.locator('svg').textContent()).includes('Temps 2 / 4'))
     await shot('29-reperes')
     const sample=await page.evaluate(async()=>{
       const api=window.electronAPI
