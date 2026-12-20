@@ -60,7 +60,7 @@ if(process.env.SCPT_MODEL_SMOKE==='1'){
   it('analyse réelle avec Ollama sur un passage synthétique',async()=>{
     const source={level:'secondaire' as const,excerpt:'La Terre tourne autour du Soleil.'}
     const router=new AiRouter({ollama:new HttpAiAdapter('ollama',()=>undefined,fetch,90000)})
-    const result=await router.generate({provider:'ollama',model:'qwen2.5:3b',profile:'standard',
+    const result=await router.generate({provider:'ollama',model:'qwen2.5:7b',profile:'standard',
       task:'lesson',prompt:lessonPrompt(source)},true)
     console.log('SCPT SYNTHETIC RESULT',result.answer)
     const validated=validateAdvice(JSON.parse(result.answer),source.excerpt)
