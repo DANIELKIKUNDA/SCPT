@@ -429,6 +429,56 @@ async function run() {
     await lab.getByRole('img',{name:'Cycle à quatre temps'}).waitFor()
     await shot('27-retour')
     console.log('PASS Ateliers Java, culasse et moteur sauvegardé')
+    await lab.getByRole('button',{name:'Fermer',exact:true}).click()
+    await page.getByRole('button',{name:/Projets/}).first().click()
+    await button('Nouveau projet')
+    await page.getByPlaceholder('Ex. Comprendre les logarithmes').fill('Atelier voix')
+    await page.getByPlaceholder('Cours, démonstration, publicité…').fill('Cours pédagogique')
+    await button('Continuer')
+    await page.getByPlaceholder('Quel résultat voulez-vous obtenir ?').fill('Appliquer une méthode')
+    await page.getByPlaceholder('Ex. Élèves de 4e secondaire').fill('4e scientifique')
+    await page.getByRole('button', { name: /Créer et ouvrir/ }).click()
+
+    for(const subject of ['Cycle à quatre temps','Java']){
+      await page.locator('.vt-open').click()
+      await lab.locator('nav button').filter({hasText:subject==='Java'?/Programmation\s*Java$/:subject}).first().click()
+      const script=await lab.getByLabel('Narration par étapes',{exact:true}).inputValue()
+      assert.equal(script.split('\n').length,subject==='Java'?5:4)
+      await lab.getByRole('button',{name:'Ajouter une scène',exact:true}).click()
+      await page.locator('.save-status.saved').waitFor()
+    }
+    await page.locator('#tab-narration').click()
+    await page.getByLabel('Voix de narration',{exact:true}).selectOption('fr_FR-kokoro-studio')
+    await button('Générer avec minutage par scène')
+    const applyTimes=page.getByRole('button',{name:'Adapter les durées des scènes'})
+    await applyTimes.waitFor({timeout:180000})
+    assert.match(await page.locator('.narration-sync-review').innerText(),/2 atelier/)
+    await shot('28-minutage')
+    await applyTimes.click()
+    await page.locator('.save-status.saved').waitFor()
+    await scenes.first().click()
+    await page.locator('.vt-open').click()
+    await lab.getByText(/Repères mesurés/).waitFor()
+    await lab.getByRole('button',{name:/^Compression ·/}).click()
+    await lab.getByText('Temps 2 / 4',{exact:true}).waitFor()
+    await shot('29-reperes')
+    const sample=await page.evaluate(async()=>{
+      const api=window.electronAPI
+      const projectId=(await api.projectsListRecent()).data.find(p=>p.titre==='Atelier voix').id
+      const rows=(await api.scenesLoadSequence(projectId)).data
+      const track=(await api.narrationGet({projectId,langue:'fr'})).data
+      const take=track.prises.at(-1)
+      const wav=(await api.narrationReadAudio({projectId,takeId:take.id})).data.base64
+      return {wav,duration:take.dureeMs,labs:rows.map(s=>JSON.parse(s.texteAffiche.slice(11)))}
+    })
+    assert.equal(sample.labs.length,2)
+    assert.equal(sample.labs[0].partMs.length,4)
+    assert.equal(sample.labs[1].partMs.length,5)
+    assert.ok(Math.abs(sample.labs.flatMap(l=>l.partMs).reduce((s,n)=>s+n,0)-sample.duration)<=1)
+    const sound=Buffer.from(sample.wav,'base64')
+    assert.equal(sound.toString('ascii',0,4),'RIFF')
+    console.log('PASS VOIX',JSON.stringify(sample.labs.map(l=>l.partMs)),sample.duration)
+    require('node:fs').writeFileSync(join(proof,'atelier.wav'),sound)
     assert.deepEqual(errors, [])
     console.log('PASS Electron • DOCX, PPTX, PDF, page sans texte, erreur, réouverture')
   } catch (e) {

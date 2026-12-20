@@ -98,7 +98,7 @@ export interface NarrationTrackDto {
   priseFinaleId: string | null
   statut: NarrationTrackStatusDto
   versionTexte: number
-  sceneTimings?: Array<{sceneId: string; dureeMs: number}>
+  sceneTimings?: Array<{sceneId: string; dureeMs: number; partMs?: number[]}>
 }
 
 

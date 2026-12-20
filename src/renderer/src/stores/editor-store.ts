@@ -1,3 +1,4 @@
+import {decode,marker} from '../../../remotion/scenes/atelier'
 /**
  * Editor Store — transient UI state only.
  * SQLite remains the authoritative source of truth.
@@ -54,7 +55,15 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   updateScene: (id, data) =>
     set((state) => ({
       undoStack: [...state.undoStack, state.scenes.map((item) => ({ ...item }))],
-      scenes: state.scenes.map((scene) => (scene.id === id ? { ...scene, ...data } : scene)),
+      scenes: state.scenes.map((scene) => {
+        if(scene.id!==id)return scene
+        const merged={...scene,...data}
+        if(scene.texteAffiche===merged.texteAffiche && (scene.narrationTexte!==merged.narrationTexte||scene.dureeMs!==merged.dureeMs)){
+          const lab=decode(scene.texteAffiche)
+          if(lab?.partMs)merged.texteAffiche=marker+JSON.stringify({...lab,partMs:undefined})
+        }
+        return merged
+      }),
       isDirty: true
     })),
 

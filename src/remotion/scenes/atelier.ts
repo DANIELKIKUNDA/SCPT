@@ -23,7 +23,7 @@ export const controls:Record<number,[string,number,number,number][]> = {
   10:[['Coefficient a',-6,6,2],['Ordonnée b',-6,6,1]],
   13:[['Latitude (°)',-90,90,-12],['Longitude (°)',-180,180,27]]
 }
-export type Lab={id:number;a:number;b:number;code:string;seconds:number;focus:boolean}
+export type Lab={id:number;a:number;b:number;code:string;seconds:number;focus:boolean;partMs?:number[]}
 export function preset(id:number):Lab{
   const [a,b]=controls[id]??[]
   return {id,a:a?.[3]??0,b:b?.[3]??0,seconds:id===3?24:15,focus:true,
@@ -69,13 +69,67 @@ export const marker='SCPT-LAB/1 '
 export function decode(s?:string|null):Lab|null{
   if(!s?.startsWith(marker)||s.length>1500)return null
   try{
-    const {id,a,b,seconds,code,focus}=JSON.parse(s.slice(marker.length))
+    const {id,a,b,seconds,code,focus,partMs}=JSON.parse(s.slice(marker.length))
     if(!Number.isInteger(id)||!topics[id]||typeof code!=='string'||typeof focus!=='boolean'||!Number.isInteger(seconds)||seconds<6||seconds>60)return null
     if(![a,b].every(Number.isInteger)||(controls[id]??[]).some(([,lo,hi],i)=>[a,b][i]<lo||[a,b][i]>hi))return null
     if(id<3)run(id,code)
-    return {id,a,b,seconds,code,focus}
+    const model={id,a,b,seconds,code,focus}
+    if(partMs!==undefined){
+      if(!Array.isArray(partMs)||partMs.length!==guide(model).length||partMs.some(t=>!Number.isInteger(t)||t<100||t>300000)||partMs.reduce((x,y)=>x+y,0)>300000)return null
+      return {...model,partMs}
+    }
+    return model
   }catch{return null}
 }
+export function guide(l:Lab):string[]{
+  const {id,a,b,code}=l
+  const n=(x:number)=>String(Math.round(x*100)/100).replace('.',',')
+  if(id<3)return ['Saisissons ce programme. Observez les valeurs en mémoire.',...run(id,code).map(s=>{
+    const [k,v]=s.hint.split(' ← ')
+    if(!v)return 'La console affiche '+s.hint.slice('Affichage de '.length)+'.'
+    const expr=s.line.split('=')[1].replace(';','').trim().replaceAll('*',' fois ').replaceAll('+',' plus ').replaceAll('-',' moins ')
+    return k+' reçoit '+expr+(expr.trim()===v?'':', soit '+v)+'.'
+  })]
+  switch(id){
+    case 3:return ['Admission. Le piston descend. La soupape d’admission laisse entrer le mélange d’air et de carburant.',
+      'Compression. Les deux soupapes sont fermées. Le piston remonte et comprime le mélange.',
+      'Combustion et détente. La bougie produit une étincelle. Les gaz repoussent le piston et entraînent le vilebrequin.',
+      'Échappement. Le piston remonte et chasse les gaz brûlés. Le vilebrequin a accompli deux tours.']
+    case 4:return ['La culasse ferme le haut du cylindre.','Dans cette vue éclatée, la soupape bleue commande l’admission et la rouge commande l’échappement.','Au centre, la bougie déclenche la combustion du mélange.','Observons le retour des pièces à leur emplacement.']
+    case 5:return ['Le stator produit un champ tournant à partir de trois courants décalés.','Le rotor synchrone suit le champ. La rotation est ici ralentie.','À '+a+' hertz, pour '+b+' paire'+(b===1?'':'s')+' de pôles, la vitesse vaut environ '+n(60*a/b)+' tours par minute.']
+    case 6:return ['La bobine est au repos. Le contact de la lampe est ouvert.','La commande alimente la bobine. Le contact se ferme et la lampe s’allume.','La commande est coupée. La lampe s’éteint.']
+    case 7:return ['La tension vaut '+a+' volts et la résistance vaut '+b+' ohms.','Divisons la tension par la résistance. Le courant vaut environ '+n(a/b)+' ampères.']
+    case 8:return ['Une charge augmente au centre de cette poutre sur deux appuis.','Les réactions sont égales. La déformation est amplifiée.','À la fin, la charge atteint '+a+' kilonewtons pour une portée de '+b+' mètres. Le moment maximal vaut '+n(a*b/4)+' kilonewtons mètres.']
+    case 9:return ['Le mobile part de zéro à '+a+' mètres par seconde.','La pente reste constante. La distance parcourue est proportionnelle au temps.','Au bout de '+b+' secondes, la distance parcourue est de '+a*b+' mètres.']
+    case 10:return ['La pente de la droite vaut '+a+'.','La droite coupe l’axe vertical à l’ordonnée '+b+'.']
+    case 11:return ['Comptons quatre atomes d’hydrogène et deux d’oxygène.','Les mêmes atomes se réorganisent.','Deux molécules d’eau sont formées.']
+    case 12:return ['Aux poumons, le sang se charge en oxygène et rejoint le cœur gauche.','Le cœur gauche propulse le sang vers les organes.','Le sang appauvri en oxygène revient au cœur droit.','Le cœur droit envoie le sang vers les poumons.']
+    case 13:return ['Repérons la longitude de '+b+' degrés depuis Greenwich.','Repérons ensuite la latitude de '+a+' degrés depuis l’équateur.']
+    default:return ['Au début de mille neuf cent soixante, la Table ronde politique se tient à Bruxelles.','En mai, les élections législatives préparent la transition.','Le trente juin, le Congo accède à l’indépendance.']
+  }
+}
+export function stops(l:Lab){
+  const count=guide(l).length
+  if(l.id<3)return [0,...Array.from({length:count-1},(_,i)=>.43+.5*i/(count-1)),1]
+  if(l.id===6)return [0,.32,.88,1]
+  if(l.id===11)return [0,.25,.75,1]
+  return Array.from({length:count+1},(_,i)=>i/count)
+}
+export function clock(l:Lab){
+  const points=stops(l)
+  if(l.partMs?.length!==points.length-1)return points
+  const total=l.partMs.reduce((v,t)=>v+t,0)
+  let sum=0
+  return [0,...l.partMs.map(t=>(sum+=t)/total)]
+}
+export function animateAt(l:Lab,t:number){
+  if(!l.partMs)return t
+  const times=clock(l),points=stops(l)
+  const k=times.findIndex(x=>x>t)
+  if(k<1)return t
+  return points[k-1]+(t-times[k-1])/(times[k]-times[k-1])*(points[k]-points[k-1])
+}
+
 export function piston(p:number){
   const angle=4*Math.PI*p
   const x=50*Math.sin(angle),y=-50*Math.cos(angle)
@@ -85,7 +139,7 @@ export function piston(p:number){
 export type Shape={tag:string;props:Record<string,string|number>;content?:string}
 export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
  const {id,a,b}=lab, topic=topics[id],tau=Math.PI*2
- const p=Math.min(1,Math.max(0,progress)),u=reduced?Math.floor(p*16)/16:p
+ const elapsed=Math.min(1,Math.max(0,progress)),p=animateAt(lab,elapsed),u=reduced?Math.floor(p*16)/16:p
  const shapes:Shape[]=[]
  let dx=0,dy=0,z=1
  const X=(x:number)=>dx+x*z,Y=(y:number)=>dy+y*z
@@ -117,14 +171,14 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
  label(54,42,topic[1].toUpperCase(),18,mint)
  label(54,81,topic[0],35,white,'start',W-270)
  label(W-30,44,'VOLCANO TECH',19,gold,'end')
- label(W-30,78,Math.floor(p*lab.seconds)+' / '+lab.seconds+' s',21,sub,'end')
+ label(W-30,78,Math.floor(elapsed*lab.seconds)+' / '+Math.round(lab.seconds)+' s',21,sub,'end')
  box(24,110,712,465,'#102940',20)
  const zoom=lab.focus&&!reduced&&id>=3?0.045*Math.sin(Math.PI*p)**2:0
  z=1+zoom;dx=30-350*zoom;dy=120-220*zoom
  const n=(v:number)=>String(Math.round(v*100)/100).replace('.',',')
  let title='',formula='',body='',question='',stage=''
  if(id<3){
-   const steps=run(id,lab.code),typing=p<.43,idx=Math.min(steps.length-1,Math.floor(Math.max(0,p-.43)/.5*steps.length))
+   const steps=run(id,lab.code),typing=p<.43,idx=Math.min(steps.length-1,Math.floor(Math.max(0,p-.43)/.5*steps.length+1e-9))
    const showing=typing?undefined:steps[idx]
    const count=Math.floor(Math.min(1,p/.43)*lab.code.trim().length)
    const typed=lab.code.trim().slice(0,count).split(/\r?\n/)
@@ -163,6 +217,12 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
    dot(340,top+23,9,grid);dot(340+x,355+y,10,white);dot(340,355,6,mint)
    line(449,top+16,510,top+16,c);label(518,top+24,'Piston',22,c)
    label(29,143,'Culasse',21,white);line(120,136,214,99,sub,2)
+   label(518,124,phase===3?'Ouverte':'Fermée',18,phase===3?gold:sub)
+   label(14,186,phase===0?'Ouverte':'Fermée',18,phase===0?mint:sub)
+   label(14,221,'Bielle',20,sub)
+   line(80,218,340+x*.49,(355+y+top+22)/2,sub,1.5)
+   label(14,381,Math.round(720*u)+'°',26,gold)
+   label(14,411,'Arbre à cames · '+Math.round(360*u)+'°',17,sub)
    label(464,389,'Vilebrequin',21,gold);line(397,371,456,380,gold,2)
    title=['Admission','Compression','Détente','Échappement'][phase];formula='Temps '+(phase+1)+' / 4'
    body=['Le mélange entre. Le piston descend.','Les soupapes sont fermées. Le piston remonte.','La combustion pousse le piston vers le bas.','Le piston remonte et chasse les gaz brûlés.'][phase]
@@ -320,6 +380,6 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
    outs.forEach((t,i)=>label(26+i%3*131,384+Math.floor(i/3)*29,t,22,white,'start',123,true))
  }else wrap(26,389,question,30)
  dx=0;dy=0
- box(26,H-23,W-52,6,grid);box(26,H-23,(W-52)*p,6,mint)
+ box(26,H-23,W-52,6,grid);box(26,H-23,(W-52)*elapsed,6,mint)
  return {W,H,shapes}
 }

@@ -1,3 +1,4 @@
+import {decode,marker,guide} from '../../../../remotion/scenes/atelier'
 import { VoiceSample } from './VoiceSample'
 import { voiceIds, isKokoroVoice, kokoroLabel } from '../../../../shared/narration-voices'
 import { useEffect, useMemo, useState } from 'react'
@@ -93,6 +94,18 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
     }
   }
 
+  function applyTiming(){
+    if(!timing||timing.values.length!==scenes.length||timing.values.some((v,i)=>v.sceneId!==scenes[i].id))return
+    const store=useEditorStore.getState()
+    for(const [i,value] of timing.values.entries()){
+      const scene=scenes[i]
+      const lab=scene.type==='texte'?decode(scene.texteAffiche):null
+      const partMs=lab&&value.partMs?.length===guide(lab).length?value.partMs:undefined
+      store.updateScene(scene.id,{dureeMs:value.dureeMs,...(lab?{texteAffiche:marker+JSON.stringify({...lab,partMs})}:{})})
+    }
+    setTiming(null)
+    void saveEditor().catch(e=>setError(e instanceof Error?e.message:'Sauvegarde impossible'))
+  }
   async function importAudio(): Promise<void> {
     if (!window.electronAPI) return
     setWorking(true)
@@ -179,7 +192,7 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
         {isKokoroVoice(voiceId) && !working && <VoiceSample key={voiceId} voiceId={voiceId} text={text} />}
         {error && <p className="narration-error" role="alert">{error}</p>}
         {isKokoroVoice(voiceId) && text === suggestedText && scenes.length > 0 && scenes.every(scene => scene.narrationTexte?.trim()) && <button className="btn btn-sm" disabled={working} onClick={() => void generate(true)}>Générer avec minutage par scène</button>}
-        {timing && selectedTakeId === timing.takeId && timing.source === suggestedText && timing.values.every((value,index) => value.sceneId === scenes[index]?.id) && <div className="narration-sync-review"><strong>Durées mesurées sur la voix générée</strong><span>{timing.values.length} scènes · {formatDuration(timing.values.reduce((sum,item) => sum + item.dureeMs,0))}</span><button className="btn btn-primary btn-sm" disabled={working} onClick={() => { for (const value of timing.values) useEditorStore.getState().updateScene(value.sceneId,{dureeMs:value.dureeMs}); setTiming(null); void saveEditor().catch(error => setError(error instanceof Error ? error.message : 'Sauvegarde impossible')) }}>Adapter les durées des scènes</button></div>}
+        {timing && selectedTakeId === timing.takeId && timing.source === suggestedText && text===suggestedText && timing.values.length===scenes.length && timing.values.every((value,index) => value.sceneId === scenes[index]?.id) && <div className="narration-sync-review"><strong>Durées mesurées sur la voix générée</strong><span>{timing.values.length} scènes · {formatDuration(timing.values.reduce((sum,item) => sum + item.dureeMs,0))}</span><span>{timing.values.filter((v,i)=>{const lab=decode(scenes[i].texteAffiche);return lab&&v.partMs?.length===guide(lab).length}).length} atelier(s) avec repères internes</span><button className="btn btn-primary btn-sm" disabled={working} onClick={applyTiming}>Adapter les durées des scènes</button></div>}
       </div>
 
       <div className="narration-takes">

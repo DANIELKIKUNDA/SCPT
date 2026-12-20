@@ -1,3 +1,4 @@
+import {splitForVoice, type CueTiming} from '../../shared/atelier-timing'
 import { sourceList } from '../../shared/types/document-source'
 import { createHash } from 'node:crypto'
 import { imageRequest, normalizePicture, recognizeFrench, sourceName } from './document-image'
@@ -924,22 +925,24 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
     try {
       const narrationRepo = getNarrationRepo(projectId)
       const track = await new GetNarrationTrackUseCase(narrationRepo).execute(projectId, langue)
-      let sceneTimings: Array<{sceneId: string; dureeMs: number}> | undefined
+      let sceneTimings: CueTiming[] | undefined
+      let voicePlan: ReturnType<typeof splitForVoice> | undefined
       let scenes: Array<{id: string; text: string}> | undefined
       if (parsed.data.synchronizeScenes) {
         if (!isKokoroVoice(voixId)) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'La synchronisation par scène utilise Kokoro.')
         const sequence = await getSceneRepo(projectId).loadSequence(ProjetAudiovisuelId.from(projectId))
-        scenes = sequence.map(scene => ({id:scene.id.value,text:scene.narrationTexte?.trim() ?? ''}))
+        scenes = sequence.map(scene => ({id:scene.id.value,text:scene.narrationTexte?.trim() ?? '',atelier:scene.type==='texte' && !!scene.texteAffiche?.startsWith('SCPT-LAB/1 ')}))
         if (!scenes.length || scenes.some(scene => !scene.text) || scenes.map(scene => scene.text).join('\n\n') !== texte.trim()) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Toutes les scènes doivent avoir une narration enregistrée ; reprenez le texte des scènes.')
       }
+      if(scenes)voicePlan=splitForVoice(scenes)
       const updated = await new GenerateNarrationUseCase(narrationRepo, isKokoroVoice(voixId) ? new KokoroGenerationAdapter(manifestService.getProjectDir(projectId), join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'resources', 'kokoro')) : getPiperAdapter(projectId)).execute({
         track,
         texte,
         voixId,
         sceneId,
         signal: controller.signal,
-        scenes,
-        onGenerated: (audio) => { sceneTimings = audio.sceneTimings }
+        scenes: voicePlan?.items,
+        onGenerated: (audio) => { sceneTimings = audio.sceneTimings && voicePlan?.merge(audio.sceneTimings) }
       })
       if (!updated.versionTexte.equals(track.versionTexte)) await markSubtitlesResync(projectId)
       return ipcSuccess({ ...serializeNarration(updated), sceneTimings })

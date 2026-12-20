@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
-import {controls,decode,marker,preset,run,suggest,topics,type Lab} from '../../../../remotion/scenes/atelier'
+import {controls,decode,marker,guide,clock,preset,run,suggest,topics,type Lab} from '../../../../remotion/scenes/atelier'
 import {AtelierSlide} from '../../../../remotion/scenes/AtelierSlide'
 import {useEditorStore} from '../../stores/editor-store'
 import {unwrapIpc} from '../../lib/ipc'
@@ -19,6 +19,7 @@ export function Atelier(){
  const [busy,lock]=useState(false)
  const [error,report]=useState('')
  const [drafts,setDrafts]=useState<Record<number,Lab>>({})
+ const [custom,personal]=useState(false)
  const [voice,setVoice]=useState('')
  const [voices,setVoices]=useState<Record<number,string>>({})
  const {id,code,seconds}=lab
@@ -27,34 +28,49 @@ export function Atelier(){
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false
  let problem=''
  try{if(id<3)run(id,code)}catch(e){problem=(e as Error).message}
+ const lines=problem?[]:guide(lab)
+ const points=problem?[]:clock(lab)
+ const script=lines.join('\n')
+ const aligned=lines.length===voice.split(/\r?\n/).filter(x=>x.trim()).length
+ const measured=lab.partMs?.reduce((a,b)=>a+b,0)
+ const duration=measured?measured/1000:seconds
  useEffect(()=>{
    if(!playing)return
    const start=performance.now()
    const timer=setInterval(()=>{
-     const f=p+(performance.now()-start)/(1000*seconds)
+     const f=p+(performance.now()-start)/(1000*duration)
      if(f>=1)play(false)
      seek(Math.min(1,f))
    },50)
    return ()=>clearInterval(timer)
- },[playing,seconds,id]) // eslint-disable-line react-hooks/exhaustive-deps
- function change(patch:Partial<Lab>){play(false);report('');setLab({...lab,...patch})}
+ },[playing,duration,id]) // eslint-disable-line react-hooks/exhaustive-deps
+ function change(patch:Partial<Lab>){
+   play(false);report('')
+   const next={...lab,...patch}
+   if(patch.focus===undefined)next.partMs=undefined
+   if(!custom){
+     try{setVoice(guide(next).join('\n'))}catch{setVoice('')}
+   }
+   setLab(next)
+ }
  function pick(i:number){
    if(i===id)return
    setDrafts({...drafts,[id]:lab});setVoices({...voices,[id]:voice})
-   play(false);setLab(drafts[i]??preset(i));setVoice(voices[i]??topics[i][3]);seek(i<3?.96:.56);report('')
+   const next=drafts[i]??preset(i)
+   play(false);setLab(next);personal(voices[i]!==undefined)
+   setVoice(voices[i]??guide(next).join('\n'));seek(i<3?.96:.56);report('')
  }
  function open(){
    show(true)
    const model=previous?{...previous,seconds:Math.min(60,Math.max(6,Math.round((current?.dureeMs??15000)/1000)))}:preset(Math.max(0,suggest([current?.titre,current?.narrationTexte,current?.texteAffiche].join(' '))))
-   setLab(model);setDrafts({});setVoices({});setVoice(previous?current?.narrationTexte??'':topics[model.id][3])
+   setLab(model);setDrafts({});setVoices({});personal(!!previous);setVoice(previous?current?.narrationTexte??'':guide(model).join('\n'))
    seek(model.id<3?.96:.56);report('');search('');dialog.current?.showModal()
  }
  function position(f:number){play(false);seek(Math.max(0,Math.min(1,f)))}
  function advance(){
-   if(id<3){
-     const count=code.trim().split('\n').length
-     const next=p<.43?0:Math.floor((p-.43)*count/.5)+1
-     position(next>=count?0:.43+(next+.5)*.5/count)
+   if(id<3||id===3||id===6||id===12||id===14){
+     const next=points.find(x=>x>p+.0001&&x<1)
+     position(next??0)
    }else position(p>=.99?0:p+.125)
  }
  async function save(edit:boolean){
@@ -68,7 +84,7 @@ export function Atelier(){
      if(!scene)return
      const store=useEditorStore.getState()
      if(!edit)store.addScene(scene)
-     store.updateScene(scene.id,{texteAffiche,dureeMs:1000*seconds,titre:edit?scene.titre:task[0],narrationTexte:voice||null,transition:{type:'none',durationMs:0}})
+     store.updateScene(scene.id,{texteAffiche,dureeMs:Math.round(1000*duration),titre:edit?scene.titre:task[0],narrationTexte:voice||null,transition:{type:'none',durationMs:0}})
      dialog.current?.close()
    }catch(e){report((e as Error).message)}finally{lock(false)}
  }
@@ -86,13 +102,20 @@ export function Atelier(){
  {q&&<button onClick={()=>search('')}>Voir tous les ateliers</button>}
  </nav>
  <main>
- <div className="vt-stage">{problem?<p role="alert">{problem}</p>:<AtelierSlide lab={lab} p={p} portrait={portrait} reduced={reduced}/>}</div>
+ <div className="vt-stage">{problem?<p role="alert">{problem}</p>:<AtelierSlide lab={{...lab,seconds:duration}} p={p} portrait={portrait} reduced={reduced}/>}</div>
  <input type="range" aria-label="Position dans la scène" min="0" max="1000" value={Math.round(p*1000)} onChange={e=>position(+e.target.value/1000)}/>
  <div className="vt-line">
  <button disabled={!!problem} onClick={()=>{if(!playing&&p>=.95)seek(0);play(!playing)}}>{playing?'Pause':'Lire'}</button>
  <button onClick={()=>position(0)}>Début</button><button disabled={!!problem} onClick={advance}>Pas suivant</button>
  <button aria-pressed={portrait} onClick={()=>rotate(!portrait)}>Portrait</button></div>
- <label>Narration proposée<textarea rows={3} maxLength={2000} value={voice} onChange={e=>setVoice(e.target.value)}/></label>
+ <div className="vt-cues" aria-label="Étapes de la scène">
+ {lines.map((line,i)=><button key={i} title={line} aria-pressed={p>=points[i]&&(p<points[i+1]||i===lines.length-1)}
+ onClick={()=>position(points[i])}>{id===3?['Admission','Compression','Détente','Échappement'][i]:id<3?(i?'Ligne '+i:'Saisie'):'Étape '+(i+1)} · {(points[i]*duration).toFixed(1)} s</button>)}</div>
+ <label>Narration par étapes<textarea rows={5} maxLength={2000} value={voice} onChange={e=>{play(false);personal(true);setVoice(e.target.value);setLab({...lab,partMs:undefined})}}/></label>
+ <p>{measured?'Repères mesurés sur la voix · '+duration.toFixed(2)+' s':aligned?'Une ligne par étape. Dans Narration, générez avec minutage puis adaptez les durées.':'Pour synchroniser, prévoyez '+lines.length+' lignes non vides, une par étape.'}</p>
+ {custom&&<><p>Texte conservé. Après modification des valeurs, vérifiez les explications.</p>
+ <button disabled={!!problem} onClick={()=>{if(voice&&voice!==script&&!window.confirm('Remplacer les explications par celles du modèle ?'))return;setVoice(script);personal(false);setLab({...lab,partMs:undefined})}}>Recalculer la narration</button></>}
+ 
  </main>
  <aside>
  <small>RÉGLAGES</small><h3>{task[0]}</h3>
@@ -100,7 +123,7 @@ export function Atelier(){
  <button disabled={!!problem} onClick={()=>{seek(1);play(false)}}>Exécuter</button>
  <p>Interpréteur pédagogique local. Entiers, déclarations uniques, +, −, * et affichage. Une opération par ligne. Aucun accès système.</p></>}
  {(controls[id]??[]).map(([name,min,max],i)=><label key={name}>{name} · {i?lab.b:lab.a}<input type="range" min={min} max={max} value={i?lab.b:lab.a} onChange={e=>change(i?{b:+e.target.value}:{a:+e.target.value})}/></label>)}
- <label>Durée · {seconds} s<input type="range" min="6" max="60" value={seconds} onChange={e=>change({seconds:+e.target.value})}/></label>
+ <label>{measured?'Durée manuelle · remplace le minutage':'Durée · '+seconds+' s'}<input type="range" min="6" max="60" value={seconds} onChange={e=>change({seconds:+e.target.value})}/></label>
  {id>=3&&<label><input type="checkbox" checked={lab.focus} onChange={e=>change({focus:e.target.checked})}/> Zoom progressif</label>}
  <p>Vérifiez la durée après la génération de la voix. Le format d’export se règle dans Formats.</p>
  </aside></div>
