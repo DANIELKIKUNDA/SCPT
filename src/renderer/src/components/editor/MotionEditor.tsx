@@ -1,5 +1,5 @@
 import { LessonSlide } from '../../../../remotion/scenes/LessonSlide'
-import { examples, fields, formats, limit, readLesson, encodeLesson, validLesson, type Lesson } from '../../../../remotion/scenes/lesson'
+import { modelIssue, hints, examples, fields, formats, limit, readLesson, encodeLesson, validLesson, type Lesson } from '../../../../remotion/scenes/lesson'
 import { useRef, useState } from 'react'
 import { encodeMotion, motion, readMotion } from '../../../../remotion/scenes/mru'
 import { MruBoard } from '../../../../remotion/scenes/MruBoard'
@@ -34,13 +34,13 @@ export function MotionEditor({ text, apply }: Props) {
         <button className="btn" type="button" onClick={() => dialog.current?.close()}>Fermer</button>
       </header>
       <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
-        <button type="button" className="btn" aria-pressed={!draft} onClick={() => {
+        <button type="button" className="btn" aria-pressed={!draft} style={!draft?{background:'#11324c',color:'#fff'}:undefined} onClick={() => {
           if (draft) setDrafts({...drafts,[draft.format]:draft})
           setDraft(null)
           setPercent(50)
         }}>MRU</button>
         {formats.map(format => <button type="button" className="btn" key={format}
-          aria-pressed={draft?.format === format}
+          aria-pressed={draft?.format === format} style={draft?.format===format?{background:'#11324c',color:'#fff'}:undefined}
           onClick={() => {
             if (draft?.format === format) return
             if (draft) setDrafts({...drafts,[draft.format]:draft})
@@ -49,10 +49,10 @@ export function MotionEditor({ text, apply }: Props) {
           }}>{format}</button>)}
       </div>
       {draft ? <>
-        <p>Adaptez cet exemple à votre matière. Le premier champ sert de titre à l’écran.</p>
+        <p>{hints[draft.format] ?? 'Adaptez cet exemple à votre matière. Le premier champ sert de titre à l’écran.'}</p>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(240px,1fr))',gap:10}}>
           {fields[draft.format].map((label,i) => <label key={label}>{label}
-            <textarea aria-label={label} rows={2} value={draft.lines[i]} maxLength={limit(draft.format,i)}
+            <textarea aria-label={label} rows={draft.format === 'Graphique' && i===3 ? 6 : 2} value={draft.lines[i]} maxLength={limit(draft.format,i)}
               onChange={event => {
                 const lines = draft.lines.slice()
                 lines[i] = event.currentTarget.value
@@ -79,7 +79,7 @@ export function MotionEditor({ text, apply }: Props) {
             <input type="range" min={0} max={100} value={percent}
               onChange={event => setPercent(event.currentTarget.valueAsNumber)}/>
           </label>
-        </> : <p role="alert">Complétez les champs. Choisissez de 6 à 300 secondes entières et laissez au moins 3 secondes pour la correction.</p>}
+        </> : <p role="alert">{modelIssue(draft) || 'Complétez les champs. Choisissez de 6 à 300 secondes entières et laissez au moins 3 secondes pour la correction.'}</p>}
       </> : <>
       <p>Choisissez un exemple ou saisissez vos valeurs. Une vitesse négative inverse le sens du mouvement.</p>
       <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
