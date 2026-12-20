@@ -1,6 +1,6 @@
 {
   "name": "scpt-v2-preview",
-  "version": "2.0.0-alpha.2",
+  "version": "2.0.0-alpha.3",
   "author": "SCPT",
   "description": "SCPT — Studio de Création Pédagogique et Technique",
   "main": "./out/main/index.js",

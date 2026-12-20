@@ -1,3 +1,4 @@
+import { lessonFormat, lessonInstruction } from './lesson'
 import { AiAnswerSchema, AiUsageSchema } from '../../shared/validation/ai-schema'
 import { AI_PROVIDERS, isLocalProvider, isModelAllowed } from '../../shared/types/ai-providers'
 import { aiProfile } from '../../shared/types/ai-policy'
@@ -50,9 +51,10 @@ export class HttpAiAdapter implements AiAdapter {
       if (this.provider === 'gemini') headers['x-goog-api-key'] = key
       else headers.Authorization = 'Bearer ' + key
     }
+    const instruction=input.task==='lesson'?lessonInstruction:INSTRUCTION
     const body = this.provider === 'gemini'
-      ? { systemInstruction: { parts: [{ text: INSTRUCTION }] }, contents: [{ role: 'user', parts: [{ text: input.prompt }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: aiProfile(input.profile).maxOutputTokens } }
-      : { model: input.model, messages: [{ role: 'system', content: INSTRUCTION }, { role: 'user', content: input.prompt }], max_tokens: aiProfile(input.profile).maxOutputTokens, temperature: 0.2, stream: false, response_format: { type: 'json_object' }, ...(this.provider === 'openrouter' ? { provider: { allow_fallbacks: false } } : {}) }
+      ? { systemInstruction: { parts: [{ text: instruction }] }, contents: [{ role: 'user', parts: [{ text: input.prompt }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: aiProfile(input.profile).maxOutputTokens } }
+      : { model: input.model, messages: [{ role: 'system', content: instruction }, { role: 'user', content: input.prompt }], max_tokens: aiProfile(input.profile).maxOutputTokens, temperature: 0.2, stream: false, response_format: input.task==='lesson' && this.provider==='ollama' ? lessonFormat : { type: 'json_object' }, ...(this.provider === 'openrouter' ? { provider: { allow_fallbacks: false } } : {}) }
     try {
       const response = await this.http(url, { method: 'POST', headers, body: JSON.stringify(body), redirect: 'error', signal })
       if (!response.ok) {
@@ -63,7 +65,8 @@ export class HttpAiAdapter implements AiAdapter {
       }
       const payload = await readBounded(response)
       try {
-        const answer = AiAnswerSchema.pick({ answer: true }).strict().parse(JSON.parse(extractText(this.provider, payload)))
+        const content=extractText(this.provider,payload)
+        const answer = input.task==='lesson' ? {answer:content} : AiAnswerSchema.pick({ answer: true }).strict().parse(JSON.parse(content))
         // Trust only envelope metadata for counters, never model-generated JSON.
         const meta = payload as { usage?: { prompt_tokens?: unknown; completion_tokens?: unknown; total_tokens?: unknown }; usageMetadata?: { promptTokenCount?: unknown; candidatesTokenCount?: unknown; totalTokenCount?: unknown } }
         const candidate = this.provider === 'gemini'

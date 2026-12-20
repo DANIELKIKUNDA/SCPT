@@ -1,3 +1,4 @@
+import type { LessonAdvice, LessonRequest } from './ai'
 import type { DocumentSource } from './document-source'
 import type { IpcResult } from './ipc'
 import type { AiStatus, AiAnswer, AiConnection, AiLocalModels, AiRemoteProvider, AiLocalProvider, AiLoadedModel, AiPreferences, AiOllamaInstall } from './ai'
@@ -336,6 +337,7 @@ export interface ElectronAPI {
   aiStatus?: () => Promise<IpcResult<AiStatus>>
   aiSetKey?: (value: { key: string; remember: boolean; provider?: AiRemoteProvider }) => Promise<IpcResult<AiStatus>>
   aiClearKey?: (provider?: AiRemoteProvider) => Promise<IpcResult<AiStatus>>
+  aiLesson?: (input: LessonRequest) => Promise<IpcResult<LessonAdvice>>
   aiTest?: (input: AiConnection) => Promise<IpcResult<AiAnswer>>
   aiCancel?: () => Promise<IpcResult<{ cancelled: boolean }>>
   systemPing: () => Promise<IpcResult<{ message: 'pong'; timestamp: number }>>

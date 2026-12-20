@@ -1,3 +1,4 @@
+import { lessonPrompt, lessonRequest, validateAdvice } from './lesson'
 import { installVerifiedOllamaModel } from './ollama-install'
 import { AiPreferencesStore } from './preferences'
 import { statfsSync } from 'node:fs'
@@ -129,6 +130,45 @@ export function registerAiHandlers(handle: IpcMain['handle']): void {
       return ipcSuccess({ released: true })
     } catch { return ipcFailure('AI_UNAVAILABLE', 'Déchargement non confirmé par Ollama.') }
     finally { confirming = false }
+  })
+  handle(IPC_CHANNELS.AI_LESSON, async (event,raw:unknown)=>{
+    const parsed=lessonRequest.safeParse(raw)
+    if(!parsed.success) return ipcFailure('VALIDATION_ERROR','Vérifiez le texte et le niveau de la scène.')
+    if(confirming || discovering || router.busy) return ipcFailure('AI_BUSY',messages.AI_BUSY)
+    const settings=preferences.get()
+    if(!settings.model) return ipcFailure('AI_UNAVAILABLE','Choisissez et enregistrez un modèle dans les réglages IA de l’accueil.')
+    const prompt=lessonPrompt(parsed.data)
+    if(prompt.length>aiProfile(settings.profile).maxPromptChars)
+      return ipcFailure('VALIDATION_ERROR','Scène trop longue pour ce profil. Raccourcissez le passage ou changez de profil.')
+    const win=BrowserWindow.fromWebContents(event.sender)
+    if(!win) return ipcFailure('AI_CONSENT',messages.AI_CONSENT)
+    const provider=AI_PROVIDERS[settings.provider]
+    confirming=true
+    confirmationCancelled=false
+    try {
+      const decision=await dialog.showMessageBox(win,{
+        title:'Analyse de la scène',type:'question',defaultId:0,cancelId:0,noLink:true,
+        message:'Transmettre cette scène à '+provider.label+' ?',
+        detail:[
+          'Destination : '+provider.base+' • '+settings.model+' • '+settings.profile,
+          provider.local?'Serveur sur cet ordinateur.':'Service distant. Vérifiez les données personnelles. Des frais peuvent s’appliquer.',
+          settings.provider==='openrouter'?'OpenRouter relaie les données au fournisseur du modèle.':'',
+          'Seuls le niveau et le texte affiché ci-dessous accompagnent les consignes pédagogiques.',
+          'Niveau : '+parsed.data.level,
+          parsed.data.excerpt
+        ].filter(Boolean).join('\n\n'),
+        buttons:['Annuler','Autoriser cette analyse']
+      })
+      if(confirmationCancelled || decision.response!==1) return ipcFailure('AI_CANCELLED',messages.AI_CANCELLED)
+      const answer=await router.generate({...settings,prompt,task:'lesson'},true)
+      if(confirmationCancelled) return ipcFailure('AI_CANCELLED',messages.AI_CANCELLED)
+      let value:unknown
+      try {value=JSON.parse(answer.answer)} catch {throw new AiError('AI_RESPONSE')}
+      return ipcSuccess(validateAdvice(value,parsed.data.excerpt))
+    } catch(err){
+      const code=err instanceof AiError?err.code:'AI_UNAVAILABLE'
+      return ipcFailure(code,code==='AI_RESPONSE'?'Proposition écartée. Vérifiez le format, la citation ou les nombres. Le texte d’origine reste inchangé.':messages[code])
+    } finally {confirming=false}
   })
   handle(IPC_CHANNELS.AI_TEST, async (event, raw: unknown) => {
     const parsed = AiConnectionSchema.safeParse(raw)

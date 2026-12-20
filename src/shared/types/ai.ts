@@ -1,7 +1,7 @@
 import type { AiProfile } from './ai-policy'
 import type { AiProvider, AiRemoteProvider } from './ai-providers'
 export type { AiProvider, AiRemoteProvider, AiLocalProvider } from './ai-providers'
-export interface AiConnection { provider: AiProvider; model: string; prompt: string; profile?: AiProfile }
+export interface AiConnection { provider: AiProvider; model: string; prompt: string; profile?: AiProfile; task?: 'lesson' }
 export interface AiStatus {
   keyConfigured: boolean
   keyPersisted: boolean
@@ -28,3 +28,16 @@ export interface AiLocalModels { models: string[] }
 export interface AiPreferences { provider: AiProvider; model: string; profile: AiProfile }
 
 export interface AiOllamaInstall { model: string; digest: string }
+
+export interface LessonRequest {
+  excerpt: string
+  level: 'primaire' | 'secondaire' | 'supérieur'
+}
+export interface LessonAdvice {
+  titre: string
+  notion: string
+  objectif: string
+  preuve: string
+  oral: string
+  question: string
+}

@@ -1,3 +1,4 @@
+import type { LessonAdvice, LessonRequest } from '../../../../shared/types/ai'
 import { review } from './review'
 import { analyse } from './insights'
 import { LessonSlide } from '../../../../remotion/scenes/LessonSlide'
@@ -30,6 +31,9 @@ export function Storyboard({pages,index,excerpt,file,hash,mode,finish}: Props) {
   const [busy,setBusy]=useState(false)
   const [done,setDone]=useState(0)
   const [percent,setPercent]=useState(90)
+  const [level,setLevel]=useState<LessonRequest['level']>('secondaire')
+  const [proposal,setProposal]=useState<{row:PlanItem; advice:LessonAdvice} | null>(null)
+  const [pending,setPending]=useState<number|null>(null)
   const [empty,setEmpty]=useState(0)
   function build() {
     try {
@@ -53,6 +57,22 @@ export function Storyboard({pages,index,excerpt,file,hash,mode,finish}: Props) {
     next.splice(i+direction,0,removed)
     setRows(next)
   }
+  async function analyseScene(row:PlanItem,index:number) {
+    if(lock.current || !window.electronAPI?.aiLesson) return
+    setError('')
+    setProposal(null)
+    lock.current=true
+    setPending(index)
+    try {
+      const advice=unwrapIpc(await window.electronAPI.aiLesson({level,excerpt:row.screen.trim()}))
+      setProposal({row,advice})
+    } catch(err) {
+      setError(err instanceof Error?err.message:'Analyse indisponible. Vous pouvez continuer sans IA.')
+    } finally {
+      lock.current=false
+      setPending(null)
+    }
+  }
   async function create() {
     const {projectId}=useEditorStore.getState()
     if (lock.current || !rows.length || !rows.every(ready)) return
@@ -61,6 +81,7 @@ export function Storyboard({pages,index,excerpt,file,hash,mode,finish}: Props) {
       return
     }
     lock.current=true
+    setProposal(null)
     setBusy(true)
     setError('')
     try {
@@ -95,18 +116,19 @@ export function Storyboard({pages,index,excerpt,file,hash,mode,finish}: Props) {
     dialog.current?.close()
     if (done) finish()
   }
+  const disabled=busy||pending!==null
   const check=review(rows,pace,targetSeconds)
   const readings=rows.map(row=>analyse(row.screen))
   return <>
     <button type="button" className="btn" disabled={!hash} onClick={()=>{
-      setRows([]);setLast(index);setDone(0);setEmpty(0);setError('')
+      setProposal(null);setRows([]);setLast(index);setDone(0);setEmpty(0);setError('')
       dialog.current?.showModal()
     }}>Préparer un scénario</button>
     <dialog ref={dialog} className="lesson-import" aria-label="Scénario du cours"
       onCancel={event=>{event.preventDefault();close()}}
       style={{width:'min(850px,94vw)'}}>
       <header><strong>Scénario du cours</strong>
-        <button type="button" className="btn" disabled={busy} onClick={close}>Fermer le scénario</button>
+        <button type="button" className="btn" disabled={busy||pending!==null} onClick={close}>Fermer le scénario</button>
       </header>
       {!rows.length && !done && <>
         <p>Le premier passage reprend votre extrait corrigé. Les suivants utilisent le texte extrait du document. Le découpage local propose des titres et des durées sans ajouter de contenu.</p>
@@ -129,7 +151,7 @@ export function Storyboard({pages,index,excerpt,file,hash,mode,finish}: Props) {
         <section style={{background:'#edf6fb',padding:14,borderRadius:12,display:'grid',gap:8}}>
           <strong>À ajouter · {rows.length} · Durée prévue {check.seconds} s</strong>
           <label>Objectif pour les scènes à ajouter
-            <select aria-label="Durée cible" value={targetSeconds} disabled={busy}
+            <select aria-label="Durée cible" value={targetSeconds} disabled={disabled}
               onChange={event=>setTargetSeconds(Number(event.currentTarget.value))}>
               <option value={0}>Sans limite</option>
               {[30,60,90,180].map(n=><option key={n} value={n}>{n} secondes</option>)}
@@ -147,8 +169,23 @@ export function Storyboard({pages,index,excerpt,file,hash,mode,finish}: Props) {
           <input type="range" min={0} max={100} value={percent} aria-label="Avancement des aperçus"
             onChange={event=>setPercent(event.currentTarget.valueAsNumber)}/>
         </label>}
+        <details>
+          <summary>Analyse pédagogique par IA · facultative</summary>
+          <p>Enregistrez un moteur dans « Socle IA hybride ». Le bouton de chaque scène demande une confirmation avant tout envoi du niveau et du texte à l’écran. Évitez les données personnelles. Les règles locales restent disponibles sans modèle.</p>
+          <label>Niveau des élèves
+            <select aria-label="Niveau des élèves" disabled={disabled} value={level}
+              onChange={event=>{setLevel(event.currentTarget.value as LessonRequest['level']);setProposal(null)}}>
+              <option value="primaire">Primaire</option><option value="secondaire">Secondaire</option>
+              <option value="supérieur">Supérieur</option>
+            </select>
+          </label>
+        </details>
+        {pending!==null && <div role="status" style={{position:'sticky',top:0,zIndex:2,background:'#fff',padding:8}}>
+          Analyse de la scène {pending+1}…
+          <button type="button" className="btn" onClick={()=>void window.electronAPI?.aiCancel?.()}>Annuler la demande</button>
+        </div>}
         <p>Vérifiez les titres et les formules. Adaptez la narration à l’oral. Les scènes seront ajoutées en fin de projet. Fermer abandonne les propositions non créées.</p>
-        {rows.map((row,i)=><fieldset key={i} disabled={busy}
+        {rows.map((row,i)=><fieldset key={i} disabled={disabled}
           style={{minWidth:0,border:'1px solid #c4d3ea',borderRadius:14,display:'grid',gap:10,padding:16}}>
           <legend>Scène {i+1} · {row.origin}</legend>
           <label>Titre<input aria-label={'Titre '+(i+1)} maxLength={300} value={row.title}
@@ -173,6 +210,25 @@ export function Storyboard({pages,index,excerpt,file,hash,mode,finish}: Props) {
               {estimate(row.voice,pace)>row.seconds && <p role="alert">La narration estimée dépasse la durée du modèle. Raccourcissez-la.</p>}
             </>}
           </div>
+          <button type="button" className="btn" disabled={row.screen.trim().length<3 || row.screen.trim().length>1800}
+            onClick={()=>void analyseScene(row,i)}>Analyser la scène {i+1} avec l’IA</button>
+          {row.screen.trim().length>1800 && <p>Scindez ce texte pour l’analyse IA.</p>}
+          {proposal?.row===row && <section aria-label={'Proposition IA '+(i+1)}
+            style={{background:'#f1f8f4',border:'1px solid #afcfc2',borderRadius:12,padding:14,display:'grid',gap:10}}>
+            <strong>Proposition à vérifier · {proposal.advice.titre}</strong>
+            <p>Notion · {proposal.advice.notion}</p>
+            <p>Objectif · {proposal.advice.objectif}</p>
+            <p>Extrait cité · « {proposal.advice.preuve} »</p>
+            <p>À dire · {proposal.advice.oral}</p>
+            <p>Question de contrôle · {proposal.advice.question}</p>
+            <p>Vérifiez les faits et les unités. Seuls les champs choisis seront remplacés. Le texte à l’écran et son modèle restent inchangés.</p>
+            <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+              <button type="button" className="btn" onClick={()=>change(i,{title:proposal.advice.titre})}>Utiliser le titre</button>
+              <button type="button" className="btn" onClick={()=>change(i,{voice:proposal.advice.oral})}>Utiliser la narration</button>
+              <button type="button" className="btn" onClick={()=>change(i,{title:proposal.advice.titre,voice:proposal.advice.oral})}>Utiliser les deux</button>
+              <button type="button" className="btn" onClick={()=>setProposal(null)}>Ignorer</button>
+            </div>
+          </section>}
           <label>Narration<textarea aria-label={'Narration '+(i+1)} rows={3} maxLength={20000} value={row.voice}
             onChange={event=>change(i,{voice:event.currentTarget.value})}/></label>
           <label>Durée en secondes<input aria-label={'Durée '+(i+1)} readOnly={!!row.visual} type="number" min={1} max={300}
@@ -185,7 +241,7 @@ export function Storyboard({pages,index,excerpt,file,hash,mode,finish}: Props) {
           </div>
           {!ready(row) && <p role="alert">Tous les champs sont requis. Durée entière de 1 à 300 secondes.</p>}
         </fieldset>)}
-        <button type="button" className="btn btn-primary" disabled={busy||!rows.every(ready)} onClick={()=>void create()}>
+        <button type="button" className="btn btn-primary" disabled={disabled||!rows.every(ready)} onClick={()=>void create()}>
           {busy?'Création en cours…':'Ajouter les scènes au projet'}
         </button>
       </>}

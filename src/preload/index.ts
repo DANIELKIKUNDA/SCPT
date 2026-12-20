@@ -12,6 +12,7 @@ const electronAPI: ElectronAPI = {
   aiStatus: () => ipcRenderer.invoke(IPC_CHANNELS.AI_STATUS),
   aiSetKey: (input) => ipcRenderer.invoke(IPC_CHANNELS.AI_SET_KEY, input),
   aiClearKey: (provider) => ipcRenderer.invoke(IPC_CHANNELS.AI_CLEAR_KEY, provider),
+  aiLesson: (input) => ipcRenderer.invoke(IPC_CHANNELS.AI_LESSON, input),
   aiTest: (input) => ipcRenderer.invoke(IPC_CHANNELS.AI_TEST, input),
   aiCancel: () => ipcRenderer.invoke(IPC_CHANNELS.AI_CANCEL),
   systemPing: () => ipcRenderer.invoke(IPC_CHANNELS.SYSTEM_PING),

@@ -324,6 +324,59 @@ async function run() {
     await plan.getByText('Temps disponible · 6 s',{exact:true}).waitFor()
     await plan.locator('svg').first().scrollIntoViewIfNeeded()
     await shot('21-analyse')
+    // Synthetic content and a loopback fixture only. The isolated profile is removed on exit.
+    const requests = []
+    const server = require('node:http').createServer((req,res)=>{
+      let text=''
+      req.setEncoding('utf8')
+      req.on('data',chunk=>{text+=chunk})
+      req.on('end',()=>{
+        requests.push(JSON.parse(text))
+        const answer = {
+          titre:'Isoler une inconnue', notion:'Équation', preuve:'2x + 1 = 9',
+          objectif:'Identifier les opérations inverses.',
+          oral:'Observons comment isoler la lettre x.',
+          question:'Quelle opération effectuer en premier ?'
+        }
+        res.writeHead(200,{'Content-Type':'application/json'})
+        res.end(JSON.stringify({choices:[{message:{content:JSON.stringify(answer)}}]}))
+      })
+    })
+    await new Promise((resolve,reject)=>server.once('error',reject).listen(8080,'127.0.0.1',resolve))
+    try {
+      const config=await page.evaluate(()=>window.electronAPI.aiPrefsSave({provider:'local',model:'fixture',profile:'eco'}))
+      assert.equal(config.ok,true)
+      await app.evaluate(({dialog})=>{
+        const initial=dialog.showMessageBox
+        let calls=0
+        dialog.showMessageBox=async (win,opts)=>{
+          if(opts?.title!=='Analyse de la scène') return initial.call(dialog,win,opts)
+          if(!opts.detail.includes('2x + 1 = 9') || !opts.detail.includes('127.0.0.1')) throw Error('Destination ou extrait absent')
+          calls++
+          if(calls===2) dialog.showMessageBox=initial
+          return {response:calls===1?0:1,checkboxChecked:false}
+        }
+      })
+      const ask=plan.getByRole('button',{name:'Analyser la scène 1 avec l’IA',exact:true})
+      await ask.click()
+      await plan.getByText('Demande annulée.',{exact:true}).waitFor()
+      assert.equal(requests.length,0)
+      await ask.click()
+      const advice=plan.getByRole('region',{name:'Proposition IA 1',exact:true})
+      await advice.waitFor()
+      assert.equal(requests.length,1)
+      assert.deepEqual(JSON.parse(requests[0].messages[1].content),{niveau:'secondaire',passage:'2x + 1 = 9'})
+      assert.equal(await plan.getByLabel('Narration 1',{exact:true}).inputValue(),'Résolvons cette équation ensemble.')
+      await advice.scrollIntoViewIfNeeded()
+      await shot('23-conseil-ia')
+      await advice.getByRole('button',{name:'Utiliser le titre',exact:true}).click()
+      assert.equal(await plan.getByLabel('Titre 1',{exact:true}).inputValue(),'Isoler une inconnue')
+      assert.equal(await plan.getByLabel('Écran 1',{exact:true}).inputValue(),'2x + 1 = 9')
+      console.log('PASS IA locale simulée, refus sans envoi, passage unique et application sélective')
+    } finally {
+      server.closeAllConnections()
+      server.close()
+    }
     assert.equal(await plan.getByRole('button',{name:/Utiliser le modèle Question/}).count(),0)
     await button('Ajouter les scènes au projet')
     await plan.getByText('Scènes ajoutées au projet · 2',{exact:true}).waitFor()
@@ -338,6 +391,7 @@ async function run() {
     await page.getByRole('button',{name:'Modifier le modèle',exact:true}).waitFor()
     assert.equal(await voice.inputValue(),'Résolvons cette équation ensemble.')
     await page.getByText('Sources de la scène (2)',{exact:true}).waitFor()
+    assert.equal(await page.locator('input[name="titre"]').inputValue(),'Isoler une inconnue')
     await button('Modifier le modèle')
     assert.equal(await simulation.getByRole('textbox',{name:'Coefficient a',exact:true}).inputValue(),'2')
     await choose('Fermer')

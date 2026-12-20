@@ -1,0 +1,35 @@
+name: SCPT V2 Phase 17 semantic smoke
+on:
+  push:
+    branches: [development/v2]
+    paths:
+      - .github/workflows/v2-phase17-semantic.yml
+      - src/main/ai/lesson.test.ts
+      - src/main/ai/lesson.ts
+permissions:
+  contents: read
+jobs:
+  local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --ignore-scripts --frozen-lockfile
+      - name: Run a local model on synthetic material only
+        run: |
+          docker run -d --name lesson-engine -p 127.0.0.1:11434:11434 ollama/ollama:0.11.4
+          curl --retry 15 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:11434/api/version
+          curl -fsS http://127.0.0.1:11434/api/pull -d '{"model":"qwen2.5:1.5b","stream":false}'
+          docker exec lesson-engine ollama list
+          SCPT_MODEL_SMOKE=1 pnpm exec vitest run src/main/ai/lesson.test.ts --reporter=verbose
+      - if: always()
+        run: docker rm -f lesson-engine || true
