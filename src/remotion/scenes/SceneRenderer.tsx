@@ -1,3 +1,5 @@
+import { readMotion } from './mru'
+import { MruBoard } from './MruBoard'
 import { lessonCards } from './lesson-cards'
 import { LessonBoard } from './LessonBoard'
 import { useCurrentFrame, useVideoConfig } from 'remotion'
@@ -27,6 +29,19 @@ export function SceneRenderer({ scene, theme, durationInFrames, reduceMotion, de
   let content: JSX.Element
   switch (scene.type) {
     case 'texte': {
+      const model = readMotion(scene.texteAffiche)
+      if (model) {
+        const fraction = durationInFrames <= 1 ? 1 : frame / (durationInFrames - 1)
+        const safe = declination.safeZone
+        content = <div style={{ position: 'absolute', inset: 0, background: '#091b30' }}>
+          <div style={{ position: 'absolute', top: safe?.top ?? '6%', left: safe?.left ?? '5%',
+            right: safe?.right ?? '5%', bottom: '21%' }}>
+            <MruBoard model={model} fraction={reduceMotion ? Math.floor(fraction * 4) / 4 : fraction}
+              portrait={declination.format !== 'HORIZONTAL_16_9'} title={scene.titre} />
+          </div>
+        </div>
+        break
+      }
       const cards = scene.transition.type === 'progressive' && scene.transition.durationMs > 0
         ? lessonCards(scene.texteAffiche ?? '', durationInFrames, fps) : []
       content = cards.length > 0 ? (
