@@ -16,6 +16,7 @@ async function run() {
   let page
   try {
     page=await app.firstWindow()
+    await page.setViewportSize({width:1280,height:720})
     page.setDefaultTimeout(25000)
     const info=await app.evaluate(({app})=>({version:app.getVersion(),data:app.getPath('userData')}))
     assert.equal(info.version,expected)
@@ -36,7 +37,8 @@ async function run() {
       await click('Nouvelle scène')
       await field.fill(marker)
       await click('Sauvegarder')
-      await page.locator('.save-status.saved').waitFor()
+      await page.locator('.save-status.saved').waitFor({state:'attached'})
+      assert.equal(await field.inputValue(),marker)
       fs.writeFileSync(state,JSON.stringify({data:info.data,exe}))
     } else {
       assert.deepEqual(JSON.parse(fs.readFileSync(state,'utf8')),{data:info.data,exe})
