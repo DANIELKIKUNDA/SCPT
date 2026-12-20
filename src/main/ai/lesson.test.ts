@@ -4,13 +4,18 @@ import { lessonPrompt, lessonRequest, validateAdvice } from './lesson'
 import { HttpAiAdapter } from './http-adapter'
 import { AiRouter } from '../../contexts/ai/application/ai-router'
 
-const passage={level:'secondaire' as const,excerpt:'La voiture parcourt 300 m en 15 s.'}
+const passage={level:'secondaire' as const,excerpt:'La voiture parcourt un trajet de 300 m en 15 s.'}
 const answer={titre:'Le trajet',notion:'Distance',objectif:'Distinguer une distance et une durée.',
   preuve:'300 m en 15 s',amorce:'observer',question:'Quelle est la durée du trajet ?'}
 const expected={titre:answer.titre,notion:answer.notion,objectif:answer.objectif,preuve:answer.preuve,question:answer.question}
 describe('Lecture pédagogique',()=>{
   it('rejette une question vide ou une explication inventée',()=>{
     for (const patch of [{question:'?'},{question:'Pourquoi ?'},{amorce:'Un ballon roule sur une roue.'},{oral:'Donnée inventée'}]){
+      expect(()=>validateAdvice({...answer,...patch},passage.excerpt)).toThrow()
+    }
+  })
+  it('rejette une question ou un titre hors sujet malgré une citation exacte',()=>{
+    for(const patch of [{question:'Quel est le nom du satellite ?'},{titre:'Les planètes'}]){
       expect(()=>validateAdvice({...answer,...patch},passage.excerpt)).toThrow()
     }
   })
@@ -55,7 +60,7 @@ if(process.env.SCPT_MODEL_SMOKE==='1'){
   it('analyse réelle avec Ollama sur un passage synthétique',async()=>{
     const source={level:'secondaire' as const,excerpt:'La Terre tourne autour du Soleil.'}
     const router=new AiRouter({ollama:new HttpAiAdapter('ollama',()=>undefined,fetch,90000)})
-    const result=await router.generate({provider:'ollama',model:'qwen2.5:1.5b',profile:'standard',
+    const result=await router.generate({provider:'ollama',model:'qwen2.5:3b',profile:'standard',
       task:'lesson',prompt:lessonPrompt(source)},true)
     console.log('SCPT SYNTHETIC RESULT',result.answer)
     const validated=validateAdvice(JSON.parse(result.answer),source.excerpt)

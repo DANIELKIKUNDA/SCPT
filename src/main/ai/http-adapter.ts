@@ -54,7 +54,7 @@ export class HttpAiAdapter implements AiAdapter {
     const instruction=input.task==='lesson'?lessonInstruction:INSTRUCTION
     const body = this.provider === 'gemini'
       ? { systemInstruction: { parts: [{ text: instruction }] }, contents: [{ role: 'user', parts: [{ text: input.prompt }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: aiProfile(input.profile).maxOutputTokens } }
-      : { model: input.model, messages: [{ role: 'system', content: instruction }, { role: 'user', content: input.prompt }], max_tokens: aiProfile(input.profile).maxOutputTokens, temperature: 0.2, stream: false, response_format: input.task==='lesson' && this.provider==='ollama' ? lessonFormat : { type: 'json_object' }, ...(this.provider === 'openrouter' ? { provider: { allow_fallbacks: false } } : {}) }
+      : { model: input.model, messages: [{ role: 'system', content: instruction }, { role: 'user', content: input.prompt }], max_tokens: aiProfile(input.profile).maxOutputTokens, temperature: input.task==='lesson'?0:0.2, stream: false, response_format: input.task==='lesson' && this.provider==='ollama' ? lessonFormat : { type: 'json_object' }, ...(this.provider === 'openrouter' ? { provider: { allow_fallbacks: false } } : {}) }
     try {
       const response = await this.http(url, { method: 'POST', headers, body: JSON.stringify(body), redirect: 'error', signal })
       if (!response.ok) {
