@@ -52,7 +52,7 @@ export function MotionEditor({ text, apply }: Props) {
         <p>Adaptez cet exemple à votre matière. Le premier champ sert de titre à l’écran.</p>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(240px,1fr))',gap:10}}>
           {fields[draft.format].map((label,i) => <label key={label}>{label}
-            <textarea rows={2} value={draft.lines[i]} maxLength={limit(draft.format,i)}
+            <textarea aria-label={label} rows={2} value={draft.lines[i]} maxLength={limit(draft.format,i)}
               onChange={event => {
                 const lines = draft.lines.slice()
                 lines[i] = event.currentTarget.value
