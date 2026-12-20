@@ -190,7 +190,7 @@ export function DocumentImport({ scene, append, refreshMedia }: Props) {
             )}
             {source && (
               <PicturePanel
-                key={index}
+                key={'picture-'+index}
                 item={pages[index]}
                 file={source}
                 refreshMedia={refreshMedia}
@@ -262,7 +262,7 @@ export function DocumentImport({ scene, append, refreshMedia }: Props) {
                 </div>
               </section>
             )}
-            {!hasCues && <Storyboard key={index} pages={pages} index={index} excerpt={excerpt}
+            {!hasCues && <Storyboard key={'storyboard-'+index} pages={pages} index={index} excerpt={excerpt}
               hash={hash} file={name} mode={mode} finish={()=>dialog.current?.close()}/>}
             {!pages[index].text && (
               <p role="status">
