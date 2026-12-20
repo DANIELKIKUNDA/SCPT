@@ -1,7 +1,7 @@
-name: SCPT V2 Phase 16 Windows
+name: SCPT V2 Phase 17.2 personal Windows build
 on:
   push:
-    branches: [development/v2]
+    branches: [delivery/v2-phase17-2-21e9b75f]
     paths:
       - .github/workflows/v2-phase16-validation.yml
       - scripts/phase16-electron-e2e.cjs
@@ -59,4 +59,190 @@ jobs:
           name: phase16-windows-screenshots
           path: dist/phase16/proof/*.png
           retention-days: 5
+          if-no-files-found: ignore
+      - name: Encrypt verified Windows setup for personal delivery
+        shell: pwsh
+        run: |
+          @'
+          const fs = require('fs'), crypto = require('crypto')
+          const key = crypto.randomBytes(32), iv = crypto.randomBytes(12)
+          const wrapped = crypto.publicEncrypt({key:"-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAt1ivlUCgIrGFYzGt1vbE\nR2Mo3CvbuR9rQGFmRJnup6TFG2Iz23P9s3YKn+lhFEgr2PnTk908NE20yGwis7rM\nCj5j6OK86+5VfJfl/S8axqS/xOdJfh6rzT9yUubFIQn3TuV6iQdR9kHOVyQI1ni4\nQytImvqMDnOWczUTFJ/GTKg/WimnBlm2nglAtTuVbMLvd/XgJhiGdHvT0zk39lfq\nX7JgEt28/03drJ+iQR62QReO2fZOVKkY2ZPXPQBFcGv2w91BLfHcDBbrTqNaAqcH\nWwSQ1oCr+OcpsOvb0HwzbPZmrU4J+vc7gBx/zQ24GkscVQeBRFBYDyDLQ3wfmPXY\nhFwLD3ZUd6sRVPXFEN49LgIZWBKARKi9tSQJosc5OnDuwdhydqdZjtw/1Ur02id+\nCaXhxNdqkgowlgl8iIGvrYwrRfJ3l9VACSowDP5VEVJV/GQshr65CckFqXWpxOMO\nIE2mjBKp8NKYhpcYVzJqgUOTQSU5KNJxoHwOSRxyE4P3AgMBAAE=\n-----END PUBLIC KEY-----\n",oaepHash:'sha256'},key)
+          const file = fs.readFileSync(process.argv[2])
+          const cipher = crypto.createCipheriv('aes-256-gcm', key, iv)
+          const data = Buffer.concat([wrapped,iv,cipher.update(file),cipher.final(),cipher.getAuthTag()])
+          const size = 42 * 1024 * 1024
+          console.log('SETUP-SHA256',crypto.createHash('sha256').update(file).digest('hex'),'BYTES',file.length,'PARTS',Math.ceil(data.length/size))
+          fs.mkdirSync('split')
+          for(let i=0; i*size<data.length; i++) fs.writeFileSync('split/part-'+String(i).padStart(2,'0'),data.subarray(i*size,(i+1)*size))
+          '@ | Set-Content -Encoding utf8 "$env:RUNNER_TEMP/encrypt.cjs"
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          node "$env:RUNNER_TEMP/encrypt.cjs" "dist/SCPT V2 Preview Setup ${version}.exe"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-00
+          path: split/part-00
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-01
+          path: split/part-01
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-02
+          path: split/part-02
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-03
+          path: split/part-03
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-04
+          path: split/part-04
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-05
+          path: split/part-05
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-06
+          path: split/part-06
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-07
+          path: split/part-07
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-08
+          path: split/part-08
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-09
+          path: split/part-09
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-10
+          path: split/part-10
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-11
+          path: split/part-11
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-12
+          path: split/part-12
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-13
+          path: split/part-13
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-14
+          path: split/part-14
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-15
+          path: split/part-15
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-16
+          path: split/part-16
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-17
+          path: split/part-17
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-18
+          path: split/part-18
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-19
+          path: split/part-19
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-20
+          path: split/part-20
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-21
+          path: split/part-21
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-22
+          path: split/part-22
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-23
+          path: split/part-23
+          compression-level: 0
+          retention-days: 1
           if-no-files-found: ignore
