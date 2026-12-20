@@ -1,0 +1,29 @@
+name: Atelier rendering checks
+on:
+  push:
+    branches: [test/v2-atelier-cadrage-4b54fe18]
+permissions:
+  contents: read
+jobs:
+  frames:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --ignore-scripts --frozen-lockfile
+      - run: node check-frames.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frames
+          path: frames/*.png
+          retention-days: 1
