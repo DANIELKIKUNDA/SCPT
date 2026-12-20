@@ -123,6 +123,7 @@ async function run() {
     await select.selectOption('1')
     assert.equal(await draft.inputValue(), 'Nous chantons dans la cour.')
     await shot('01-francais')
+    assert.equal(await screen.inputValue(), 'Observation')
     await button('Ajouter à la narration')
     await page.waitForFunction(
       () =>
@@ -138,6 +139,7 @@ async function run() {
     await select.selectOption('3')
     assert.match(await draft.inputValue(), /30 \/ 3 = 10 m\/s/)
     await shot('02-physique')
+    assert.equal(await screen.inputValue(), 'Observation')
     await button('Ajouter à l’écran')
     const expected = 'Observation\nRésolution : 30 / 3 = 10 m/s'
     await page.waitForFunction(

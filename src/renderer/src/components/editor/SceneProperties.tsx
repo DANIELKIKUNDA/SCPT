@@ -3,7 +3,7 @@ import { MotionEditor } from './MotionEditor'
 import { readMotion } from '../../../../remotion/scenes/mru'
 import { SourceHistory } from '../documents/SourceHistory'
 import { DocumentImport } from '../documents/DocumentImport'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import Editor from '@monaco-editor/react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -73,7 +73,7 @@ export function SceneProperties({refreshMedia}: { refreshMedia?: () => Promise<v
     }
   }, [selectedScene?.type, setError])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     reset({
       titre: selectedScene?.titre ?? '',
       narrationTexte: selectedScene?.narrationTexte ?? '',
@@ -91,7 +91,8 @@ export function SceneProperties({refreshMedia}: { refreshMedia?: () => Promise<v
     updateScene(selectedScene.id, {
       titre: data.titre || null,
       narrationTexte: data.narrationTexte || null,
-      texteAffiche: selectedScene.type === 'code' ? selectedScene.texteAffiche : data.texteAffiche || null,
+      // The text editor writes synchronously. An older validation result must not replace it.
+      ...(selectedScene.type === 'texte' || selectedScene.type === 'code' ? {} : { texteAffiche: data.texteAffiche || null }),
       dureeMs: data.dureeMs,
       composition: {
         backgroundColor: data.backgroundColor,
@@ -173,7 +174,22 @@ export function SceneProperties({refreshMedia}: { refreshMedia?: () => Promise<v
           <input {...register('titre')} placeholder="Titre de la scène" />
         </label>
 
-        {hasModel ? <input type="hidden" {...register('texteAffiche')} /> : selectedScene.type === 'code' ? (
+        {hasModel ? null : selectedScene.type === 'texte' ? (
+          <label>
+            {visibleTextLabel}
+            <textarea
+              name="texteAffiche"
+              rows={4}
+              maxLength={20000}
+              value={selectedScene.texteAffiche ?? ''}
+              placeholder="Texte visible à l’écran"
+              onChange={(event) => {
+                event.stopPropagation()
+                updateScene(selectedScene.id, { texteAffiche: event.currentTarget.value || null })
+              }}
+            />
+          </label>
+        ) : selectedScene.type === 'code' ? (
           <label className="code-editor-field">
             Code source
             <div className="monaco-shell">
