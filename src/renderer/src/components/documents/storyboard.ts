@@ -1,9 +1,13 @@
+import { analyse, type Visual } from './insights'
+
 export type PlanItem = {
   title: string
   screen: string
   voice: string
   seconds: number
   origin: string
+  visual?: Visual
+  previousSeconds?: number
 }
 
 export function estimate(text: string, pace: number): number {
@@ -34,6 +38,15 @@ export function propose(passages: {origin:string; text:string}[],pace: number): 
   for (const {origin,text} of passages) {
     const paragraphs=text.replace(/\r\n?/gu,'\n').split(/\n\s*\n/gu)
     for (const paragraph of paragraphs) {
+      const source=paragraph.trim()
+      if (source && source.length<=20000) {
+        const reading=analyse(source)
+        if (reading.visual) {
+          plan.push({title:reading.intent,screen:source,voice:source,seconds:estimate(source,pace),origin})
+          if(plan.length>30) throw new Error('Plus de 30 scènes proposées. Réduisez la plage ou divisez le passage.')
+          continue
+        }
+      }
       const parts=paragraph.trim().split(/\n|(?<=[!?])\s+|(?<=\.)\s+(?=[A-ZÀ-ÖØ-Þ])/u)
       const rubric=/^(Données|Inconnues|Formules?|Résolution(?: et applications numériques)?|Résultats?|Observation|Définition|À retenir|Objectif|Correction)\s*:?$/iu
       let chunk=''
@@ -65,4 +78,19 @@ export function ready(row: PlanItem) {
   return Boolean(row.title.trim() && row.screen.trim() && row.voice.trim()) &&
     row.title.length<=300 && row.screen.length<=20000 && row.voice.length<=20000 &&
     Number.isInteger(row.seconds) && row.seconds>=1 && row.seconds<=300
+}
+
+export function selectVisual(row: PlanItem, enabled:boolean): PlanItem {
+  const visual=enabled ? analyse(row.screen).visual : undefined
+  if (!visual) return {...row,visual:undefined,seconds:row.previousSeconds??row.seconds,previousSeconds:undefined}
+  return {...row,visual,previousSeconds:row.previousSeconds??row.seconds,seconds:visual.duration}
+}
+
+export function revise(row:PlanItem, patch:Partial<PlanItem>):PlanItem {
+  const base=row.visual && patch.screen!==undefined && patch.screen!==row.screen ? selectVisual(row,false) : row
+  return {...base,...patch}
+}
+
+export function displayText(row:PlanItem) {
+  return row.visual?.encoded ?? row.screen.trim()
 }
