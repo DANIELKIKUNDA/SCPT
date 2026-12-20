@@ -6,20 +6,26 @@ import { AiRouter } from '../../contexts/ai/application/ai-router'
 
 const passage={level:'secondaire' as const,excerpt:'La voiture parcourt 300 m en 15 s.'}
 const answer={titre:'Le trajet',notion:'Distance',objectif:'Distinguer une distance et une durée.',
-  preuve:'300 m en 15 s',oral:'La distance est de 300 m.',question:'Quelle est la durée du trajet ?'}
+  preuve:'300 m en 15 s',amorce:'observer',question:'Quelle est la durée du trajet ?'}
+const expected={titre:answer.titre,notion:answer.notion,objectif:answer.objectif,preuve:answer.preuve,question:answer.question}
 describe('Lecture pédagogique',()=>{
+  it('rejette une question vide ou une explication inventée',()=>{
+    for (const patch of [{question:'?'},{question:'Pourquoi ?'},{amorce:'Un ballon roule sur une roue.'},{oral:'Donnée inventée'}]){
+      expect(()=>validateAdvice({...answer,...patch},passage.excerpt)).toThrow()
+    }
+  })
   it('transmet uniquement le passage et le niveau',()=>{
     expect(JSON.parse(lessonPrompt(passage))).toEqual({niveau:'secondaire',passage:passage.excerpt})
     expect(lessonRequest.safeParse({...passage,file:'secret.docx'}).success).toBe(false)
     expect(lessonRequest.safeParse({...passage,excerpt:'a'.repeat(1801)}).success).toBe(false)
   })
   it('exige une citation présente dans le passage',()=>{
-    expect(validateAdvice(answer,passage.excerpt)).toEqual(answer)
+    expect(validateAdvice(answer,passage.excerpt)).toEqual({...expected,oral:'Observons ensemble. '+passage.excerpt})
     expect(()=>validateAdvice({...answer,preuve:'vitesse constante'},passage.excerpt)).toThrow()
   })
   it('refuse les valeurs numériques ajoutées, y compris les signes',()=>{
     for (const oral of ['Elle parcourt 350 m.','La vitesse est de 20 m/s.','Le temps est de −15 s.']) {
-      expect(()=>validateAdvice({...answer,oral},passage.excerpt)).toThrow()
+      expect(()=>validateAdvice({...answer,objectif:oral},passage.excerpt)).toThrow()
     }
   })
   it('refuse les champs supplémentaires, liens et balises',()=>{
@@ -40,7 +46,7 @@ describe('Lecture pédagogique',()=>{
     await expect(router.generate(input,false)).rejects.toThrow('AI_CONSENT')
     expect(router.localAttempts).toBe(0)
     const result=await router.generate(input,true)
-    expect(validateAdvice(JSON.parse(result.answer),passage.excerpt)).toEqual(answer)
+    expect(validateAdvice(JSON.parse(result.answer),passage.excerpt)).toEqual({...expected,oral:'Observons ensemble. '+passage.excerpt})
     expect(router.remoteAttempts).toBe(0)
   })
 })
@@ -53,7 +59,8 @@ if(process.env.SCPT_MODEL_SMOKE==='1'){
       task:'lesson',prompt:lessonPrompt(source)},true)
     console.log('SCPT SYNTHETIC RESULT',result.answer)
     const validated=validateAdvice(JSON.parse(result.answer),source.excerpt)
-    expect(validated.oral).toMatch(/Terre|Soleil/iu)
+    expect(validated.oral.endsWith(source.excerpt)).toBe(true)
+    expect(validated.question).toMatch(/Terre|Soleil/iu)
     expect(router.remoteAttempts).toBe(0)
     console.log('PASS OLLAMA REAL',result.model)
   },105000)

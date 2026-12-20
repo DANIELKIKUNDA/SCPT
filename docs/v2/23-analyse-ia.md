@@ -7,7 +7,7 @@ Dans **Socle IA hybride**, choisir un moteur et enregistrer ses préférences. U
 1. Importer un document, ouvrir **Préparer un scénario** et proposer un découpage.
 2. Ouvrir **Analyse pédagogique par IA**, choisir le niveau puis cliquer sur le bouton de la scène. Le niveau par défaut est secondaire.
 3. Lire le nom du moteur, sa destination et le texte avant d’autoriser. Le programme transmet le niveau et le texte affiché de cette scène avec les consignes de lecture. Il ne joint ni le fichier original, ni les autres scènes, ni les coordonnées de source. Retirer les noms et données privées du texte choisi avant un envoi distant. Un service distant peut facturer l’appel.
-4. Comparer la notion, l’objectif, le titre, l’extrait cité, la proposition orale et la question à l’original. Accepter le titre, la narration ou les deux. La décision modifie le brouillon. Les autres suggestions servent à la relecture. Réviser le texte oral et la durée avant de créer les scènes.
+4. Comparer la notion, l’objectif, le titre, l’extrait cité, la proposition orale et la question à l’original. Accepter le titre, la narration ou les deux. La narration proposée associe une amorce courte choisie par le modèle au texte original, sans ajouter d’explication libre. La décision modifie le brouillon. Les autres suggestions servent à la relecture. Réviser le texte oral et la durée avant de créer les scènes.
 5. Une modification de la scène rend la proposition précédente caduque. Une demande refusée ou invalide laisse le brouillon intact. Aucun autre fournisseur n’est sollicité automatiquement.
 
 ## Limites

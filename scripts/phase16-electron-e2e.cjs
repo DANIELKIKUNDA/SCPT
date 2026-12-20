@@ -335,7 +335,7 @@ async function run() {
         const answer = {
           titre:'Isoler une inconnue', notion:'Équation', preuve:'2x + 1 = 9',
           objectif:'Identifier les opérations inverses.',
-          oral:'Observons comment isoler la lettre x.',
+          amorce:'observer',
           question:'Quelle opération effectuer en premier ?'
         }
         res.writeHead(200,{'Content-Type':'application/json'})
@@ -364,6 +364,7 @@ async function run() {
       await ask.click()
       const advice=plan.getByRole('region',{name:'Proposition IA 1',exact:true})
       await advice.waitFor()
+    assert.ok((await advice.innerText()).includes('Observons ensemble. 2x + 1 = 9'))
       assert.equal(requests.length,1)
       assert.deepEqual(JSON.parse(requests[0].messages[1].content),{niveau:'secondaire',passage:'2x + 1 = 9'})
       assert.equal(await plan.getByLabel('Narration 1',{exact:true}).inputValue(),'Résolvons cette équation ensemble.')
