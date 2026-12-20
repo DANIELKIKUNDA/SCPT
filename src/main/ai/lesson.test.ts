@@ -63,8 +63,14 @@ describe('Lecture pédagogique',()=>{
 })
 
 if(process.env.SCPT_MODEL_SMOKE==='1'){
-  it('analyse réelle avec Ollama sur un passage synthétique',async()=>{
-    const source={level:'secondaire' as const,excerpt:'La Terre tourne autour du Soleil.'}
+  const samples=[
+    {level:'secondaire',excerpt:'La Terre tourne autour du Soleil.'},
+    {level:'secondaire',excerpt:'En mouvement rectiligne uniforme, la vitesse reste constante.'},
+    {level:'primaire',excerpt:'Un triangle possède trois côtés.'},
+    {level:'supérieur',excerpt:'Une clé primaire identifie chaque ligne de manière unique dans une table.'},
+    {level:'secondaire',excerpt:'La voiture parcourt 300 m en 15 s.'}
+  ] as const
+  it.each(samples)('analyse réelle avec Ollama, $excerpt',async(source)=>{
     const router=new AiRouter({ollama:new HttpAiAdapter('ollama',()=>undefined,fetch)})
     const result=await router.generate({provider:'ollama',model:'qwen2.5:3b',profile:'standard',
       task:'lesson',prompt:lessonPrompt(source)},true)
@@ -72,7 +78,10 @@ if(process.env.SCPT_MODEL_SMOKE==='1'){
     const validated=validateAdvice(JSON.parse(result.answer),source.excerpt)
     console.log('SCPT SYNTHETIC RESULT EXPANDED',JSON.stringify(validated))
     expect(validated.oral.endsWith(source.excerpt)).toBe(true)
-    expect(validated.question).toMatch(/Terre|Soleil/iu)
+    if(source.excerpt.includes('Terre')) expect(validated.question).toMatch(/Terre|Soleil/iu)
+    expect(validated.preuve).toBe(source.excerpt)
+    expect(validated.question.replace('____',validated.notion)).toContain(source.excerpt)
+    expect(validated.question).toContain('____')
     expect(router.remoteAttempts).toBe(0)
     console.log('PASS OLLAMA REAL',result.model)
   },105000)
