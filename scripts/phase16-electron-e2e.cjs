@@ -99,7 +99,7 @@ async function run() {
     const select = page.getByLabel('Passage source')
     async function load(name) {
       await file.setInputFiles(join(fixtures, name))
-      await page.getByText(name, { exact: true }).waitFor()
+      await page.getByRole('dialog', {name:'Importer un document',exact:true}).getByText(name, { exact: true }).waitFor()
       await draft.waitFor()
     }
     await button('Importer un document')
