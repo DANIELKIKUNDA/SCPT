@@ -1,0 +1,102 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';script-src 'unsafe-inline'">
+<title>SCPT • Ateliers Volcano Tech</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1320px;padding:clamp(10px,2vw,28px);background:#071521;color:#edf5fd;font:16px/1.45 system-ui}header,section,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:15px}
+strong{color:#6ce6cf;letter-spacing:.1em;font-size:13px}h1{font-size:24px;margin:0}h2{font-size:18px;margin:0 0 8px}
+button,select,textarea{background:#143047;border:1px solid #386078;border-radius:10px;color:inherit;max-width:100%;font:inherit;padding:10px 13px;cursor:pointer}
+select{width:min(420px,100%)}button:hover{border-color:#67e4ca}button:disabled{opacity:.45}button:first-child,#exec{background:#64e2c4;color:#081828;font-weight:bold}
+input{width:100%;accent-color:#63e6c4;margin:15px 0}textarea{width:100%;font:15px/1.45 monospace;min-height:155px;cursor:text;color:#ffd191;white-space:pre}
+article,aside{min-width:0}main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+aside,.note{background:#10273b;padding:18px;border-radius:16px}svg{display:block;width:100%;max-height:62vh}
+p{margin:6px 0 12px;color:#c3d6e4}small{color:#b1c8da}section{margin-bottom:14px}
+#problem{color:#ffc7ad}label{display:block}output{font-weight:bold;color:#ffe7a9}footer{margin-top:20px}
+@media(max-width:890px){main{display:block}aside{margin:10px 0}button{font-size:14px;padding:9px 11px}select{font-size:15px}svg{max-height:72vh}.note{padding:13px}}
+</style>
+<header><div><strong>SCPT   /   VOLCANO TECH</strong><h1>Ateliers pédagogiques</h1></div><select id="topics" aria-label="Choisir un atelier"></select></header>
+<main><article>
+<svg role="img" id="board"></svg>
+<input type="range" id="time" aria-label="Position" min="0" max="1000">
+<section><button id="play">Lire</button><button id="start">Début</button><button id="step">Pas suivant</button><button id="orientation">Portrait</button></section>
+<div class="note"><strong>À EXPLIQUER EN CLASSE</strong><p id="talk"></p><div id="challenge"></div></div>
+</article><aside><h2 id="name"></h2>
+<div id="source"><label>Extrait de code<textarea id="code" spellcheck="false" maxlength="230"></textarea></label><p role="alert" id="problem"></p><button id="exec">Exécuter</button>
+<p>Déclarations entières, calculs et affichage. Sept lignes maximum. Une seule opération par ligne (+, −, *). Interpréteur pédagogique local.</p></div>
+<div id="params"></div><button id="reset">Réinitialiser ce modèle</button></aside></main>
+<footer><small>Démonstration hors ligne · Les réglages restent en mémoire jusqu’à la fermeture de cette page. Pour enregistrer une scène ou exporter une vidéo, utilisez SCPT sur Windows.</small></footer>
+<script>
+ENGINE
+const $=id=>document.getElementById(id)
+const labs=topics.map((_,i)=>preset(i))
+let lab=labs[0],p=.96,vertical=innerWidth<640,timer=0
+const challenges=[
+'Remplacez 20 par 30. Combien la console affichera-t-elle pour 15 secondes ?',
+'Modifiez t puis expliquez pourquoi la valeur de d change.',
+'Remplacez la multiplication par une addition. Comparez les résultats.',
+'Repérez les deux temps où les soupapes sont fermées. Un cycle complet représente deux tours de vilebrequin.',
+'Observez les sièges de soupapes. Cette vue simplifiée montre les pièces séparées pour faciliter leur identification.',
+'Passez de une à deux paires de pôles à 50 Hz. La vitesse passe de 3 000 à 1 500 tr/min.',
+'Distinguez le circuit de commande à gauche du circuit de puissance à droite.',
+'Réglez 12 V et 6 Ω. Doublez seulement la résistance et comparez les intensités.',
+'Placez le curseur à la fin. Une charge centrale de 10 kN sur une portée de 4 m donne 10 kN·m au milieu. La flèche est amplifiée.',
+'La durée de la vidéo peut différer du temps physique. À 20 m/s, quelle distance est parcourue en 15 secondes ?',
+'Essayez a = 0 puis a = −2. Quelle caractéristique de la droite change ?',
+'Le dessin représente la conservation des atomes. Il ne décrit pas les étapes microscopiques de la réaction.',
+'Les couleurs indiquent le niveau d’oxygénation. Repérez le retour vers le cœur gauche.',
+'Le nord et l’est sont positifs. Placez le point à 0° et 0°.',
+'Reconstituez la chronologie de 1960 sans regarder la frise.'
+]
+topics.forEach(([name,group],i)=>$('topics').add(new Option(group+' · '+name,i)))
+function stop(){clearInterval(timer);timer=0;$('play').textContent='Lire'}
+function render(){
+ $('time').value=Math.round(p*1000)
+ const svg=$('board')
+ svg.replaceChildren()
+ $('orientation').textContent=vertical?'Paysage':'Portrait'
+ $('problem').textContent=''
+ try{
+ const {W,H,shapes}=draw(lab,p,vertical,matchMedia('(prefers-reduced-motion: reduce)').matches)
+ svg.setAttribute('viewBox','0 0 '+W+' '+H)
+ svg.setAttribute('aria-label',topics[lab.id][0])
+ for(const {tag,props,content} of shapes){
+ let el=document.createElementNS('http://www.w3.org/2000/svg',tag)
+ for(const [k,v] of Object.entries(props))el.setAttribute(k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase()),v)
+ if(content)el.textContent=content
+ svg.append(el)
+ }
+ }catch(e){stop();$('problem').textContent=e.message}
+ for(const key of ['exec','play','step'])$(key).disabled=!!$('problem').textContent
+}
+function go(n){stop();p=n;render()}
+function select(i){
+ lab=labs[i];$('name').textContent=topics[i][0];$('talk').textContent=topics[i][3];$('challenge').textContent=challenges[i]
+ $('source').hidden=i>=3;$('code').value=lab.code;$('params').replaceChildren()
+ for(const [j,[title,min,max]] of [...(controls[i]||[]),['Durée (s)',6,60]].entries()){
+ const key=title==='Durée (s)'?'seconds':j?'b':'a'
+ const label=document.createElement('label'),output=document.createElement('output'),input=document.createElement('input')
+ input.type='range';input.min=min;input.max=max;input.value=lab[key];output.textContent=lab[key]
+ input.oninput=()=>{lab[key]=+input.value;output.textContent=input.value;go(p)}
+ label.append(title+' · ',output,input);$('params').append(label)
+ }
+ go(i<3?.96:.56)
+}
+$('topics').onchange=e=>select(+e.target.value)
+$('play').onclick=()=>{
+ if(timer)return stop()
+ if(p>=.95)p=0
+ const initial=p,when=performance.now()
+ timer=setInterval(()=>{p=Math.min(1,initial+(performance.now()-when)/(lab.seconds*1000));render();if(p===1)stop()},50)
+ $('play').textContent='Pause'
+}
+$('orientation').onclick=()=>{vertical=!vertical;render()}
+$('code').oninput=e=>{lab.code=e.target.value;go(0)}
+$('exec').onclick=()=>go(1)
+$('start').onclick=()=>go(0)
+$('step').onclick=()=>{
+ if(lab.id>=3)return go(p>=.999?0:Math.min(1,p+.125))
+ const count=lab.code.trim().split('\n').length,next=p<.43?0:Math.floor((p-.43)*count/.5)+1
+ go(next>=count?0:.43+(next+.5)*.5/count)
+}
+$('time').oninput=e=>go(e.target.value/1000)
+$('reset').onclick=()=>{labs[lab.id]=preset(lab.id);select(lab.id)}
+select(0)
+</script></html>

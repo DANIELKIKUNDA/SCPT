@@ -1,0 +1,25 @@
+name: SCPT Ateliers web
+on:
+  push:
+    branches: [test/phase18-web-v1]
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: mkdir livraison18 && node build.cjs
+      - run: npm install --prefix /tmp/runnerweb --ignore-scripts playwright-core@1.62.1
+      - run: NODE_PATH=/tmp/runnerweb/node_modules node test18.cjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-proof
+          path: screen-*.png
