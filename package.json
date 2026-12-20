@@ -1,6 +1,6 @@
 {
   "name": "scpt-v2-preview",
-  "version": "2.0.0-alpha.1",
+  "version": "2.0.0-alpha.2",
   "author": "SCPT",
   "description": "SCPT — Studio de Création Pédagogique et Technique",
   "main": "./out/main/index.js",
@@ -182,7 +182,7 @@
       "allowToChangeInstallationDirectory": false,
       "deleteAppDataOnUninstall": false,
       "shortcutName": "SCPT V2 Preview",
-      "uninstallDisplayName": "SCPT V2 Preview — Validation Phase 15",
+      "uninstallDisplayName": "SCPT V2 Preview",
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
       "runAfterFinish": false,

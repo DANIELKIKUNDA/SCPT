@@ -1,3 +1,4 @@
+import { review } from './review'
 import { analyse } from './insights'
 import { LessonSlide } from '../../../../remotion/scenes/LessonSlide'
 import { MruBoard } from '../../../../remotion/scenes/MruBoard'
@@ -23,6 +24,7 @@ export function Storyboard({pages,index,excerpt,file,hash,mode,finish}: Props) {
   const lock=useRef(false)
   const [rows,setRows]=useState<PlanItem[]>([])
   const [last,setLast]=useState(index)
+  const [targetSeconds,setTargetSeconds]=useState(0)
   const [pace,setPace]=useState(130)
   const [error,setError]=useState('')
   const [busy,setBusy]=useState(false)
@@ -93,6 +95,7 @@ export function Storyboard({pages,index,excerpt,file,hash,mode,finish}: Props) {
     dialog.current?.close()
     if (done) finish()
   }
+  const check=review(rows,pace,targetSeconds)
   const readings=rows.map(row=>analyse(row.screen))
   return <>
     <button type="button" className="btn" disabled={!hash} onClick={()=>{
@@ -123,7 +126,21 @@ export function Storyboard({pages,index,excerpt,file,hash,mode,finish}: Props) {
       {done>0 && <p role="status">Scènes ajoutées au projet · {done}</p>}
       {error && <p role="alert">{error}</p>}
       {rows.length>0 && <>
-        <strong>À ajouter · {rows.length} · Durée estimée {rows.reduce((n,row)=>n+row.seconds,0)} s</strong>
+        <section style={{background:'#edf6fb',padding:14,borderRadius:12,display:'grid',gap:8}}>
+          <strong>À ajouter · {rows.length} · Durée prévue {check.seconds} s</strong>
+          <label>Objectif pour les scènes à ajouter
+            <select aria-label="Durée cible" value={targetSeconds} disabled={busy}
+              onChange={event=>setTargetSeconds(Number(event.currentTarget.value))}>
+              <option value={0}>Sans limite</option>
+              {[30,60,90,180].map(n=><option key={n} value={n}>{n} secondes</option>)}
+            </select>
+          </label>
+          {targetSeconds>0 && <p>{check.over>0?'Dépassement de '+check.over+' s':'Temps disponible · '+(targetSeconds-check.seconds)+' s'}</p>}
+          <p>Relecture indicative à {pace} mots par minute. Les prises de voix restent à écouter.</p>
+          {check.notes.length>0 && <details><summary>Points à vérifier · {check.notes.length}</summary>
+            <ul>{check.notes.map((n,k)=><li key={k}>Scène {n.scene} · {n.message}</li>)}</ul>
+          </details>}
+        </section>
         {empty>0 && <p role="alert">Passages sans texte ignorés · {empty}</p>}
         <p>Analyse locale · {readings.filter(item=>item.visual).length} modèle(s) proposé(s), {rows.filter(row=>row.visual).length} retenu(s). Le texte reste actif tant que vous ne choisissez pas un modèle.</p>
         {rows.some(row=>row.visual) && <label>Avancement des aperçus · {percent} %

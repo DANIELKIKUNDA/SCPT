@@ -1,5 +1,5 @@
 import { PREVIEW_APP_ID } from './preview-profile'
-import { app, BrowserWindow, Menu, screen, dialog } from 'electron'
+import { app, BrowserWindow, Menu, screen, dialog, shell } from 'electron'
 import { pathToFileURL } from 'node:url'
 import { join } from 'path'
 import { logger } from './logging/logger'
@@ -24,14 +24,25 @@ function rendererLocation(): string {
   return pathToFileURL(rendererFile).href
 }
 
-// The public feed contains version metadata only. No private installer URL or token.
-async function checkPersonalUpdate(): Promise<void> {
-  await dialog.showMessageBox({
+async function showVersion(): Promise<void> {
+  const folder = app.getPath('userData')
+  const { response } = await dialog.showMessageBox({
     type: 'info',
     title: 'SCPT V2 Preview',
-    message: 'Version expérimentale privée',
-    detail: 'Cette version reste séparée du canal RC.6. Les mises à jour seront fournies par un installateur privé de validation.'
+    message: 'SCPT V2 Preview · ' + app.getVersion(),
+    detail: [
+      'Cette préversion conserve son propre catalogue, séparé de SCPT V1.',
+      'Pour mettre à jour la V2, sauvegardez vos projets, fermez SCPT puis lancez le nouvel installateur V2 Preview sous le même compte Windows. La recherche en ligne est désactivée.',
+      'Dossier des données de la V2 : ' + folder
+    ].join('\\n\\n'),
+    buttons: ['Fermer', 'Ouvrir le dossier des données'],
+    defaultId: 0,
+    cancelId: 0
   })
+  if (response === 1) {
+    const error = await shell.openPath(folder)
+    if (error) dialog.showErrorBox('Dossier inaccessible', error)
+  }
 }
 
 function createWindow(): void {
@@ -41,7 +52,7 @@ function createWindow(): void {
     height: Math.min(820, height),
     minWidth: Math.min(900, width),
     minHeight: Math.min(540, height),
-    title: 'SCPT — Studio de Création Pédagogique et Technique',
+    title: 'SCPT V2 Preview · ' + app.getVersion(),
     icon: app.isPackaged
       ? join(process.resourcesPath, 'branding', 'scpt-icon.png')
       : join(__dirname, '../../build/icon.png'),
@@ -94,7 +105,7 @@ app.whenReady().then(() => {
       { role: 'paste', label: 'Coller' }, { role: 'selectAll', label: 'Tout sélectionner' }
     ] },
     { label: 'Affichage', submenu: [{ label: 'Taille normale (Ctrl+0)', accelerator: 'CmdOrCtrl+0', click: () => { const win = BrowserWindow.getFocusedWindow(); win?.setFullScreen(false); win?.webContents.setZoomFactor(1) } }, { role: 'zoomIn', label: 'Zoom avant' }, { role: 'zoomOut', label: 'Zoom arrière' }, { type: 'separator' }, { label: 'Agrandir / restaurer la fenêtre', click: () => { const win = BrowserWindow.getFocusedWindow(); if (win?.isMaximized()) win.unmaximize(); else win?.maximize() } }, { role: 'togglefullscreen', label: 'Plein écran (Échap pour quitter)', accelerator: 'F11' }] },
-    { label: 'Aide', submenu: [{ label: 'Premiers pas', click: () => { void dialog.showMessageBox({ type: 'info', title: 'Premiers pas avec SCPT', message: 'Créer votre première vidéo', detail: 'Créez un projet ou ouvrez l’exemple des logarithmes. Ajoutez et organisez les scènes. Utilisez ensuite l’assistant dans l’atelier de production : voix, sous-titres, formats, préparation et export MP4.' }) } }, { label: 'Vérifier les mises à jour', click: () => { void checkPersonalUpdate() } }, { label: 'À propos de SCPT', click: () => { void dialog.showMessageBox({ type: 'info', title: 'À propos de SCPT', message: 'SCPT ' + app.getVersion(), detail: 'Studio de Création Pédagogique et Technique — fonctionne localement.' }) } }] }
+    { label: 'Aide', submenu: [{ label: 'Premiers pas', click: () => { void dialog.showMessageBox({ type: 'info', title: 'Premiers pas avec SCPT', message: 'Créer votre première vidéo', detail: 'Créez un projet ou ouvrez l’exemple des logarithmes. Ajoutez et organisez les scènes. Utilisez ensuite l’assistant dans l’atelier de production : voix, sous-titres, formats, préparation et export MP4.' }) } }, { label: 'Version et mise à jour', click: () => { void showVersion() } }, { label: 'À propos de SCPT', click: () => { void dialog.showMessageBox({ type: 'info', title: 'À propos de SCPT', message: 'SCPT V2 Preview ' + app.getVersion(), detail: 'Studio de Création Pédagogique et Technique — fonctionne localement.' }) } }] }
   ]))
   registerIpcHandlers((event) => {
     const frame = event.senderFrame
