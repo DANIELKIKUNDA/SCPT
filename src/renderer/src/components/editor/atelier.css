@@ -1,0 +1,30 @@
+.vt-open{background:#125d62;color:#fff;width:calc(100% - 16px);margin:4px 8px;border:0;border-radius:7px;padding:7px;cursor:pointer;font-weight:650}
+dialog.vt{width:min(1380px,97vw);height:min(880px,94vh);max-width:98vw;max-height:98vh;padding:0;border:1px solid #34516a;background:#091827;color:#ecf4ff;border-radius:18px;margin:auto;overflow:hidden;font:14px/1.4 "Segoe UI",sans-serif}
+.vt[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.vt::backdrop{background:#041422c9}
+.vt *{box-sizing:border-box}
+.vt header,.vt footer,.vt-line{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.vt header,.vt footer{padding:12px 20px;background:#102439;justify-content:space-between}
+.vt footer{justify-content:flex-end}
+.vt h2,.vt h3{margin:1px 0;color:white;font-size:20px}
+.vt small{display:block;color:#68dfce;font:600 11px/1.6 "Segoe UI";letter-spacing:.06em}
+.vt-body{display:grid;grid-template-columns:215px minmax(0,1fr) 287px;overflow:auto;min-height:0}
+.vt nav,.vt main,.vt aside{min-width:0;overflow:auto;padding:14px;scrollbar-width:thin;scrollbar-color:#45637c #112638}
+.vt main{background:#071422}
+.vt button,.vt textarea,.vt input:not([type=checkbox]){font:inherit;color:#eaf4ff;background:#142e46;border:1px solid #32506a;border-radius:9px;padding:8px 10px}
+.vt button{cursor:pointer;font-weight:600}
+.vt button:hover,.vt button[aria-pressed=true]{border-color:#58efcf;background:#144346}
+.vt button:disabled{opacity:.5;cursor:default}
+.vt button.vt-primary{background:#59e3c8;color:#002e34}
+.vt nav button{display:block;width:100%;text-align:left;margin-top:7px}
+.vt nav .vt-pick{color:#ffd290}
+.vt label{display:block;margin:12px 0;font-weight:600}
+.vt input:not([type=checkbox]),.vt textarea{display:block;width:100%;margin:6px 0;accent-color:#58efcf;resize:vertical}
+.vt input[type=range]{padding:0;margin:12px 0}
+.vt textarea.vt-code{font:13px/1.6 Consolas,monospace;background:#061421;color:#ffda98;white-space:pre}
+.vt p{color:#b7cce0;font-size:13px}
+.vt [role=alert]{color:#ffc5b3;padding:12px}
+.vt-stage{height:clamp(195px,41vh,490px);display:grid;place-items:center;background:#081828;border-radius:12px;overflow:hidden}
+.vt-stage svg{min-height:0;max-height:100%}
+@media(max-width:960px){.vt-body{grid-template-columns:175px minmax(0,1fr)}.vt aside{grid-column:2}.vt nav{grid-row:1/3}.vt main,.vt aside{overflow:visible}.vt nav{max-height:65vh}}
+@media(max-width:620px){.vt-body{display:block}.vt nav{max-height:23vh}.vt h2{font-size:16px}.vt header,.vt footer{padding:8px}}

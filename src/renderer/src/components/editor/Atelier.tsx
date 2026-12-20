@@ -1,0 +1,112 @@
+import {useEffect,useRef,useState} from 'react'
+import {controls,decode,marker,preset,run,suggest,topics,type Lab} from '../../../../remotion/scenes/atelier'
+import {AtelierSlide} from '../../../../remotion/scenes/AtelierSlide'
+import {useEditorStore} from '../../stores/editor-store'
+import {unwrapIpc} from '../../lib/ipc'
+import './atelier.css'
+
+export function Atelier(){
+ const dialog=useRef<HTMLDialogElement>(null)
+ const current=useEditorStore(s=>s.scenes.find(x=>x.id===s.selectedSceneId))
+ const projectId=useEditorStore(s=>s.projectId)
+ const previous=current?.type==='texte'?decode(current.texteAffiche):null
+ const [lab,setLab]=useState<Lab>(preset(0))
+ const [q,search]=useState('')
+ const [p,seek]=useState(.96)
+ const [visible,show]=useState(false)
+ const [playing,play]=useState(false)
+ const [portrait,rotate]=useState(false)
+ const [busy,lock]=useState(false)
+ const [error,report]=useState('')
+ const [drafts,setDrafts]=useState<Record<number,Lab>>({})
+ const [voice,setVoice]=useState('')
+ const [voices,setVoices]=useState<Record<number,string>>({})
+ const {id,code,seconds}=lab
+ const recommended=suggest(q||[current?.titre,current?.narrationTexte,previous?'':current?.texteAffiche].join(' '))
+ const task=topics[id]
+ const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false
+ let problem=''
+ try{if(id<3)run(id,code)}catch(e){problem=(e as Error).message}
+ useEffect(()=>{
+   if(!playing)return
+   const start=performance.now()
+   const timer=setInterval(()=>{
+     const f=p+(performance.now()-start)/(1000*seconds)
+     if(f>=1)play(false)
+     seek(Math.min(1,f))
+   },50)
+   return ()=>clearInterval(timer)
+ },[playing,seconds,id]) // eslint-disable-line react-hooks/exhaustive-deps
+ function change(patch:Partial<Lab>){play(false);report('');setLab({...lab,...patch})}
+ function pick(i:number){
+   if(i===id)return
+   setDrafts({...drafts,[id]:lab});setVoices({...voices,[id]:voice})
+   play(false);setLab(drafts[i]??preset(i));setVoice(voices[i]??topics[i][3]);seek(i<3?.96:.56);report('')
+ }
+ function open(){
+   show(true)
+   const model=previous?{...previous,seconds:Math.min(60,Math.max(6,Math.round((current?.dureeMs??15000)/1000)))}:preset(Math.max(0,suggest([current?.titre,current?.narrationTexte,current?.texteAffiche].join(' '))))
+   setLab(model);setDrafts({});setVoices({});setVoice(previous?current?.narrationTexte??'':topics[model.id][3])
+   seek(model.id<3?.96:.56);report('');search('');dialog.current?.showModal()
+ }
+ function position(f:number){play(false);seek(Math.max(0,Math.min(1,f)))}
+ function advance(){
+   if(id<3){
+     const count=code.trim().split('\n').length
+     const next=p<.43?0:Math.floor((p-.43)*count/.5)+1
+     position(next>=count?0:.43+(next+.5)*.5/count)
+   }else position(p>=.99?0:p+.125)
+ }
+ async function save(edit:boolean){
+   const api=window.electronAPI
+   if(!projectId||busy||problem||!api)return
+   const texteAffiche=marker+JSON.stringify(lab)
+   if(!decode(texteAffiche)){report('Vérifiez la durée et les valeurs entières des paramètres.');return}
+   play(false);lock(true)
+   try{
+     const scene=edit?current:unwrapIpc(await api.scenesCreate({projetId:projectId,type:'texte'}))
+     if(!scene)return
+     const store=useEditorStore.getState()
+     if(!edit)store.addScene(scene)
+     store.updateScene(scene.id,{texteAffiche,dureeMs:1000*seconds,titre:edit?scene.titre:task[0],narrationTexte:voice||null,transition:{type:'none',durationMs:0}})
+     dialog.current?.close()
+   }catch(e){report((e as Error).message)}finally{lock(false)}
+ }
+ return <>
+ <button className="vt-open" type="button" onClick={open}>✦ Ateliers</button>
+ <dialog ref={dialog} className="vt" aria-label="Ateliers Volcano Tech" onCancel={e=>{if(busy)e.preventDefault()}} onClose={()=>{play(false);show(false)}}>{visible&&<>
+ <header><div><small>VOLCANO TECH   /   STUDIO</small><h2>Ateliers pédagogiques</h2></div>
+ <button disabled={busy} onClick={()=>dialog.current?.close()}>Fermer</button></header>
+ <div className="vt-body">
+ <nav aria-label="Disciplines">
+ <input aria-label="Rechercher un sujet" type="search" value={q} placeholder="Moteur, Java, poutre…" onChange={e=>search(e.target.value)}/>
+ {recommended>=0&&<button className="vt-pick" onClick={()=>pick(recommended)}>Suggestion · {topics[recommended][0]}</button>}
+ {topics.map(([name,group,words],i)=>[name,group,words].join(' ').toLowerCase().includes(q.toLowerCase().trim())?
+ <button key={i} aria-pressed={i===id} onClick={()=>pick(i)}><small>{group}</small>{name}</button>:null)}
+ {q&&<button onClick={()=>search('')}>Voir tous les ateliers</button>}
+ </nav>
+ <main>
+ <div className="vt-stage">{problem?<p role="alert">{problem}</p>:<AtelierSlide lab={lab} p={p} portrait={portrait} reduced={reduced}/>}</div>
+ <input type="range" aria-label="Position dans la scène" min="0" max="1000" value={Math.round(p*1000)} onChange={e=>position(+e.target.value/1000)}/>
+ <div className="vt-line">
+ <button disabled={!!problem} onClick={()=>{if(!playing&&p>=.95)seek(0);play(!playing)}}>{playing?'Pause':'Lire'}</button>
+ <button onClick={()=>position(0)}>Début</button><button disabled={!!problem} onClick={advance}>Pas suivant</button>
+ <button aria-pressed={portrait} onClick={()=>rotate(!portrait)}>Portrait</button></div>
+ <label>Narration proposée<textarea rows={3} maxLength={2000} value={voice} onChange={e=>setVoice(e.target.value)}/></label>
+ </main>
+ <aside>
+ <small>RÉGLAGES</small><h3>{task[0]}</h3>
+ {id<3&&<><label>Extrait à exécuter<textarea rows={7} spellCheck={false} className="vt-code" maxLength={230} value={code} onChange={e=>{change({code:e.target.value});seek(0)}}/></label>
+ <button disabled={!!problem} onClick={()=>{seek(1);play(false)}}>Exécuter</button>
+ <p>Interpréteur pédagogique local. Entiers, déclarations uniques, +, −, * et affichage. Une opération par ligne. Aucun accès système.</p></>}
+ {(controls[id]??[]).map(([name,min,max],i)=><label key={name}>{name} · {i?lab.b:lab.a}<input type="range" min={min} max={max} value={i?lab.b:lab.a} onChange={e=>change(i?{b:+e.target.value}:{a:+e.target.value})}/></label>)}
+ <label>Durée · {seconds} s<input type="range" min="6" max="60" value={seconds} onChange={e=>change({seconds:+e.target.value})}/></label>
+ {id>=3&&<label><input type="checkbox" checked={lab.focus} onChange={e=>change({focus:e.target.checked})}/> Zoom progressif</label>}
+ <p>Vérifiez la durée après la génération de la voix. Le format d’export se règle dans Formats.</p>
+ </aside></div>
+ <footer>{error&&<span role="alert">{error}</span>}
+ {previous&&previous.id===id&&<button disabled={busy||!!problem} onClick={()=>void save(true)}>Modifier cette scène</button>}
+ <button className="vt-primary" disabled={busy||!!problem} onClick={()=>void save(false)}>Ajouter une scène</button>
+ </footer>
+ </>}</dialog></>
+}
