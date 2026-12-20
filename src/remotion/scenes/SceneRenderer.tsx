@@ -1,3 +1,5 @@
+import {decode} from './atelier'
+import {AtelierSlide} from './AtelierSlide'
 import { LessonSlide } from './LessonSlide'
 import { readLesson } from './lesson'
 import { readMotion } from './mru'
@@ -31,6 +33,17 @@ export function SceneRenderer({ scene, theme, durationInFrames, reduceMotion, de
   let content: JSX.Element
   switch (scene.type) {
     case 'texte': {
+      const lab=decode(scene.texteAffiche)
+      if(lab){
+        const safe=declination.safeZone
+        content=<div style={{position:'absolute',inset:0,background:'#081828'}}>
+          <div style={{position:'absolute',top:safe?.top??'4%',left:safe?.left??'4%',right:safe?.right??'4%',bottom:'16%'}}>
+            <AtelierSlide lab={{...lab,seconds:scene.dureeMs/1000}} p={durationInFrames<=1?1:frame/(durationInFrames-1)}
+              reduced={reduceMotion} portrait={declination.format!=='HORIZONTAL_16_9'}/>
+          </div>
+        </div>
+        break
+      }
       const lesson = readLesson(scene.texteAffiche)
       if (lesson) {
         const safe = declination.safeZone
