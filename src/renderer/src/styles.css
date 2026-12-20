@@ -2638,3 +2638,23 @@ html[data-reduce-motion="true"] .tool-spinner { animation:none; border-top-color
 .ai-actions button { background: var(--surface-elevated, var(--surface-soft)); color: var(--text); border: 1px solid var(--border); padding: 8px 12px; border-radius: 8px; cursor: pointer; }
 .ai-actions button:disabled { opacity: .5; cursor: not-allowed; }
 .ai-answer { border: 1px solid var(--border); border-radius: 8px; padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+
+/* Retain the toolbar's real height when labels wrap or display scaling changes. */
+.editor-left { min-height: 0; overflow: hidden; }
+.scene-list-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.scene-list-panel > .scene-list-header,
+.scene-list-panel > .scene-order-toolbar { flex: 0 0 auto; }
+.scene-list-panel > .scene-list {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 8px;
+}
