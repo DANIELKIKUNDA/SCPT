@@ -1,4 +1,4 @@
-import { lessonFormat, lessonInstruction } from './lesson'
+import { lessonFormat, lessonInstruction, selectionInstruction } from './lesson'
 import { AiAnswerSchema, AiUsageSchema } from '../../shared/validation/ai-schema'
 import { AI_PROVIDERS, isLocalProvider, isModelAllowed } from '../../shared/types/ai-providers'
 import { aiProfile } from '../../shared/types/ai-policy'
@@ -52,10 +52,10 @@ export class HttpAiAdapter implements AiAdapter {
       if (this.provider === 'gemini') headers['x-goog-api-key'] = key
       else headers.Authorization = 'Bearer ' + key
     }
-    const instruction=input.task==='lesson'?lessonInstruction:INSTRUCTION
+    const instruction=input.task==='lesson'?(this.provider==='ollama'?selectionInstruction:lessonInstruction):INSTRUCTION
     const body = this.provider === 'gemini'
       ? { systemInstruction: { parts: [{ text: instruction }] }, contents: [{ role: 'user', parts: [{ text: input.prompt }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: aiProfile(input.profile).maxOutputTokens } }
-      : { model: input.model, messages: [{ role: 'system', content: instruction }, { role: 'user', content: input.prompt }], max_tokens: aiProfile(input.profile).maxOutputTokens, temperature: input.task==='lesson'?0:0.2, stream: false, response_format: input.task==='lesson' && this.provider==='ollama' ? lessonFormat : { type: 'json_object' }, ...(this.provider === 'openrouter' ? { provider: { allow_fallbacks: false } } : {}) }
+      : { model: input.model, messages: [{ role: 'system', content: instruction }, { role: 'user', content: input.prompt }], max_tokens: aiProfile(input.profile).maxOutputTokens, temperature: input.task==='lesson'?0:0.2, stream: false, response_format: input.task==='lesson' && this.provider==='ollama' ? lessonFormat(input.prompt) : { type: 'json_object' }, ...(this.provider === 'openrouter' ? { provider: { allow_fallbacks: false } } : {}) }
     try {
       const response = await this.http(url, { method: 'POST', headers, body: JSON.stringify(body), redirect: 'error', signal })
       if (!response.ok) {

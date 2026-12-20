@@ -19,6 +19,12 @@ describe('Lecture pédagogique',()=>{
       expect(()=>validateAdvice({...answer,...patch},passage.excerpt)).toThrow()
     }
   })
+  it('limite la sélection du moteur aux termes du cours',()=>{
+    const choice={mot:'voiture',action:'identifier',amorce:'observer'}
+    const result=validateAdvice(choice,passage.excerpt)
+    expect(result.question).toContain('La ____ parcourt')
+    expect(()=>validateAdvice({...choice,mot:'camion'},passage.excerpt)).toThrow()
+  })
   it('transmet uniquement le passage et le niveau',()=>{
     expect(JSON.parse(lessonPrompt(passage))).toEqual({niveau:'secondaire',passage:passage.excerpt})
     expect(lessonRequest.safeParse({...passage,file:'secret.docx'}).success).toBe(false)
@@ -64,6 +70,7 @@ if(process.env.SCPT_MODEL_SMOKE==='1'){
       task:'lesson',prompt:lessonPrompt(source)},true)
     console.log('SCPT SYNTHETIC RESULT',result.answer)
     const validated=validateAdvice(JSON.parse(result.answer),source.excerpt)
+    console.log('SCPT SYNTHETIC RESULT EXPANDED',JSON.stringify(validated))
     expect(validated.oral.endsWith(source.excerpt)).toBe(true)
     expect(validated.question).toMatch(/Terre|Soleil/iu)
     expect(router.remoteAttempts).toBe(0)
