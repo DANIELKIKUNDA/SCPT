@@ -51,7 +51,7 @@ export function SceneRenderer({ scene, theme, durationInFrames, reduceMotion, de
           <div style={{position:'absolute',top:safe?.top ?? '5%',left:safe?.left ?? '4%',
             right:safe?.right ?? '4%',bottom:'20%'}}>
             <LessonSlide lesson={lesson} elapsed={reduceMotion && ['Solide 3D','Graphique','Optique'].includes(lesson.format)
-              ? Math.floor(4 * frame / Math.max(1,durationInFrames-1)) * lesson.seconds / 4 : frame / fps}
+              ? Math.floor(4 * frame / Math.max(1,durationInFrames-1)) * lesson.seconds / 4 : (frame / Math.max(1,durationInFrames-1))*lesson.seconds}
               portrait={declination.format !== 'HORIZONTAL_16_9'}/>
           </div>
         </div>

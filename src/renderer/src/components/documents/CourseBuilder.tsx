@@ -1,4 +1,5 @@
-import {useRef,useState} from 'react'
+import {clock,guide,topics} from '../../../../remotion/scenes/atelier'
+import {useEffect,useRef,useState} from 'react'
 import {BookOpen,ArrowRight,X} from 'lucide-react'
 import {extract,type Passage} from './extract'
 import {digest} from './digest'
@@ -28,6 +29,21 @@ export function CourseBuilder(){
  const [done,count]=useState(0)
  const [ignored,skip]=useState(0)
  const row=rows[index]
+ const [playing,play]=useState(false)
+ const cues=row?.animate&&row.lab?clock(row.lab):[]
+ const narration=row?.voice.split(/\r?\n/u).filter(line=>line.trim())??[]
+ const aligned=narration.length===cues.length-1
+ const active=Math.min(cues.length-2,cues.filter(t=>t<=p/100).length-1)
+ useEffect(()=>{
+   if(!playing||!row||!open||!row.animate||!valid(row)){play(false);return}
+   const start=performance.now()
+   const timer=setInterval(()=>{
+     const next=(performance.now()-start)/(10*row.seconds)
+     seek(Math.min(100,next))
+     if(next>=100)play(false)
+   },60)
+   return ()=>clearInterval(timer)
+ },[playing,row,open])
  const dirty=useEditorStore(s=>s.isDirty)
  const project=useEditorStore(s=>s.projectId)
  const seconds=rows.reduce((a,b)=>a+b.seconds,0)
@@ -60,7 +76,12 @@ export function CourseBuilder(){
    }catch(e){report(e instanceof Error?e.message:'Découpage impossible.')}
  }
  function change(patch:Partial<Draft>){
+   play(false)
    const item={...row,...patch}
+   if(row.lab?.directed&&patch.animate!==undefined){
+     if(!patch.animate&&row.voice===guide(row.lab).join('\n'))item.voice=row.source
+     if(patch.animate&&row.voice===row.source)item.voice=guide(row.lab).join('\n')
+   }
    if(patch.voice!==undefined||patch.animate!==undefined)item.seconds=duration(item,pace)
    set(rows.map((x,i)=>i===index?item:x))
  }
@@ -112,20 +133,31 @@ export function CourseBuilder(){
  <textarea rows={7} maxLength={60000} value={text} onChange={e=>write(e.target.value)} placeholder="Séparez les idées par une ligne vide. Regroupez les lignes d’un programme dans un même paragraphe."/></label>}
  <div className="course-range"><label>Débit de lecture<select value={pace} onChange={e=>rate(+e.target.value)}><option value={100}>Lent · 100 mots/min</option><option value={130}>Modéré · 130 mots/min</option><option value={160}>Rapide · 160 mots/min</option></select></label>
  <label><input type="checkbox" checked={short} onChange={e=>condense(e.target.checked)}/> Afficher la première phrase des paragraphes simples et lire la suite</label></div>
+ <details className="course-guidance"><summary>Comment obtenir un schéma animé ?</summary>
+ <p>Utilisez un paragraphe par situation, avec les unités. Modifiez les nombres selon votre cours.</p>
+ <pre>{['Loi d’Ohm : U = 18 V, R = 6 Ω','MRU : v = 18 m/s, t = 12 s','Alésage = 76 mm, course = 80 mm','Engrenages : menante = 18 dents, menée = 36 dents, 600 tr/min','Transformateur : primaire = 120 spires, secondaire = 60 spires, 24 V','Poutre sur deux appuis : charge centrale = 12 kN, portée = 4 m','Moteur synchrone : f = 50 Hz, 2 paires de pôles','Latitude = -12°, longitude = 27°','y = 2x + 3','Addition binaire : 1011 + 0110','Cycle à quatre temps'].join('\n\n')}</pre>
+ </details>
  <p>Traitement local · 30 scènes maximum par lot. Relisez le résultat avant de l’ajouter.</p>
  </section>:row?<section className="course-edit">
- <nav aria-label="Ordre des scènes">{rows.map((item,i)=><button key={i} disabled={busy} aria-pressed={i===index} onClick={()=>{select(i);seek(90)}}>{i+1} · {item.title}<small>{item.origin} · {item.seconds} s {!valid(item)&&' · à corriger'}</small></button>)}</nav>
+ <nav aria-label="Ordre des scènes">{rows.map((item,i)=><button key={i} disabled={busy} aria-pressed={i===index} onClick={()=>{play(false);select(i);seek(90)}}>{i+1} · {item.title}<small>{item.origin} · {item.seconds} s {!valid(item)&&' · à corriger'}</small></button>)}</nav>
  <main>
  <div className="course-preview">{row.animate&&row.lab?<AtelierSlide lab={{...row.lab,seconds:row.seconds}} p={p/100}/>:row.animate&&row.visual?.lesson?<LessonSlide lesson={{...row.visual.lesson,seconds:row.seconds}} elapsed={row.seconds*p/100}/>:row.animate&&row.visual?.motion?<MruBoard model={row.visual.motion} fraction={p/100}/>:<pre>{row.screen}</pre>}</div>
- {row.animate&&<input aria-label="Explorer le visuel" type="range" value={p} onChange={e=>seek(+e.target.value)}/>}
+ {row.animate&&<input aria-label="Explorer le visuel" type="range" value={p} step="0.01" onChange={e=>{play(false);seek(+e.target.value)}}/>}
+ {row.animate&&<div className="course-rehearse">
+ <button disabled={busy||!valid(row)} onClick={()=>{if(!playing)seek(0);play(!playing)}}>{playing?'Pause':'Lire depuis le début'}</button>
+ {aligned&&cues.slice(0,-1).map((t,i)=><button aria-pressed={i===active} key={i} title={narration[i]} onClick={()=>{play(false);seek(Math.min(100,t*100+.01))}}>{i+1}</button>)}
+ {aligned&&<div aria-live="polite">{narration[active]}</div>}
+ <small>Aperçu sans son · {aligned?'repères estimés. Pour les ajuster, générez la voix avec minutage.':row.lab?'Gardez une ligne de narration par étape pour synchroniser la voix.':'durée estimée'}</small>
+ </div>}
  <details><summary>Source · {row.origin}</summary><pre>{row.source}</pre></details>
  <div className="course-range"><button disabled={busy||!index} onClick={()=>move(-1)}>Monter</button><button disabled={busy||index===rows.length-1} onClick={()=>move(1)}>Descendre</button>
  <button disabled={busy||rows.length===1} onClick={()=>{set(rows.filter((_,i)=>i!==index));select(Math.min(index,rows.length-2))}}>Retirer</button></div>
  </main>
  <fieldset disabled={busy}>
  <label>Titre de la scène<input maxLength={300} value={row.title} onChange={e=>change({title:e.target.value})}/></label>
- {(row.visual||row.lab)&&<label><input type="checkbox" checked={row.animate} onChange={e=>change({animate:e.target.checked})}/> Animation · {row.visual?.name??'Programme pas à pas'}</label>}
- {row.animate?<p>{row.visual?.reason??'Simulation locale du code fourni. Vérifiez les valeurs calculées.'}</p>:<label>Texte à l’écran<textarea rows={4} maxLength={20000} value={row.screen} onChange={e=>change({screen:e.target.value,lab:undefined,visual:undefined})}/></label>}
+ {(row.visual||row.lab)&&<label><input type="checkbox" checked={row.animate} onChange={e=>change({animate:e.target.checked})}/> Animation · {row.visual?.name??(row.lab?.directed?topics[row.lab.id][0]:'Programme pas à pas')}</label>}
+ {row.animate?<p>{row.reason??row.visual?.reason??'Simulation locale du code fourni. Vérifiez les valeurs calculées.'}</p>:<label>Texte à l’écran<textarea rows={4} maxLength={20000} value={row.screen} onChange={e=>change({screen:e.target.value,lab:undefined,visual:undefined})}/></label>}
+ {!row.lab&&row.reason&&<p role="status">{row.reason}</p>}
  <label>Narration proposée<textarea rows={5} maxLength={20000} value={row.voice} onChange={e=>change({voice:e.target.value})}/></label>
  <label>Durée estimée en secondes<input type="number" min={4} max={row.animate&&row.lab?60:300} value={row.seconds} onChange={e=>change({seconds:+e.target.value})}/></label>
  {!valid(row)&&<p role="alert">Complétez les textes et vérifiez la durée. Un programme animé demande 6 à 60 secondes.</p>}
