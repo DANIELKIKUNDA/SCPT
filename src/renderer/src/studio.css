@@ -1,0 +1,33 @@
+.home-shell [hidden]{display:none!important}
+.home-main{max-width:1420px;margin:auto;padding:clamp(16px,3vw,38px)}
+.launchpad{display:grid;grid-template-columns:minmax(310px, .75fr) minmax(0,1.35fr);align-items:center;gap:4%;padding:clamp(24px,3vw,48px);margin-bottom:24px;border:1px solid #304b64;border-radius:24px;background:radial-gradient(ellipse at 95% 80%,#144851,transparent 55%),linear-gradient(115deg,#102237,#081624);color:#f5faff;box-shadow:0 16px 34px #05132122}
+.launch-copy>span,.first-copy span{font-size:11px;font-weight:750;letter-spacing:.16em;color:#66efd4}
+.launch-copy h1{font-size:clamp(32px,3.5vw,56px);line-height:1.05;letter-spacing:-.04em;margin:14px 0 22px;color:#fff;max-width:12em}
+.launchpad .btn-primary{background:#62ebcf;color:#052735;border:0;box-shadow:none;padding:13px 21px}
+.launchpad .btn-primary:hover{background:#a1ffe8}
+.model-choice{display:grid;gap:10px;margin-top:24px;border-top:1px solid #385166;padding-top:18px;font-size:14px;color:#c6d8eb}
+.model-choice select,.vt-art select{width:100%;min-width:0;padding:10px;background:#122d44;color:white;border-radius:9px;border:1px solid #47617a}
+.model-choice button{justify-self:start;display:flex;align-items:center;gap:10px;color:#6bf1d3;background:none;border:0;padding:4px 0;cursor:pointer;font-weight:650}
+.model-choice button:hover{text-decoration:underline}
+.launch-preview{background:#081828;border-radius:18px;overflow:hidden;border:1px solid #35546b;box-shadow:0 18px 40px #0003}
+.launch-preview svg{display:block;height:auto}
+.launch-preview label{display:flex;align-items:center;padding:14px 20px;color:#d6e5f6;gap:14px;font-size:13px;border-top:1px solid #253d54}
+.launch-preview input{flex:1;min-width:50px;accent-color:#66efd4;cursor:ew-resize}
+.launch-preview output{font-variant-numeric:tabular-nums;min-width:43px}
+#preferences{width:min(100%,850px);margin:auto;max-height:none;position:static}
+.starting .editor-center,.starting .editor-right,.starting .scene-order-toolbar,.starting .scene-list{display:none!important}
+.starting .editor-left{grid-column:1/-1;overflow:auto;background:radial-gradient(ellipse at 30% 0,#174157,#081827 85%)}
+.starting .scene-list-panel{display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:16px;max-width:860px;margin:auto;padding:20px;height:auto;min-height:100%;background:transparent;color:#fff;overflow:visible}
+.first-copy{grid-column:1/-1}
+.first-copy h2{font-size:26px;margin:4px 0;color:#fff}
+.starting .scene-list-panel>div:nth-child(2),.starting .scene-list-panel>div:nth-child(3){background:#112e47;color:white;border:1px solid #345473;border-radius:14px;display:grid;padding:18px;gap:13px;align-content:center;font-size:16px;text-transform:none}
+.starting .scene-create-controls{display:flex;gap:8px}
+.starting .scene-create-controls select{flex:1;min-width:0;max-width:100%;background:#0c2139;color:#fff;border:1px solid #46647c;border-radius:8px;padding:6px}
+.starting .scene-create-controls .icon-btn,.starting .vt-open{display:flex;justify-content:center;align-items:center;padding:10px;width:auto;height:auto;gap:6px;background:#58efcf;color:#042536;border-radius:8px;font-size:14px;font-weight:650;margin:0;cursor:pointer}
+.starting .vt-open{width:100%;background:#204966;color:white}
+.starting .vt-open:hover{background:#196268}
+.vt-art{border-block:1px solid #37546a;padding:12px 0}
+.vt-art summary{cursor:pointer;color:#75efd5;font-weight:650}
+.vt-art select{margin-top:6px}
+.home-shell :focus-visible,.editor-workspace :focus-visible{outline:3px solid #3daccd;outline-offset:2px}
+@media(max-width:920px){.launchpad{grid-template-columns:1fr;gap:20px}.launch-copy h1{max-width:none}.home-topbar{flex-wrap:wrap;height:auto}.starting .scene-list-panel{grid-template-columns:1fr}}

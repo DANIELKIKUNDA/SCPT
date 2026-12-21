@@ -88,3 +88,19 @@ describe('Sciences appliquées',()=>{
    expect(draw(preset(id),1).shapes.map(s=>s.content).join(' ').replace(/\s+/g,' ')).toContain(result)
  })
 })
+
+describe('Direction artistique',()=>{
+ it('préserve le contenu, le style et les repères mesurés',()=>{
+   const lab=preset(16)
+   const look={heading:'Vitesse',question:'Qui tourne vite ?',brand:'Atelier B',accent:'iris',cinema:true} as const
+   const data={...lab,look,partMs:guide(lab).map(()=>2000)}
+   expect(decode(marker+JSON.stringify(data))).toEqual(data)
+   for(const portrait of [true,false]){
+     const svg=JSON.stringify(draw(data,.5,portrait))
+     for(const s of ['Vitesse','Qui tourne vite','Atelier B','#c7afff'])expect(svg).toContain(s)
+   }
+   for(const bad of [{heading:12},{accent:'constructor'},{brand:'x'.repeat(23)},{cinema:0}]){
+     expect(decode(marker+JSON.stringify({...data,look:{...look,...bad}}))).toBeNull()
+   }
+ })
+})

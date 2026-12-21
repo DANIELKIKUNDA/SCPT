@@ -16,6 +16,7 @@ import { FinalExportPanel } from '../final-export/FinalExportPanel'
 import { ReliabilityPanel } from '../reliability/ReliabilityPanel'
 
 interface EditorWorkspaceProps {
+  initial?: number
   project: ProjectDto
   reduceMotion: boolean
   onRestored: (error?: string) => Promise<void>
@@ -23,7 +24,7 @@ interface EditorWorkspaceProps {
   onSave: () => Promise<void>
 }
 
-export function EditorWorkspace({ project, reduceMotion, onClose, onSave, onRestored }: EditorWorkspaceProps): JSX.Element {
+export function EditorWorkspace({ initial, project, reduceMotion, onClose, onSave, onRestored }: EditorWorkspaceProps): JSX.Element {
   const [toolsExpanded, setToolsExpanded] = useState(false)
   const [guideVisible, setGuideVisible] = useState(true)
   const [medias, setMedias] = useState<MediaDto[]>([])
@@ -191,8 +192,8 @@ export function EditorWorkspace({ project, reduceMotion, onClose, onSave, onRest
 
       {error && <div className="editor-error" role="alert">{error}</div>}
 
-      <main className="editor-layout">
-        <aside className="editor-left"><SceneList /></aside>
+      <main className={scenes.length?'editor-layout':'editor-layout starting'}>
+        <aside className="editor-left"><SceneList initial={initial} reduced={reduceMotion} /></aside>
         <section className="editor-center"><PreviewPanel medias={medias} reduceMotion={reduceMotion} subtitles={subtitleTrack} showSubtitles={showSubtitles} declination={selectedDeclinaison} /></section>
         <aside className="editor-right"><SceneProperties refreshMedia={loadMedias} /></aside>
         <section className="editor-bottom">
@@ -248,7 +249,7 @@ export function EditorWorkspace({ project, reduceMotion, onClose, onSave, onRest
             ><ShieldCheck size={14} /> Fiabilité</button>
           </div>
           {guideVisible && <div className="production-guide" aria-label="Assistant de production">
-            <div><strong>{scenes.length === 0 ? 'Commencez par créer une scène' : `${guideIndex + 1}/7 · ${step.title}`}</strong><small>{scenes.length === 0 ? 'Dans Scènes (à gauche), choisissez un type puis cliquez sur +. La narration vient après.' : step.hint}</small></div>
+            <div><strong>{scenes.length === 0 ? 'Commencez par créer une scène' : `${guideIndex + 1}/7 · ${step.title}`}</strong><small>{scenes.length === 0 ? 'Choisissez un atelier ou créez une scène libre. Vous pourrez ensuite ajouter votre voix.' : step.hint}</small></div>
             <div className="production-guide-actions">
               <button className="btn btn-sm" disabled={guideIndex === 0} onClick={() => setBottomTab(guideSteps[guideIndex - 1]!.tab)}>Précédent</button>
               <button className="btn btn-sm btn-primary" disabled={guideIndex === guideSteps.length - 1} onClick={() => setBottomTab(guideSteps[guideIndex + 1]!.tab)}>Suivant</button>

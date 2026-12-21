@@ -1,11 +1,14 @@
 import { saveEditor } from './stores/save-editor'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Archive, ArrowRight, Clapperboard, Film, FolderOpen, MonitorPlay, Moon, Plus, Settings2, Sparkles, Sun, WandSparkles } from 'lucide-react'
+import { Archive, ArrowRight, Clapperboard, Film, MonitorPlay, Moon, Plus, Settings2, Sun } from 'lucide-react'
 import type { ProjectDto, ProjectSummaryDto } from '../../shared/types/electron-api'
 import { AiSettings } from './components/ai/AiSettings'
 import { EditorWorkspace } from './components/editor/EditorWorkspace'
 import { unwrapIpc } from './lib/ipc'
 import { useEditorStore } from './stores/editor-store'
+
+import {topics,preset,standardLook} from '../../remotion/scenes/atelier'
+import {AtelierSlide} from '../../remotion/scenes/AtelierSlide'
 
 function App(): JSX.Element {
   const [pingStatus, setPingStatus] = useState('vérification…')
@@ -14,7 +17,7 @@ function App(): JSX.Element {
   const [reduceMotion, setReduceMotion] = useState(false)
   const [projects, setProjects] = useState<ProjectSummaryDto[]>([])
   const [projectsLoading, setProjectsLoading] = useState(false)
-  const [homeView, setHomeView] = useState<'home' | 'projects'>('home')
+  const [homeView, setHomeView] = useState<'home' | 'projects' | 'settings'>('home')
   const [projectQuery, setProjectQuery] = useState('')
   const [activeProject, setActiveProject] = useState<ProjectDto | null>(null)
   const [creatingProject, setCreatingProject] = useState(false)
@@ -27,7 +30,22 @@ function App(): JSX.Element {
   const [formPublic, setFormPublic] = useState('')
   const [formLangue, setFormLangue] = useState('fr')
   const [formError, setFormError] = useState<string | null>(null)
-  const [showOnboarding, setShowOnboarding] = useState(() => localStorage.getItem('scpt:onboarding-complete') !== '1')
+  const [sample, choose] = useState(() => {
+    const saved = Number(localStorage.getItem('scpt:topic') ?? 16)
+    return Number.isInteger(saved) && topics[saved] ? saved : 0
+  })
+  const [position, seek] = useState(60)
+  const [starter, startWith] = useState<number>()
+  const [launch, setLaunch] = useState<number>()
+  function begin(id?:number) {
+    startWith(id)
+    const topic = id === undefined ? undefined : topics[id]
+    setFormTitre(topic?.[0] ?? '')
+    setFormType(topic?.[1] ?? '')
+    setFormObjectif(topic?.[3] ?? '')
+    setFormPublic('')
+    setShowCreateForm(true)
+  }
 
   useEffect(() => {
     const dialog = createDialog.current
@@ -119,11 +137,6 @@ function App(): JSX.Element {
     }
   }
 
-  function completeOnboarding(): void {
-    localStorage.setItem('scpt:onboarding-complete', '1')
-    setShowOnboarding(false)
-  }
-
   async function handleThemeChange(newTheme: string): Promise<void> {
     const api = window.electronAPI
     if (!api) return
@@ -135,7 +148,7 @@ function App(): JSX.Element {
     }
   }
 
-  async function openProject(projectId: string): Promise<void> {
+  async function openProject(projectId: string, initial?:number): Promise<void> {
     const api = window.electronAPI
     if (!api) return
     setFormError(null)
@@ -147,6 +160,7 @@ function App(): JSX.Element {
         setProjectId(projectId)
         setScenes(scenes)
         selectScene(scenes[0]?.id ?? null)
+        setLaunch(initial)
         setActiveProject(project)
       } catch (error) {
         await api.projectsClose(projectId)
@@ -157,14 +171,14 @@ function App(): JSX.Element {
     }
   }
 
-  async function handleCreateProject(example = false): Promise<void> {
+  async function handleCreateProject(): Promise<void> {
     const api = window.electronAPI
     if (!api || creatingProject) return
     setCreatingProject(true)
     setFormError(null)
 
     try {
-      const created = unwrapIpc(await api.projectsCreate(example ? { example: 'logarithmes' } : {
+      const created = unwrapIpc(await api.projectsCreate({
         titre: formTitre,
         type: formType,
         objectif: formObjectif,
@@ -177,7 +191,7 @@ function App(): JSX.Element {
       setFormObjectif('')
       setFormPublic('')
       await loadProjects()
-      await openProject(created.id)
+      await openProject(created.id,starter)
     } catch (error) {
       setFormError(error instanceof Error ? error.message : 'Erreur de création')
     } finally {
@@ -219,7 +233,7 @@ function App(): JSX.Element {
       setHomeView('projects')
       setProjectQuery('')
       await loadProjects()
-      if (createAfter) setShowCreateForm(true)
+      if (createAfter) begin()
     } catch (error) {
       useEditorStore.getState().setError(error instanceof Error ? error.message : 'Fermeture du projet impossible')
     }
@@ -238,7 +252,7 @@ function App(): JSX.Element {
       } else if (command === 'new-project') {
         if (activeProject) {
           void closeEditor(true)
-        } else setShowCreateForm(true)
+        } else begin()
       }
     })
   })
@@ -247,6 +261,7 @@ function App(): JSX.Element {
     return (
       <EditorWorkspace
         project={activeProject}
+        initial={launch}
         reduceMotion={reduceMotion}
         onClose={() => closeEditor()}
         onRestored={async (error) => {
@@ -275,60 +290,47 @@ function App(): JSX.Element {
           <span className="app-mark"><img src="./scpt-icon.png" alt="" aria-hidden="true" /></span>
           <span><strong>SCPT</strong><small>Studio de Création Pédagogique et Technique</small></span>
         </div>
-        <nav className="home-navigation" aria-label="Navigation principale"><button aria-current={homeView === 'home' ? 'page' : undefined} onClick={() => setHomeView('home')}>Accueil</button><button aria-current={homeView === 'projects' ? 'page' : undefined} onClick={() => { setHomeView('projects'); setProjectQuery(''); void loadProjects() }}>Mes projets</button></nav>
+        <nav className="home-navigation" aria-label="Navigation principale"><button aria-current={homeView === 'home' ? 'page' : undefined} onClick={() => {setHomeView('home');setProjectQuery('')}}>Accueil</button><button aria-current={homeView === 'projects' ? 'page' : undefined} onClick={() => { setHomeView('projects'); setProjectQuery(''); void loadProjects() }}>Mes projets</button></nav>
         <div className="home-topbar-actions">
           <button className="btn btn-sm" onClick={() => void window.electronAPI?.systemResetView?.()} title="Quitter le plein écran et rétablir le zoom">Taille normale</button>
           <span className={`system-pill ${pingStatus === 'connecté' ? 'online' : ''}`}><span className="system-dot" /> Local · {pingStatus}</span>
-          <button className="topbar-icon" title="Préférences" onClick={() => { setHomeView('home'); window.setTimeout(() => document.getElementById('preferences')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' }), 0) }}><Settings2 size={17} /></button>
+          <button className="btn btn-sm" aria-pressed={homeView==='settings'} onClick={() => setHomeView('settings')}><Settings2 size={17} /> Préférences</button>
         </div>
       </header>
 
       <main className="home-main">
         {formError && <p className="error-msg" role="alert">{formError}</p>}
-        {homeView === 'home' && <section className="hero-panel">
-          <div className="hero-copy">
-            <span className="eyebrow"><Sparkles size={14} /> Studio audiovisuel hors ligne</span>
-            <h1>Transformez vos idées en <span>vidéos qui enseignent, expliquent et convainquent.</span></h1>
-            <p>Un espace de production unique pour structurer vos scènes, votre narration, vos médias, vos formats et vos exports — sans quitter votre ordinateur.</p>
-            <div className="hero-actions">
-              <button className="btn btn-primary btn-lg" onClick={() => setShowCreateForm(true)}><Plus size={18} /> Nouveau projet</button>
-              <button className="btn btn-ghost btn-lg" disabled={creatingProject} onClick={() => void handleCreateProject(true)}>Créer l’exemple « Les logarithmes »</button>
-              <button className="btn btn-ghost btn-lg" onClick={() => { setHomeView('projects'); void loadProjects() }}><FolderOpen size={18} /> Reprendre un projet</button>
-            </div>
-            <div className="hero-trust">
-              <span>Hors ligne</span><span>Multi-format</span><span>Rendu professionnel</span>
+        {homeView==='home' && <section className="launchpad">
+          <div className="launch-copy">
+            <span>VOLCANO TECH &nbsp; / &nbsp; STUDIO VIDÉO</span>
+            <h1>Quel cours préparez-vous ?</h1>
+            <button className="btn btn-primary btn-lg" onClick={()=>begin()}><Plus size={18}/> Nouveau projet</button>
+            <div className="model-choice">
+              <label htmlFor="demo">Ou partez d’un atelier · {topics.length} modèles</label>
+              <select id="demo" value={sample} onChange={event=>{
+                const id=Number(event.target.value)
+                choose(id);seek(60);localStorage.setItem('scpt:topic',String(id))
+              }}>
+                {topics.map(([name,group],i)=><option key={i} value={i}>{group} · {name}</option>)}
+              </select>
+              <button onClick={()=>begin(sample)}>Utiliser ce modèle <ArrowRight size={16}/></button>
             </div>
           </div>
-          <div className="hero-visual" aria-hidden="true">
-            <div className="studio-card studio-card-main">
-              <div className="studio-card-top"><span>APERÇU</span><span>16:9 · 1080p</span></div>
-              <div className="studio-stage"><span className="play-orb"><MonitorPlay size={28} /></span><strong>Votre histoire prend forme ici</strong><small>Scènes · Voix · Sous-titres · Médias</small></div>
-              <div className="studio-timeline"><i /><i /><i /><i /><i /></div>
-            </div>
-            <div className="floating-chip chip-one"><Film size={15} /> 9:16 prêt</div>
-            <div className="floating-chip chip-two"><WandSparkles size={15} /> Qualité premium</div>
+          <div className="launch-preview">
+            <AtelierSlide lab={{...preset(sample),look:{...standardLook,brand:localStorage.getItem('scpt:signature')??standardLook.brand}}} p={position/100} reduced={reduceMotion}/>
+            <label>Explorer la scène<input aria-label="Parcourir la scène" type="range" value={position} onChange={event=>seek(Number(event.target.value))}/><output>{position} %</output></label>
           </div>
         </section>}
-
-        {homeView === 'home' && showOnboarding && (
-          <section className="onboarding-card" aria-label="Bienvenue dans SCPT">
-            <div className="onboarding-icon"><Sparkles size={20} /></div>
-            <div className="onboarding-copy"><strong>Bienvenue dans votre studio.</strong><span>Commencez par un projet, construisez vos scènes, puis prévisualisez avant le rendu final.</span></div>
-            <div className="onboarding-steps"><span><b>1</b> Projet</span><span><b>2</b> Scènes</span><span><b>3</b> Production</span></div>
-            <button className="btn btn-sm" onClick={completeOnboarding}>Compris</button>
-          </section>
-        )}
-
-        <section className={`home-grid${homeView === 'projects' ? ' projects-view' : ''}`}>
-          <div className="projects-card" id="projects">
+        <section className="home-grid projects-view">
+          <div className="projects-card" id="projects" hidden={homeView==='settings'&&!showCreateForm || homeView==='home'&&!projects.length&&!showCreateForm}>
             <div className="section-heading">
-              <div><span className="section-kicker">ESPACE DE TRAVAIL</span><h2>{homeView === 'projects' ? 'Mes projets' : 'Vos projets'}</h2><p>Reprenez une production récente ou démarrez une nouvelle création.</p></div>
-              <button className="btn btn-primary" onClick={() => setShowCreateForm(!showCreateForm)}><Plus size={16} /> {showCreateForm ? 'Fermer' : 'Nouveau projet'}</button>
+              <div><span className="section-kicker">ESPACE DE TRAVAIL</span><h2>{homeView === 'projects' ? 'Mes projets' : 'Projets récents'}</h2></div>
+              {homeView==='projects'?<button className="btn btn-primary" onClick={()=>begin()}><Plus size={16}/> Nouveau projet</button>:<button className="btn" onClick={()=>setHomeView('projects')}>Voir tout <ArrowRight size={15}/></button>}
             </div>
 
             <dialog ref={createDialog} className="project-wizard" aria-labelledby="wizard-title" onCancel={(event) => { if (creatingProject) event.preventDefault(); else setShowCreateForm(false) }}>
               <form onSubmit={(event) => { event.preventDefault(); if (createStep === 1) setCreateStep(2); else void handleCreateProject() }}>
-                <div className="wizard-header"><span className="section-kicker">NOUVEAU PROJET · ÉTAPE {createStep}/2</span><h2 id="wizard-title">{createStep === 1 ? 'Donnons un nom à votre vidéo' : 'À qui s’adresse votre vidéo ?'}</h2><p>{createStep === 1 ? 'Choisissez un titre et un type de production.' : 'Précisez son objectif, son public et sa langue.'}</p></div>
+                <div className="wizard-header"><span className="section-kicker">NOUVEAU PROJET · ÉTAPE {createStep}/2</span><h2 id="wizard-title">{createStep === 1 ? 'Donnons un nom à votre vidéo' : 'À qui s’adresse votre vidéo ?'}</h2><p>{starter!==undefined?'Modèle · '+topics[starter][0]+' — adaptez les champs, puis personnalisez la scène dans l’atelier.':createStep === 1 ? 'Choisissez un titre et un type de production.' : 'Précisez son objectif, son public et sa langue.'}</p></div>
                 {formError && <p role="alert" className="error-msg">{formError}</p>}
                 <div className="wizard-progress"><span className="active">1 · Identité</span><span className={createStep === 2 ? 'active' : ''}>2 · Pédagogie</span></div>
                 {createStep === 1 ? <div className="form-grid">
@@ -344,14 +346,14 @@ function App(): JSX.Element {
             </dialog>
 
 
-            <div className="project-search"><label htmlFor="project-query">Rechercher un projet</label><input id="project-query" className="form-input" type="search" placeholder="Rechercher par titre ou type…" value={projectQuery} onChange={(event) => setProjectQuery(event.target.value)} /><span aria-live="polite">{visibleProjects.length} projet{visibleProjects.length !== 1 ? 's' : ''}</span></div>
+            <div className="project-search" hidden={homeView==='home'}><label htmlFor="project-query">Rechercher un projet</label><input id="project-query" className="form-input" type="search" placeholder="Rechercher par titre ou type…" value={projectQuery} onChange={(event) => setProjectQuery(event.target.value)} /><span aria-live="polite">{visibleProjects.length} projet{visibleProjects.length !== 1 ? 's' : ''}</span></div>
             {!projectsLoading && projects.length > 0 && visibleProjects.length === 0 && <p className="panel-empty">Aucun projet ne correspond à votre recherche.</p>}
             {projectsLoading && <div className="project-skeletons"><i /><i /><i /></div>}
             {!projectsLoading && projects.length === 0 && (
-              <div className="empty-state"><span className="empty-illustration"><Clapperboard size={28} /></span><strong>Votre premier projet commence ici.</strong><p>Créez une production pédagogique, technique, institutionnelle ou promotionnelle.</p><button className="btn btn-primary" onClick={() => setShowCreateForm(true)}><Plus size={16} /> Créer mon premier projet</button></div>
+              <div className="empty-state"><span className="empty-illustration"><Clapperboard size={28} /></span><strong>Votre premier projet commence ici.</strong><p>Créez une production pédagogique, technique, institutionnelle ou promotionnelle.</p><button className="btn btn-primary" onClick={() => begin()}><Plus size={16} /> Créer mon premier projet</button></div>
             )}
             <ul className="project-list premium-project-list">
-              {visibleProjects.map((project) => (
+              {(homeView==='home'?visibleProjects.slice(0,3):visibleProjects).map((project) => (
                 <li key={project.id} className={`project-item ${project.isArchived ? 'archived' : ''}`}>
                   <div className="project-thumbnail"><Film size={20} /></div>
                   <div className="project-info"><strong>{project.titre}</strong><span className="project-meta">{project.type} · {project.statut}</span><span className="project-date">Modifié le {new Date(project.updatedAt).toLocaleDateString()}</span></div>
@@ -363,7 +365,7 @@ function App(): JSX.Element {
             </ul>
           </div>
 
-          {homeView === 'home' && <aside className="settings-card" id="preferences">
+          {homeView === 'settings' && <aside className="settings-card" id="preferences">
             <div className="section-heading compact"><div><span className="section-kicker">CONFORT</span><h2>Préférences</h2></div></div>
             <div className="setting-group"><span>Apparence</span><div className="theme-switcher">
               <button className={theme === 'light' ? 'active' : ''} onClick={() => void handleThemeChange('light')} title="Thème clair"><Sun size={16} /> Clair</button>
