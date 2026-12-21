@@ -3,6 +3,8 @@ import { ChevronLeft, Save, Undo2, Mic2, Captions, Images, PanelsTopLeft, Clappe
 import type { DeclinaisonDto, MediaDto, ProjectDto, SubtitleTrackDto } from '../../../../shared/types/electron-api'
 import { unwrapIpc } from '../../lib/ipc'
 import { useEditorStore } from '../../stores/editor-store'
+import {ProductionGuide} from './ProductionGuide'
+import type {Destination} from './production'
 import { AutoSave } from './AutoSave'
 import { MediaLibrary } from './MediaLibrary'
 import { SceneList } from './SceneList'
@@ -26,7 +28,8 @@ interface EditorWorkspaceProps {
 
 export function EditorWorkspace({ initial, project, reduceMotion, onClose, onSave, onRestored }: EditorWorkspaceProps): JSX.Element {
   const [toolsExpanded, setToolsExpanded] = useState(false)
-  const [guideVisible, setGuideVisible] = useState(true)
+  const [guideVisible, setGuideVisible] = useState(()=>localStorage.getItem('scpt:guide')!=='off')
+  const [editing, setEditing] = useState(false)
   const [medias, setMedias] = useState<MediaDto[]>([])
   const [mediaLoading, setMediaLoading] = useState(false)
   const [subtitleTrack, setSubtitleTrack] = useState<SubtitleTrackDto | null>(null)
@@ -140,6 +143,21 @@ export function EditorWorkspace({ initial, project, reduceMotion, onClose, onSav
     return () => window.clearTimeout(timer)
   }, [bottomTab, loadDeclinaisons, scenes, sourceRevision])
 
+  useEffect(()=>{
+    if(!isDirty && (bottomTab==='rendering'||bottomTab==='final-export'||bottomTab==='declinaisons'))void loadDeclinaisons()
+  },[bottomTab,isDirty,loadDeclinaisons,sourceRevision])
+  function go(target:Destination){
+    setEditing(target==='scenes')
+    setToolsExpanded(target!=='scenes')
+    if(target!=='scenes')setBottomTab(target)
+    window.requestAnimationFrame(()=>{
+      if(target==='scenes'){
+        const input=document.querySelector<HTMLElement>('.editor-right textarea[name="texteAffiche"]')??document.querySelector<HTMLElement>('.editor-left .vt-open')
+        input?.focus()
+      }else document.getElementById('tab-'+target)?.focus()
+    })
+  }
+
   const guideSteps = [
     { tab: 'narration', title: 'Ajouter une voix', hint: 'Vérifiez le texte, générez ou importez une voix, écoutez-la puis choisissez la prise finale.' },
     { tab: 'subtitles', title: 'Préparer les sous-titres', hint: 'Générez les segments à partir de la narration, puis relisez et ajustez le texte.' },
@@ -153,7 +171,7 @@ export function EditorWorkspace({ initial, project, reduceMotion, onClose, onSav
   const step = guideSteps[guideIndex]!
 
   return (
-    <div className={`editor-workspace${toolsExpanded ? ' tools-expanded' : ''}`}>
+    <div className={`editor-workspace${toolsExpanded ? ' tools-expanded' : editing ? ' editing-focus' : ''}`}>
       <AutoSave />
 
       <header className="editor-topbar">
@@ -198,13 +216,14 @@ export function EditorWorkspace({ initial, project, reduceMotion, onClose, onSav
         <aside className="editor-right"><SceneProperties refreshMedia={loadMedias} /></aside>
         <section className="editor-bottom">
           <div className="production-tools-heading">
-            <span>Atelier de production</span>
+            <ProductionGuide project={project} go={go}/>
             <div>
-              <button className="btn btn-sm" onClick={() => setGuideVisible(!guideVisible)} aria-pressed={guideVisible}>Assistant</button>
-              <button className="btn btn-sm" onClick={() => setToolsExpanded(!toolsExpanded)} aria-pressed={toolsExpanded}>{toolsExpanded ? 'Afficher les scènes' : 'Agrandir les outils'}</button>
+              <button className="btn btn-sm" onClick={() => {setGuideVisible(!guideVisible);localStorage.setItem('scpt:guide',guideVisible?'off':'on')}} aria-pressed={guideVisible}>Assistant</button>
+              {!toolsExpanded&&<button className="btn btn-sm" aria-pressed={editing} onClick={()=>setEditing(!editing)}>{editing?'Vue partagée':'Agrandir le montage'}</button>}
+              <button className="btn btn-sm" onClick={() => {setEditing(false);setToolsExpanded(!toolsExpanded)}} aria-pressed={toolsExpanded}>{toolsExpanded ? 'Afficher les scènes' : 'Agrandir les outils'}</button>
             </div>
           </div>
-          <div ref={tabListRef} className="editor-bottom-tabs" role="tablist" aria-label="Chaîne de production du projet" onKeyDown={handleTabKeyDown}>
+          <div ref={tabListRef} className="editor-bottom-tabs" role="tablist" aria-label="Chaîne de production du projet" onKeyDown={handleTabKeyDown} onClick={()=>setEditing(false)}>
             <button
               className={bottomTab === 'narration' ? 'active' : ''}
               onClick={() => setBottomTab('narration')}
@@ -248,7 +267,7 @@ export function EditorWorkspace({ initial, project, reduceMotion, onClose, onSav
               aria-selected={bottomTab === 'reliability'} id="tab-reliability" aria-controls="panel-reliability" tabIndex={bottomTab === 'reliability' ? 0 : -1}
             ><ShieldCheck size={14} /> Fiabilité</button>
           </div>
-          {guideVisible && <div className="production-guide" aria-label="Assistant de production">
+          {!editing && guideVisible && <div className="production-guide" aria-label="Assistant de production">
             <div><strong>{scenes.length === 0 ? 'Commencez par créer une scène' : `${guideIndex + 1}/7 · ${step.title}`}</strong><small>{scenes.length === 0 ? 'Choisissez un atelier ou créez une scène libre. Vous pourrez ensuite ajouter votre voix.' : step.hint}</small></div>
             <div className="production-guide-actions">
               <button className="btn btn-sm" disabled={guideIndex === 0} onClick={() => setBottomTab(guideSteps[guideIndex - 1]!.tab)}>Précédent</button>
@@ -279,9 +298,9 @@ export function EditorWorkspace({ initial, project, reduceMotion, onClose, onSav
                 sourceDirty={isDirty}
               />
             ) : bottomTab === 'rendering' ? (
-              <RenderingPanel project={project} declinaisons={declinaisons} />
+              <RenderingPanel go={go} dirty={isDirty} project={project} declinaisons={declinaisons} />
             ) : bottomTab === 'final-export' ? (
-              <FinalExportPanel project={project} declinaisons={declinaisons} />
+              <FinalExportPanel go={go} dirty={isDirty} project={project} declinaisons={declinaisons} />
             ) : bottomTab === 'reliability' ? (
               <ReliabilityPanel project={project} onRestored={onRestored} />
             ) : (
