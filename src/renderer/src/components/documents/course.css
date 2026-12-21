@@ -1,0 +1,34 @@
+.course-open{display:flex;justify-content:center;align-items:center;gap:7px;background:#163855;border:1px solid #376785;color:#dcf9ff;font:600 14px "Segoe UI",sans-serif;width:calc(100% - 16px);margin:3px 8px;padding:7px;border-radius:8px;cursor:pointer}
+.starting .course-open{width:100%;margin:0;color:#102738;background:#67ead3}
+.course-open:hover{background:#205a6a;color:white}
+dialog.course{padding:0;margin:auto;border:1px solid #35536a;border-radius:20px;background:#091827;color:#edf6ff;width:min(1240px,96vw);max-width:98vw;max-height:95vh;font:14px/1.45 "Segoe UI",sans-serif;overflow:hidden}
+dialog.course[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.course::backdrop{background:#021021ce;backdrop-filter:blur(4px)}
+.course header,.course footer,.course-range,.course button{display:flex;align-items:center;gap:10px}
+.course header,.course footer{justify-content:space-between;background:#102941;padding:14px 22px;flex-wrap:wrap}
+.course footer div{margin-right:auto;max-width:55%;color:#ffe3ae}
+.course small{display:block;color:#65e5ce;font:650 11px/1.7 "Segoe UI",sans-serif;letter-spacing:.05em}
+.course h2{color:white;margin:2px 0 0;font-size:22px}
+.course button,.course textarea,.course select,.course input:not([type=checkbox]){border:1px solid #375571;border-radius:9px;background:#122c45;color:#eff8ff;padding:9px 12px;font:inherit}
+.course textarea,.course select,.course input:not([type=checkbox]){display:block;width:100%;margin-top:5px;resize:vertical;accent-color:#61edd2}
+.course label{display:block;font-weight:600;margin:10px 0}
+.course button,.course summary{cursor:pointer;font-weight:650}
+.course button:hover,.course button[aria-pressed=true]{border-color:#69eacf;background:#16434f}
+.course button.course-primary{background:#62ebcf;color:#052c35}
+.course .course-input{width:min(760px,99%);padding:16px 26px;margin:auto;overflow:auto;max-height:68vh}
+.course-file{color:#71efd3}
+.course-range{flex-wrap:wrap}
+.course-range label{flex:1;min-width:130px}
+.course pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;font:inherit;max-height:180px;overflow:auto}
+.course-edit{display:grid;grid-template-columns:215px minmax(0,1fr) 310px;height:64vh;min-height:0}
+.course-edit nav,.course-edit main,.course-edit fieldset{min-width:0;margin:0;padding:14px;overflow:auto;border:none;scrollbar-width:thin}
+.course-edit nav button{width:100%;display:block;margin-bottom:8px;text-align:left;overflow-wrap:anywhere}
+.course-edit main{background:#061220}
+.course-edit details{padding:14px 0;color:#b2d7ed}
+.course-preview{background:#112b44;border-radius:15px;display:grid;align-items:center;aspect-ratio:1.9;overflow:hidden}
+.course-preview svg{width:100%;height:100%;max-height:34vh}
+.course-preview pre{font-size:21px;padding:16px;text-align:center;line-height:1.45}
+.course p{color:#bdd2e7}
+.course p[role=alert]{color:#ffbd91}
+@media(max-width:960px){.course-edit{grid-template-columns:180px 1fr 255px}.course-edit nav,.course-edit main,.course-edit fieldset{padding:8px}}
+@media(max-width:740px){.course-edit{display:block;overflow:auto}.course-edit nav{max-height:140px}.course footer div{max-width:100%}}
