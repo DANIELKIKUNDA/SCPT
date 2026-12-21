@@ -1,3 +1,4 @@
+import {canSolve,stages} from '../../../../remotion/scenes/exercise'
 import {useEffect,useRef,useState} from 'react'
 import {standardLook,type Look,controls,decode,marker,guide,clock,phases,preset,run,suggest,topics,type Lab} from '../../../../remotion/scenes/atelier'
 import {AtelierSlide} from '../../../../remotion/scenes/AtelierSlide'
@@ -55,7 +56,7 @@ export function Atelier({initial,reduceMotion}:{initial?:number;reduceMotion?:bo
    play(false);report('')
    const next={...lab,...patch}
    if(patch.focus===undefined&&!patch.look)next.partMs=undefined
-   if(!custom){
+   if(!custom||(lab.worked&&voice===script)){
      try{setVoice(guide(next).join('\n'))}catch{setVoice('')}
    }
    setLab(next)
@@ -78,7 +79,7 @@ export function Atelier({initial,reduceMotion}:{initial?:number;reduceMotion?:bo
  }
  function position(f:number){play(false);seek(Math.max(0,Math.min(1,f)))}
  function advance(){
-   if(id<3||id===3||id===6||id===12||id>=14){
+   if(lab.worked||id<3||id===3||id===6||id===12||id>=14){
      const next=points.find(x=>x>p+.0001&&x<1)
      position(next??0)
    }else position(p>=.99?0:p+.125)
@@ -124,7 +125,7 @@ export function Atelier({initial,reduceMotion}:{initial?:number;reduceMotion?:bo
  <button aria-pressed={portrait} onClick={()=>rotate(!portrait)}>Portrait</button></div>
  <div className="vt-cues" aria-label="Étapes de la scène">
  {lines.map((line,i)=><button key={i} title={line} aria-pressed={p>=points[i]&&(p<points[i+1]||i===lines.length-1)}
- onClick={()=>position(points[i])}>{phases[id]?.[i]??(id===3?['Admission','Compression','Détente','Échappement'][i]:id<3?(i?'Ligne '+i:'Saisie'):'Étape '+(i+1))} · {(points[i]*duration).toFixed(1)} s</button>)}</div>
+ onClick={()=>position(points[i])}>{lab.worked?stages[i]:phases[id]?.[i]??(id===3?['Admission','Compression','Détente','Échappement'][i]:id<3?(i?'Ligne '+i:'Saisie'):'Étape '+(i+1))} · {(points[i]*duration).toFixed(1)} s</button>)}</div>
  <label>Narration par étapes<textarea aria-label="Narration par étapes" rows={5} maxLength={2000} value={voice} onChange={e=>{play(false);personal(true);setVoice(e.target.value);setLab({...lab,partMs:undefined})}}/></label>
  <p>{measured?'Repères mesurés sur la voix · '+duration.toFixed(2)+' s':aligned?'Une ligne par étape. Dans Narration, générez avec minutage puis adaptez les durées.':'Pour synchroniser, prévoyez '+lines.length+' lignes non vides, une par étape.'}</p>
  {custom&&<><p>Texte conservé. Après modification des valeurs, vérifiez les explications.</p>
@@ -136,9 +137,14 @@ export function Atelier({initial,reduceMotion}:{initial?:number;reduceMotion?:bo
  {id<3&&<><label>Extrait à exécuter<textarea rows={7} spellCheck={false} className="vt-code" maxLength={230} value={code} onChange={e=>{change({code:e.target.value});seek(0)}}/></label>
  <button disabled={!!problem} onClick={()=>{seek(1);play(false)}}>Exécuter</button>
  <p>Interpréteur pédagogique local. Entiers, déclarations uniques, +, −, * et affichage. Une opération par ligne. Aucun accès système.</p></>}
+ {canSolve(id)&&<label className="worked-switch"><input type="checkbox" checked={!!lab.worked} onChange={e=>{
+   if(voice!==script&&!window.confirm('Remplacer la narration modifiée par les étapes du nouveau mode ?'))return
+   const next={...lab,worked:e.target.checked,partMs:undefined}
+   play(false);seek(0);personal(false);setLab(next);setVoice(guide(next).join('\n'))
+ }}/> Exercice résolu en 5 étapes</label>}
  {(controls[id]??[]).map(([name,min,max],i)=><label key={name}>{name} · {i?lab.b:lab.a}{id===17&&i===1?' = '+(lab.b/10).toLocaleString('fr')+' m':''}<input aria-label={name} type="range" min={min} max={max} value={i?lab.b:lab.a} onChange={e=>change(i?{b:+e.target.value}:{a:+e.target.value})}/></label>)}
  <label>{measured?'Durée manuelle · remplace le minutage':'Durée · '+seconds+' s'}<input type="range" min="6" max="60" value={seconds} onChange={e=>change({seconds:+e.target.value})}/></label>
- {id>=3&&<label><input type="checkbox" checked={lab.focus} onChange={e=>change({focus:e.target.checked})}/> Zoom progressif</label>}
+ {id>=3&&!lab.worked&&<label><input type="checkbox" checked={lab.focus} onChange={e=>change({focus:e.target.checked})}/> Zoom progressif</label>}
  <details className="vt-art"><summary>Habillage et animation</summary>
  <label>Titre à l’écran<input maxLength={42} placeholder={task[0]} value={look.heading} onChange={e=>style({heading:e.target.value})}/></label>
  <label>Signature<input maxLength={22} value={look.brand} onChange={e=>style({brand:e.target.value})}/></label>

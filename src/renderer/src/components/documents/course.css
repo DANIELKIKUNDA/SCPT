@@ -41,3 +41,7 @@ dialog.course[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 .course-guidance{color:#69eacf}
 .course-guidance pre{color:#fff;background:#102940;padding:12px;border-radius:9px}
 .course-edit main{overflow-x:hidden}
+
+.course label.worked-switch,.vt label.worked-switch{padding:11px;border-radius:10px;background:#123f49;border:1px solid #4eafa6;color:#8ef5da;cursor:pointer}
+.worked-switch input{accent-color:#61ebcf}
+.course .course-rehearse button{padding:6px 8px;font-size:13px}

@@ -1,3 +1,4 @@
+import {canSolve,solution,exerciseFrame} from './exercise'
 export const topics = [
   ['Java','Programmation','java|println|entier|variable|code','Déclarons deux entiers. Multiplions la vitesse par la durée, puis affichons la distance.'],
   ['Python','Programmation','python|print\\(','Chaque affectation mémorise une valeur. Prévoyez le résultat avant de lire la console.'],
@@ -38,7 +39,7 @@ export const controls:Record<number,[string,number,number,number][]> = {
 export const accents={lagon:"#58efcf",iris:"#c7afff",ciel:"#8ddaff"}
 export type Look={heading:string;brand:string;question:string;accent:keyof typeof accents;cinema:boolean}
 export const standardLook:Look={heading:"",brand:"VOLCANO TECH",question:"",accent:"lagon",cinema:true}
-export type Lab={directed?:boolean;look?:Look;id:number;a:number;b:number;code:string;seconds:number;focus:boolean;partMs?:number[]}
+export type Lab={worked?:boolean;directed?:boolean;look?:Look;id:number;a:number;b:number;code:string;seconds:number;focus:boolean;partMs?:number[]}
 export function preset(id:number):Lab{
   const [a,b]=controls[id]??[]
   return {id,a:a?.[3]??0,b:b?.[3]??0,seconds:id===3?24:15,focus:true,
@@ -84,11 +85,15 @@ export const marker='SCPT-LAB/1 '
 export function decode(s?:string|null):Lab|null{
   if(!s?.startsWith(marker)||s.length>1500)return null
   try{
-    const {id,a,b,seconds,code,focus,partMs,look,directed}=JSON.parse(s.slice(marker.length))
+    const {id,a,b,seconds,code,focus,partMs,look,directed,worked}=JSON.parse(s.slice(marker.length))
     if(!Number.isInteger(id)||!topics[id]||typeof code!=='string'||typeof focus!=='boolean'||!Number.isInteger(seconds)||seconds<6||seconds>60)return null
     if(![a,b].every(Number.isInteger)||(controls[id]??[]).some(([,lo,hi],i)=>[a,b][i]<lo||[a,b][i]>hi))return null
     if(id<3)run(id,code)
     const model:Lab={id,a,b,seconds,code,focus}
+    if(worked!==undefined){
+      if(typeof worked!=='boolean'||(worked&&!canSolve(id)))return null
+      model.worked=worked
+    }
     if(directed!==undefined){
       if(typeof directed!=='boolean')return null
       model.directed=directed
@@ -145,6 +150,7 @@ export function stepsForMachine(id:number,a:number,b:number):string[]{
 }
 
 export function guide(l:Lab):string[]{
+  if(l.worked&&canSolve(l.id))return solution(l).words
   const {id,a,b,code}=l
   const n=(x:number)=>String(Math.round(x*100)/100).replace('.',',')
   if(id<3)return ['Saisissons ce programme. Observez les valeurs en mémoire.',...run(id,code).map(s=>{
@@ -204,6 +210,7 @@ export type Shape={tag:string;props:Record<string,string|number>;content?:string
 export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
  const {id,a,b}=lab, topic=topics[id],tau=Math.PI*2
  const elapsed=Math.min(1,Math.max(0,progress)),p=animateAt(lab,elapsed),u=reduced?Math.floor(p*16)/16:p
+ if(lab.worked&&canSolve(id))return exerciseFrame(lab,elapsed,portrait,reduced,clock(lab),accents[lab.look?.accent??'lagon'],topic[0])
  const shapes:Shape[]=[]
  let dx=0,dy=0,z=1
  const X=(x:number)=>dx+x*z,Y=(y:number)=>dy+y*z
