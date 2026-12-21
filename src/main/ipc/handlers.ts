@@ -1774,7 +1774,8 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
       title:z.string().trim().min(1).max(240),
       chapters:z.array(z.object({
         ms:z.number().int().nonnegative(), name:z.string().trim().min(1).max(160),
-        question:z.string().trim().max(500),answer:z.string().trim().max(1500)
+        question:z.string().trim().max(500),answer:z.string().trim().max(1500),
+        steps:z.array(z.object({ms:z.number().int().nonnegative(),label:z.string().trim().min(1).max(50)})).min(2).max(100).optional()
       })).min(1).max(2000)
     }).safeParse(input)
     if(!parsed.success)return ipcFailure(ErrorCodes.VALIDATION_ERROR,'Chapitres invalides')
@@ -1784,6 +1785,7 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
       const item=await getFinalExportRepo(projectId).findById(ExportId.from(exportId))
       if(!item?.technique)throw Error('Vidéo indisponible')
       const duration=item.technique.dureeMs
+      if(chapters.some((c,i)=>c.steps?.some((s,k)=>c.ms+s.ms>=(chapters[i+1]?.ms??duration)||(k===0?s.ms!==0:s.ms<=(c.steps?.[k-1]?.ms??0)))))return ipcFailure(ErrorCodes.VALIDATION_ERROR,'Repères de lecture invalides')
       if(chapters[0].ms!==0||chapters.some((c,i)=>c.ms>=duration||(i>0&&c.ms<=chapters[i-1].ms))){
         return ipcFailure(ErrorCodes.VALIDATION_ERROR,'Vérifiez le minutage des chapitres.')
       }

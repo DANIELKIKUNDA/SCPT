@@ -1,3 +1,4 @@
+import {ScienceFigure,subject} from './ScienceFigure'
 import {linesOf,type Chapter} from './chapter'
 
 export function ChapterSlide({chapter,title,progress,portrait=false,reduced=false}:{chapter:Chapter;title:string;progress:number;portrait?:boolean;reduced?:boolean}){
@@ -15,6 +16,7 @@ export function ChapterSlide({chapter,title,progress,portrait=false,reduced=fals
  const h=Math.min(58,148/Math.max(1,heading.length))
  const size=Math.min(36,(H-y-heading.length*h-106)/Math.max(lines.length,1))
  const max=(s:string,base:number)=>Math.min(base,width/(Math.max(1,s.length)*.59))
+ const science=subject(title,body)
  const id=role==='Observation'?'observe':end?'end':ask?'ask':'book'
  return <svg viewBox={'0 0 '+W+' '+H} width="100%" height="100%" role="img" aria-label={role+' · '+title} style={{fontFamily:'Segoe UI, Arial, sans-serif'}}>
    <rect width={W} height={H} rx="27" fill={ink}/>
@@ -22,6 +24,7 @@ export function ChapterSlide({chapter,title,progress,portrait=false,reduced=fals
    <text x="54" y="52" fill={mint} fontSize="21" fontWeight="700" letterSpacing="2">{role.toUpperCase()}</text>
    <text x={W-36} y="52" fill="#f8ca87" fontSize="20" fontWeight="700" textAnchor="end">{brand}</text>
    <g transform={'translate('+(portrait?380:1002)+' '+(portrait?240:313)+') scale('+(portrait?.83:1)+')'}>
+     {science?<ScienceFigure kind={science} t={t} still={reduced} role={role}/>:<>
      <circle r="190" fill="#0d2a43"/>
      {[120,153,178].map(radius=><circle key={radius} r={radius} fill="none" stroke="#244961" strokeWidth="2"/>)}
      {[0,1,2].map((v)=><circle key={v} cx={178*Math.cos(move*.36+v*2.094)} cy={178*Math.sin(move*.36+v*2.094)} r={v===0?8:5} fill={v===1?'#ffca77':mint}/>)}
@@ -43,6 +46,7 @@ export function ChapterSlide({chapter,title,progress,portrait=false,reduced=fals
          {[0,1,2].map(i=><g key={i} transform={'translate(-71 '+(-49+i*54)+')'}><path d="M0 0 l10 11 22 -25" fill="none" stroke="#147c73" strokeLinecap="round" strokeWidth="9"/><rect x="51" y="-6" width={i===2?60:88} height="12" rx="6" fill="#42647e"/></g>)}
        </>}
      </g>
+     </>}
    </g>
    <g transform={'translate('+x+' '+(y+(1-enter)*18)+')'}>
      {heading.map((s,i)=><text key={i} y={i*h} fill="#f5f9ff" fontWeight="700" fontSize={max(s,h*.9)}>{s}</text>)}

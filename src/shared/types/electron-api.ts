@@ -475,7 +475,7 @@ export interface ElectronAPI {
   finalExportRetry: (input: { projectId: string; exportId: string }) => Promise<IpcResult<FinalExportDto>>
   finalExportReadLog: (input: { projectId: string; exportId: string }) => Promise<IpcResult<{ content: string }>>
   finalExportOpenFile: (input: { projectId: string; exportId: string }) => Promise<IpcResult<{ opened: boolean }>>
-  classroomSave: (input:{projectId:string;exportId:string;title:string;chapters:{ms:number;name:string;question:string;answer:string}[]}) => Promise<IpcResult<{folder:string}>>
+  classroomSave: (input:{projectId:string;exportId:string;title:string;chapters:{ms:number;name:string;question:string;answer:string;steps?:{ms:number;label:string}[]}[]}) => Promise<IpcResult<{folder:string}>>
   finalExportShowInFolder: (input: { projectId: string; exportId: string }) => Promise<IpcResult<{ shown: boolean }>>
   reliabilityOverview: (projectId: string) => Promise<IpcResult<ReliabilityOverviewDto>>
   reliabilityRunAudit: (projectId: string) => Promise<IpcResult<ReliabilityOverviewDto>>

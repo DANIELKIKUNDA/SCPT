@@ -1,8 +1,9 @@
+import {classSteps} from './classroom-cues'
 import {suggestQuestions,type Proposal} from './classroom-suggestions'
 import {useState} from 'react'
 import {unwrapIpc} from '../../lib/ipc'
 
-type Chapter={ms:number;name:string;question:string;answer:string}
+type Chapter={ms:number;steps?:ReturnType<typeof classSteps>;name:string;question:string;answer:string}
 export function Classroom({projectId,exportId,title,duration}:{projectId:string;exportId:string;title:string;duration:number}):JSX.Element{
  const [rows,setRows]=useState<Chapter[]>([])
  const [ideas,setIdeas]=useState<Proposal[][]>([])
@@ -16,7 +17,7 @@ export function Classroom({projectId,exportId,title,duration}:{projectId:string;
    const scenes=unwrapIpc(await window.electronAPI.scenesLoadSequence(projectId))
    let time=0
    const result=scenes.map((s,i)=>{
-    const row={ms:time,name:s.titre?.trim().slice(0,160)||'Chapitre '+(i+1),question:'',answer:''}
+    const row={ms:time,steps:classSteps(s.texteAffiche,s.dureeMs),name:s.titre?.trim().slice(0,160)||'Chapitre '+(i+1),question:'',answer:''}
     time+=s.dureeMs
     return row
    })
@@ -44,7 +45,7 @@ export function Classroom({projectId,exportId,title,duration}:{projectId:string;
   setRows(old=>old.map((r,j)=>i===j?{...r,question:draft.question.trim(),answer:draft.answer.trim()}:r))
   dismiss(i)
  }
- function change(i:number,key:keyof Omit<Chapter,'ms'>,value:string){
+ function change(i:number,key:keyof Omit<Chapter,'ms'|'steps'>,value:string){
   setRows(old=>old.map((r,j)=>i===j?{...r,[key]:value}:r))
  }
  return <details style={{padding:'10px 0'}}>
@@ -55,6 +56,7 @@ export function Classroom({projectId,exportId,title,duration}:{projectId:string;
    <p>Les propositions sont préparées sur cet ordinateur. Sélectionnez une proposition, vérifiez le corrigé et validez-la. Vous pouvez aussi saisir directement votre question.</p>
    {rows.map((r,i)=><fieldset key={i} disabled={busy} style={{display:'grid',gap:6,border:'1px solid #8ba6bc',borderRadius:10,marginBottom:8,minWidth:0}}>
     <legend>Chapitre {i+1} · {Math.floor(r.ms/60000)}:{String(Math.floor(r.ms/1000)%60).padStart(2,'0')}</legend>
+    {r.steps&&<small>{r.steps.length} étapes à réécouter séparément dans le lecteur de classe</small>}
     <input aria-label={'Titre '+(i+1)} maxLength={160} value={r.name} onChange={e=>change(i,'name',e.target.value)}/>
     {!r.question.trim()&&!!ideas[i]?.length&&<div style={{background:'#12857d10',padding:12,borderRadius:10,display:'grid',gap:8,minWidth:0}}>
      <strong>Propositions du cours</strong>

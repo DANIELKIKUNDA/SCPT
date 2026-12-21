@@ -34,7 +34,7 @@ export function exerciseFrame(lab:Lab,t:number,portrait:boolean,reduced:boolean,
  const step=Math.min(4,marks.filter(m=>m<=t).length-1)
  const phase=(t-marks[step])/(marks[step+1]-marks[step])
  const motion=!reduced&&lab.look?.cinema!==false
- const u=motion?t:step/5
+ const u=motion?t:0
  const enter=motion?1-(1-Math.min(1,phase*5))**3:1
  const ink='#071827',panel='#102b43',sub='#abc6da',white='#f4faff',gold='#ffbf66',grid='#29475e'
  let dx=0,dy=0
@@ -69,7 +69,7 @@ export function exerciseFrame(lab:Lab,t:number,portrait:boolean,reduced:boolean,
    text(566,240,b+' Ω',24,gold,78)
    line(262,150,379,150,white,4);poly([[379,140],[399,150],[379,160]],white)
    dot(330,243,54,ink,step===4?accent:grid,5)
-   text(330,255,step===4?values[4].slice(4):'I ?',32,accent,94,'middle')
+   text(330,255,step===4?values[4].replace(/^I = /,'').replace(/^I ≈ /,'≈ '):'I ?',32,accent,94,'middle')
    text(330,414,'Sens conventionnel du courant',21,sub,500,'middle')
  }else if(id===9){
    dot(526,86,42,gold)
@@ -82,7 +82,7 @@ export function exerciseFrame(lab:Lab,t:number,portrait:boolean,reduced:boolean,
    poly([[x-67,282],[x-63,251],[x-32,244],[x-11,211],[x+30,211],[x+51,246],[x+71,253],[x+73,282]],gold)
    poly([[x-21,243],[x-5,217],[x+25,217],[x+41,243]],ink)
    line(x+8,217,x+8,243,gold,5)
-   for(const cx of [x-38,x+43]){dot(cx,282,19,ink);dot(cx,282,11,sub);line(cx,282,cx+10*Math.cos(25*u),282+10*Math.sin(25*u),ink)}
+   for(const cx of [x-38,x+43]){dot(cx,282,19,ink);dot(cx,282,11,sub);line(cx,282,cx+10*Math.cos(476*travel/19),282+10*Math.sin(476*travel/19),ink)}
    line(92,383,568,383,grid,6);line(92,383,x,383,accent,6);dot(x,383,8,accent)
    text(92,422,'0',22,sub);text(568,422,step===4?values[4]:'d = ?',25,accent,220,'end')
    text(26,46,'v = '+a+' m/s',25);text(632,46,'t = '+String(Math.round(travel*b*10)/10).replace('.',',')+' s',24,accent,230,'end')
@@ -138,7 +138,11 @@ export function exerciseFrame(lab:Lab,t:number,portrait:boolean,reduced:boolean,
  for(let i=0;i<5;i++){
    const y=i*94,active=step===i,visible=i<=step,c=i===4?gold:accent
    box(0,y,width,83,active?'#19435a':visible?panel:'#0d2337',13)
-   if(active)box(0,y+10,6,63,c,3)
+   if(active){
+     box(0,y+10,6,63,c,3)
+     box(74,y+74,width-94,3,grid,1)
+     box(74,y+74,(width-94)*(motion?Math.min(1,Math.max(0,phase)):1),3,c,1)
+   }
    dot(38,y+42,19,active?c:grid)
    text(38,y+49,String(i+1),20,active?ink:sub,35,'middle')
    text(74,y+28,stages[i].toUpperCase(),16,visible?c:sub)
@@ -146,7 +150,14 @@ export function exerciseFrame(lab:Lab,t:number,portrait:boolean,reduced:boolean,
    else line(76,y+55,166,y+55,grid,4)
  }
  dx=0;dy=0
- const footer=step===4?(lab.look?.question.trim()||question):['Repérez les grandeurs et leurs unités.','Quelle grandeur cherchez-vous ?','Reliez les grandeurs connues à l’inconnue.','Remplacez chaque symbole par sa valeur.'][step]
+ const instructions:Record<number,string[]>={
+  7:['Repérez la tension U et la résistance R.','Cherchez le courant I, en ampères.','Isolez I dans la relation U = R × I.','Divisez la tension par la résistance.'],
+  9:['Relevez la vitesse et la durée du trajet.','Cherchez la distance parcourue.','À vitesse constante, la distance est proportionnelle au temps.','Multipliez les mètres par seconde par les secondes.'],
+  15:['Repérez le diamètre D et la course C.','Cherchez le volume balayé par un piston.','Multipliez la surface du piston par la course.','Convertissez les mm³ en cm³ en divisant par 1 000.'],
+  16:['Comparez les nombres de dents des deux roues.','Cherchez la vitesse de la roue menée.','La vitesse varie en raison inverse du nombre de dents.','Multipliez la vitesse d’entrée par le rapport Z₁ / Z₂.'],
+  18:['Identifiez le primaire et le secondaire.','Cherchez la tension de sortie U₂.','Pour un transformateur idéal, U₂ / U₁ = N₂ / N₁.','Multipliez la tension d’entrée par le rapport N₂ / N₁.']
+ }
+ const footer=step===4?(lab.look?.question.trim()||question):instructions[id][step]
  text(W/2,H-57,footer,25,step===4?gold:sub,W-80,'middle')
  box(30,H-28,W-60,6,grid,3);box(30,H-28,(W-60)*t,6,accent,3)
  for(const mark of marks.slice(1,-1))dot(30+(W-60)*mark,H-25,6,t>=mark?accent:sub,ink)
