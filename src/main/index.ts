@@ -56,6 +56,7 @@ function createWindow(): void {
     icon: app.isPackaged
       ? join(process.resourcesPath, 'branding', 'scpt-icon.png')
       : join(__dirname, '../../build/icon.png'),
+    backgroundColor: '#051222',
     show: false,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

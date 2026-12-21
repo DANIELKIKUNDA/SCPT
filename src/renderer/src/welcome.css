@@ -1,0 +1,58 @@
+.home-shell .home-topbar{padding-inline:clamp(16px,4vw,70px);gap:14px;min-height:68px}
+.home-shell .app-mark{background:#081b31;border-radius:12px;width:42px;height:42px;box-shadow:0 4px 12px #081c3226}
+.app-mark img{width:35px;height:35px}
+.home-shell .app-wordmark strong{font-size:18px;letter-spacing:.14em}
+.home-shell .app-wordmark small{font-size:12px;font-weight:500;letter-spacing:.02em}
+.home-shell .home-main{width:min(1460px,100%);padding:clamp(18px,2.2vw,32px) 4vw 36px}
+.home-shell .launchpad{position:relative;isolation:isolate;overflow:hidden;gap:4%;grid-template-columns:minmax(315px,.88fr) minmax(0,1.3fr);padding:clamp(24px,3vw,46px);background:radial-gradient(ellipse at 80% 98%,#176775,transparent 60%),linear-gradient(118deg,#0a2238,#061527 76%);box-shadow:0 14px 35px #05152520}
+.launchpad::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.35;background:url(./terrain.svg) center/100% 100%;pointer-events:none}
+.home-shell .launch-copy{min-width:0}
+.home-shell .launch-copy h1{font-weight:760;letter-spacing:-.04em;max-width:10.5em;margin:12px 0 20px;font-size:clamp(34px,3.4vw,54px)}
+.vt-choices{display:flex;gap:10px;flex-wrap:wrap}
+.vt-choices .btn{font-size:14px;min-height:42px;white-space:normal;text-align:left}
+.launchpad .vt-choices .btn-primary{background:#6df0d3;color:#052436;padding:12px 17px}
+.launchpad .vt-choices .btn-primary:hover{background:#adffed}
+.vt-choices .vt-blank{border:1px solid #7191a4;color:#e6f4ff;background:#142e44;padding:11px 16px}
+.vt-choices .vt-blank:hover,.vt-last:hover{background:#20455a}
+.vt-last{margin-top:10px;width:100%;display:grid;align-items:center;text-align:left;grid-template-columns:auto minmax(0,1fr) auto;gap:11px;background:#082335cc;color:#ffda99;border:1px solid #4c687a;border-radius:11px;padding:9px 14px;cursor:pointer;font-size:13px}
+.vt-last strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f1fbff;font-size:14px}
+.home-shell .model-choice{border-color:#59778780;margin-top:16px;padding-top:14px;gap:9px}
+.model-choice select{color-scheme:dark;background:#112e45;padding:10px 12px;font-weight:550}
+.home-shell .model-choice button{color:#8dffe7;font-size:14px}
+.vt-preview-control{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid #2b485c}
+.vt-preview-control button{display:grid;place-items:center;cursor:pointer;width:34px;height:34px;color:#081b2c;background:#83f4d9;border:0;border-radius:50%}
+.launch-preview .vt-preview-control label{padding:0;flex:1;min-width:0;border:none}
+.vt-filters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.vt-filters button{border-radius:20px;padding:7px 14px;background:var(--surface-soft);color:var(--text);border:1px solid var(--border);cursor:pointer;font-weight:550;font-size:13px}
+.vt-filters button[aria-pressed=true]{background:#14535b;color:#e8fffa;border-color:#14535b}
+.home-shell button:focus-visible,.home-shell select:focus-visible{outline:3px solid #1eacaa;outline-offset:3px}
+.launchpad button:focus-visible,.launchpad select:focus-visible{outline-color:#ffdc98}
+.premium-project-list .project-info strong{overflow-wrap:anywhere}
+.project-wizard .wizard-actions{position:sticky;bottom:-28px;margin-bottom:-27px;padding:16px 0 23px;background:var(--surface);z-index:3;flex-wrap:wrap}
+.project-wizard .wizard-progress .active{color:#0d584f;background:#cdf6eb}
+.first-copy p{font-size:14px;color:#bbd5e6;font-weight:400;margin:7px 0 0;text-transform:none}
+.editor-workspace .editor-bottom-tabs{overflow-x:auto;scrollbar-width:thin;min-height:44px}
+.editor-workspace .editor-bottom-tabs button{flex-shrink:0}
+@media(max-width:1080px){
+ .home-shell .home-main{padding-inline:2vw}
+ .home-shell .home-topbar{padding-inline:18px}
+ .home-shell .system-pill{display:none}
+ .home-shell .launchpad{gap:22px}
+ .editor-workspace .editor-bottom-tabs button{padding-inline:7px}
+}
+@media(max-width:920px) and (min-width:800px){
+ .home-shell .launchpad{grid-template-columns:minmax(290px,.85fr) minmax(0,1.2fr)}
+}
+@media(max-width:799px){
+ .home-shell .launchpad{grid-template-columns:1fr}
+ .home-shell .home-topbar{position:relative;padding:12px}
+ .home-shell .home-topbar-actions{flex-wrap:wrap}
+}
+@media(max-height:650px){
+ .home-shell .launchpad{padding:18px 24px}
+ .home-shell .home-main{padding-top:12px}
+ .home-shell .launch-copy h1{font-size:32px;margin:8px 0 14px}
+ .home-shell .model-choice{margin-top:12px;padding-top:12px}
+ .starting .scene-list-panel{align-content:safe center;padding:12px;gap:9px}
+ .first-copy p{display:none}
+}

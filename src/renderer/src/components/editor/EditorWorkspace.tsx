@@ -19,6 +19,7 @@ import { ReliabilityPanel } from '../reliability/ReliabilityPanel'
 
 interface EditorWorkspaceProps {
   initial?: number
+  courseStart?: boolean
   project: ProjectDto
   reduceMotion: boolean
   onRestored: (error?: string) => Promise<void>
@@ -26,7 +27,7 @@ interface EditorWorkspaceProps {
   onSave: () => Promise<void>
 }
 
-export function EditorWorkspace({ initial, project, reduceMotion, onClose, onSave, onRestored }: EditorWorkspaceProps): JSX.Element {
+export function EditorWorkspace({ courseStart, initial, project, reduceMotion, onClose, onSave, onRestored }: EditorWorkspaceProps): JSX.Element {
   const [toolsExpanded, setToolsExpanded] = useState(false)
   const [guideVisible, setGuideVisible] = useState(()=>localStorage.getItem('scpt:guide')!=='off')
   const [editing, setEditing] = useState(false)
@@ -211,7 +212,7 @@ export function EditorWorkspace({ initial, project, reduceMotion, onClose, onSav
       {error && <div className="editor-error" role="alert">{error}</div>}
 
       <main className={scenes.length?'editor-layout':'editor-layout starting'}>
-        <aside className="editor-left"><SceneList name={project.titre} goal={project.objectif} initial={initial} reduced={reduceMotion} /></aside>
+        <aside className="editor-left"><SceneList courseStart={courseStart} name={project.titre} goal={project.objectif} initial={initial} reduced={reduceMotion} /></aside>
         <section className="editor-center"><PreviewPanel medias={medias} reduceMotion={reduceMotion} subtitles={subtitleTrack} showSubtitles={showSubtitles} declination={selectedDeclinaison} /></section>
         <aside className="editor-right"><SceneProperties refreshMedia={loadMedias} /></aside>
         <section className="editor-bottom">

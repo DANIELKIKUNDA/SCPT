@@ -1,0 +1,20 @@
+#vt-intro{position:fixed;inset:0;margin:0;padding:0;border:0;width:100vw;height:100dvh;max-height:none;max-width:none;overflow:hidden;color:#f3fbff;background:#051222;font-family:"Segoe UI",system-ui,sans-serif;isolation:isolate}
+#vt-intro::backdrop{background:#051222}
+#vt-intro .vt-sky,#vt-intro .vt-range{position:absolute;inset:0;pointer-events:none}
+#vt-intro .vt-sky{background:radial-gradient(ellipse 34% 19% at 50% 81%,#ffbf8685,transparent 80%),radial-gradient(ellipse 67% 46% at 50% 80%,#187582,transparent),radial-gradient(ellipse 55% 66% at 50% 40%,#103449,#07192c 66%,#051221);animation:vt-dawn 2.1s ease both}
+#vt-intro .vt-range{background:url('./terrain.svg') center/100% 100% no-repeat;animation:vt-summit 2.6s cubic-bezier(.17,.74,.24,1) both}
+#vt-intro .vt-emblem{position:absolute;inset:0 0 11%;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center}
+#vt-intro .vt-emblem img{height:clamp(80px,20vh,195px);max-width:46vw;filter:drop-shadow(0 5px 25px #3edcc536);animation:vt-reveal .85s ease both}
+#vt-intro .vt-name{font-size:clamp(52px,min(13.8vh,17vw),140px);font-weight:800;line-height:1.12;letter-spacing:.16em;padding-left:.16em;animation:vt-reveal .75s .13s ease both}
+#vt-intro .vt-descriptor{font-size:clamp(14px,2.4vh,26px);color:#c5e0eb;letter-spacing:.04em;max-width:86%;margin-top:1vh;animation:vt-reveal .7s .24s ease both}
+#vt-intro .vt-sign{display:flex;gap:18px;align-items:center;color:#ffda9b;letter-spacing:.09em;font-weight:600;font-size:clamp(17px,3vh,32px);margin-top:5vh;animation:vt-reveal .72s .38s ease both}
+#vt-intro .vt-sign::before,#vt-intro .vt-sign::after{content:"";width:min(8vw,100px);height:1px;background:linear-gradient(90deg,transparent,#ffda9b)}
+#vt-intro .vt-sign::after{transform:rotate(180deg)}
+#vt-skip{position:absolute;bottom:4%;right:3%;padding:9px 17px;color:#e4f5fc;font:500 14px "Segoe UI",sans-serif;background:#071e31ca;border:1px solid #ffffff38;border-radius:24px;cursor:pointer}
+#vt-skip span{margin-left:8px}
+#vt-skip:hover,#vt-skip:focus-visible{border-color:#5eeed5;outline:none}
+@keyframes vt-summit{from{transform:translateY(3%) scale(1.08);opacity:.4}to{transform:none;opacity:1}}
+@keyframes vt-dawn{from{opacity:.32}to{opacity:1}}
+@keyframes vt-reveal{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+#vt-intro.vt-still *{animation:none!important}
+@media (prefers-reduced-motion:reduce){#vt-intro *{animation:none!important}}

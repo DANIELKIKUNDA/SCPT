@@ -1,3 +1,6 @@
+import emblem from './emblem.svg'
+import {welcome} from './intro'
+import {BookOpen, Play, Pause, RotateCcw} from 'lucide-react'
 import { saveEditor } from './stores/save-editor'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Archive, ArrowRight, Clapperboard, Film, MonitorPlay, Moon, Plus, Settings2, Sun } from 'lucide-react'
@@ -34,14 +37,27 @@ function App(): JSX.Element {
     const saved = Number(localStorage.getItem('scpt:topic') ?? 16)
     return Number.isInteger(saved) && topics[saved] ? saved : 0
   })
+  const [intro,setIntro]=useState(()=>localStorage.getItem('scpt:intro')!=='off')
+  const [preview,play]=useState(false)
+  const [filter,filterBy]=useState<'all'|'active'|'archived'>('all')
   const [position, seek] = useState(60)
-  const [starter, startWith] = useState<number>()
-  const [launch, setLaunch] = useState<number>()
-  function begin(id?:number) {
+  const [starter, startWith] = useState<number|'course'>()
+  const [launch, setLaunch] = useState<number|'course'>()
+  useEffect(()=>{
+    if(!preview||activeProject||homeView!=='home'||showCreateForm){play(false);return}
+    const start=performance.now(),from=position>=100?0:position
+    const timer=window.setInterval(()=>{
+      const value=Math.min(100,from+(performance.now()-start)/(10*preset(sample).seconds))
+      seek(value)
+      if(value===100)play(false)
+    },50)
+    return ()=>window.clearInterval(timer)
+  },[preview,sample,activeProject,homeView,showCreateForm]) // eslint-disable-line react-hooks/exhaustive-deps
+  function begin(id?:number|'course') {
     startWith(id)
-    const topic = id === undefined ? undefined : topics[id]
+    const topic = typeof id==='number'?topics[id]:undefined
     setFormTitre(topic?.[0] ?? '')
-    setFormType(topic?.[1] ?? '')
+    setFormType(id==='course'?'Cours pédagogique':topic?.[1] ?? '')
     setFormObjectif(topic?.[3] ?? '')
     setFormPublic('')
     setShowCreateForm(true)
@@ -105,6 +121,7 @@ function App(): JSX.Element {
         if (!cancelled) {
           setTheme(String(themePref.value))
           setReduceMotion(Boolean(reduceMotionPref.value))
+          localStorage.setItem('scpt:quiet',reduceMotionPref.value?'1':'0')
         }
       } catch {
         // Keep local defaults.
@@ -132,6 +149,7 @@ function App(): JSX.Element {
     try {
       unwrapIpc(await api.preferencesSet({ reduceMotion: value }))
       setReduceMotion(value)
+      localStorage.setItem('scpt:quiet',value?'1':'0')
     } catch (error) {
       setFormError(error instanceof Error ? error.message : 'Préférence impossible à enregistrer')
     }
@@ -148,7 +166,7 @@ function App(): JSX.Element {
     }
   }
 
-  async function openProject(projectId: string, initial?:number): Promise<void> {
+  async function openProject(projectId: string, initial?:number|'course'): Promise<void> {
     const api = window.electronAPI
     if (!api) return
     setFormError(null)
@@ -231,7 +249,7 @@ function App(): JSX.Element {
       resetEditor()
       setActiveProject(null)
       setHomeView('projects')
-      setProjectQuery('')
+      setProjectQuery('');filterBy('all')
       await loadProjects()
       if (createAfter) begin()
     } catch (error) {
@@ -246,7 +264,7 @@ function App(): JSX.Element {
         void saveEditor().catch((error) => useEditorStore.getState().setError(error instanceof Error ? error.message : 'Sauvegarde impossible'))
       } else if (command === 'projects') {
         setHomeView('projects')
-        setProjectQuery('')
+        setProjectQuery('');filterBy('all')
         if (activeProject) void closeEditor()
         else void loadProjects()
       } else if (command === 'new-project') {
@@ -261,7 +279,8 @@ function App(): JSX.Element {
     return (
       <EditorWorkspace
         project={activeProject}
-        initial={launch}
+        initial={typeof launch==='number'?launch:undefined}
+        courseStart={launch==='course'}
         reduceMotion={reduceMotion}
         onClose={() => closeEditor()}
         onRestored={async (error) => {
@@ -269,7 +288,7 @@ function App(): JSX.Element {
           resetEditor()
           setActiveProject(null)
           setHomeView('projects')
-          setProjectQuery('')
+          setProjectQuery('');filterBy('all')
           await loadProjects()
           setFormError(error ?? null)
         }}
@@ -282,15 +301,19 @@ function App(): JSX.Element {
     )
   }
 
-  const visibleProjects = projects.filter((project) => [project.titre, project.type].some((value) => value.toLocaleLowerCase().includes(projectQuery.trim().toLocaleLowerCase())))
+  const recent=projects.filter(p=>!p.isArchived).sort((a,b)=>Date.parse(b.updatedAt)-Date.parse(a.updatedAt))
+  const normalize=(text:string)=>text.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('fr')
+  const visibleProjects=homeView==='home'?recent:projects.filter(p=>
+    (filter==='all'||(filter==='archived')===!!p.isArchived)&&
+    normalize(p.titre+' '+p.type).includes(normalize(projectQuery.trim())))
   return (
     <div className="home-shell">
       <header className="home-topbar">
         <div className="app-wordmark">
-          <span className="app-mark"><img src="./scpt-icon.png" alt="" aria-hidden="true" /></span>
-          <span><strong>SCPT</strong><small>Studio de Création Pédagogique et Technique</small></span>
+          <span className="app-mark"><img src={emblem} alt="" aria-hidden="true" /></span>
+          <span><strong>SCPT</strong><small>From Volcano Tech</small></span>
         </div>
-        <nav className="home-navigation" aria-label="Navigation principale"><button aria-current={homeView === 'home' ? 'page' : undefined} onClick={() => {setHomeView('home');setProjectQuery('')}}>Accueil</button><button aria-current={homeView === 'projects' ? 'page' : undefined} onClick={() => { setHomeView('projects'); setProjectQuery(''); void loadProjects() }}>Mes projets</button></nav>
+        <nav className="home-navigation" aria-label="Navigation principale"><button aria-current={homeView === 'home' ? 'page' : undefined} onClick={() => {setHomeView('home');setProjectQuery('');filterBy('all')}}>Accueil</button><button aria-current={homeView === 'projects' ? 'page' : undefined} onClick={() => { setHomeView('projects'); setProjectQuery('');filterBy('all'); void loadProjects() }}>Mes projets</button></nav>
         <div className="home-topbar-actions">
           <button className="btn btn-sm" onClick={() => void window.electronAPI?.systemResetView?.()} title="Quitter le plein écran et rétablir le zoom">Taille normale</button>
           <span className={`system-pill ${pingStatus === 'connecté' ? 'online' : ''}`}><span className="system-dot" /> Local · {pingStatus}</span>
@@ -302,27 +325,33 @@ function App(): JSX.Element {
         {formError && <p className="error-msg" role="alert">{formError}</p>}
         {homeView==='home' && <section className="launchpad">
           <div className="launch-copy">
-            <span>VOLCANO TECH &nbsp; / &nbsp; STUDIO VIDÉO</span>
+            <span>STUDIO PÉDAGOGIQUE</span>
             <h1>Quel cours préparez-vous ?</h1>
-            <button className="btn btn-primary btn-lg" onClick={()=>begin()}><Plus size={18}/> Nouveau projet</button>
+            <div className="vt-choices">
+              <button className="btn btn-primary btn-lg" onClick={()=>begin('course')}><BookOpen size={18}/> Transformer un cours en vidéo</button>
+              <button className="btn vt-blank" onClick={()=>begin()}><Plus size={17}/> Nouveau projet</button>
+            </div>
+            {recent[0]&&<button className="vt-last" title={recent[0].titre} onClick={()=>void openProject(recent[0].id)}><RotateCcw size={17}/><span>Reprendre <strong>{recent[0].titre}</strong></span><ArrowRight size={16}/></button>}
             <div className="model-choice">
-              <label htmlFor="demo">Ou partez d’un atelier · {topics.length} modèles</label>
+              <label htmlFor="demo">Ateliers animés · {topics.length} modèles</label>
               <select id="demo" value={sample} onChange={event=>{
                 const id=Number(event.target.value)
-                choose(id);seek(60);localStorage.setItem('scpt:topic',String(id))
+                play(false);choose(id);seek(60);localStorage.setItem('scpt:topic',String(id))
               }}>
-                {topics.map(([name,group],i)=><option key={i} value={i}>{group} · {name}</option>)}
+                {[...new Set(topics.map(t=>t[1]))].sort((a,b)=>a.localeCompare(b,'fr')).map(group=><optgroup key={group} label={group}>
+                  {topics.map(([name,family],i)=>family===group?<option key={i} value={i}>{name}</option>:null)}
+                </optgroup>)}
               </select>
               <button onClick={()=>begin(sample)}>Utiliser ce modèle <ArrowRight size={16}/></button>
             </div>
           </div>
           <div className="launch-preview">
             <AtelierSlide lab={{...preset(sample),look:{...standardLook,brand:localStorage.getItem('scpt:signature')??standardLook.brand}}} p={position/100} reduced={reduceMotion}/>
-            <label>Explorer la scène<input aria-label="Parcourir la scène" type="range" value={position} onChange={event=>seek(Number(event.target.value))}/><output>{position} %</output></label>
+            <div className="vt-preview-control"><button aria-label={preview?'Suspendre l’aperçu':'Lire l’aperçu'} onClick={()=>{if(!preview)seek(0);play(!preview)}}>{preview?<Pause size={16}/>:<Play size={16}/>}</button><label>Aperçu<input aria-label="Parcourir la scène" type="range" value={position} onChange={event=>{play(false);seek(Number(event.target.value))}}/><output>{Math.round(position)} %</output></label></div>
           </div>
         </section>}
         <section className="home-grid projects-view">
-          <div className="projects-card" id="projects" hidden={homeView==='settings'&&!showCreateForm || homeView==='home'&&!projects.length&&!showCreateForm}>
+          <div className="projects-card" id="projects" hidden={homeView==='settings'&&!showCreateForm || homeView==='home'&&!recent.length&&!showCreateForm}>
             <div className="section-heading">
               <div><span className="section-kicker">ESPACE DE TRAVAIL</span><h2>{homeView === 'projects' ? 'Mes projets' : 'Projets récents'}</h2></div>
               {homeView==='projects'?<button className="btn btn-primary" onClick={()=>begin()}><Plus size={16}/> Nouveau projet</button>:<button className="btn" onClick={()=>setHomeView('projects')}>Voir tout <ArrowRight size={15}/></button>}
@@ -330,7 +359,7 @@ function App(): JSX.Element {
 
             <dialog ref={createDialog} className="project-wizard" aria-labelledby="wizard-title" onCancel={(event) => { if (creatingProject) event.preventDefault(); else setShowCreateForm(false) }}>
               <form onSubmit={(event) => { event.preventDefault(); if (createStep === 1) setCreateStep(2); else void handleCreateProject() }}>
-                <div className="wizard-header"><span className="section-kicker">NOUVEAU PROJET · ÉTAPE {createStep}/2</span><h2 id="wizard-title">{createStep === 1 ? 'Donnons un nom à votre vidéo' : 'À qui s’adresse votre vidéo ?'}</h2><p>{starter!==undefined?'Modèle · '+topics[starter][0]+' — adaptez les champs, puis personnalisez la scène dans l’atelier.':createStep === 1 ? 'Choisissez un titre et un type de production.' : 'Précisez son objectif, son public et sa langue.'}</p></div>
+                <div className="wizard-header"><span className="section-kicker">NOUVEAU PROJET · ÉTAPE {createStep}/2</span><h2 id="wizard-title">{createStep === 1 ? 'Donnons un nom à votre vidéo' : 'À qui s’adresse votre vidéo ?'}</h2><p>{starter==='course'?'Après ces deux étapes, collez votre texte ou choisissez un document.':starter!==undefined?'Modèle · '+topics[starter][0]+' — adaptez les champs, puis personnalisez la scène dans l’atelier.':createStep === 1 ? 'Choisissez un titre et un type de production.' : 'Précisez son objectif, son public et sa langue.'}</p></div>
                 {formError && <p role="alert" className="error-msg">{formError}</p>}
                 <div className="wizard-progress"><span className="active">1 · Identité</span><span className={createStep === 2 ? 'active' : ''}>2 · Pédagogie</span></div>
                 {createStep === 1 ? <div className="form-grid">
@@ -346,8 +375,11 @@ function App(): JSX.Element {
             </dialog>
 
 
+            {homeView==='projects'&&<div className="vt-filters" role="group" aria-label="Afficher les projets">
+              {(['all','active','archived'] as const).map((key,i)=><button key={key} aria-pressed={filter===key} onClick={()=>filterBy(key)}>{['Tous','Actifs','Archivés'][i]} · {[projects.length,recent.length,projects.length-recent.length][i]}</button>)}
+            </div>}
             <div className="project-search" hidden={homeView==='home'}><label htmlFor="project-query">Rechercher un projet</label><input id="project-query" className="form-input" type="search" placeholder="Rechercher par titre ou type…" value={projectQuery} onChange={(event) => setProjectQuery(event.target.value)} /><span aria-live="polite">{visibleProjects.length} projet{visibleProjects.length !== 1 ? 's' : ''}</span></div>
-            {!projectsLoading && projects.length > 0 && visibleProjects.length === 0 && <p className="panel-empty">Aucun projet ne correspond à votre recherche.</p>}
+            {!projectsLoading && projects.length > 0 && visibleProjects.length === 0 && <p className="panel-empty">Aucun projet trouvé. <button className="btn btn-sm" onClick={()=>{filterBy('all');setProjectQuery('')}}>Tout afficher</button></p>}
             {projectsLoading && <div className="project-skeletons"><i /><i /><i /></div>}
             {!projectsLoading && projects.length === 0 && (
               <div className="empty-state"><span className="empty-illustration"><Clapperboard size={28} /></span><strong>Votre premier projet commence ici.</strong><p>Créez une production pédagogique, technique, institutionnelle ou promotionnelle.</p><button className="btn btn-primary" onClick={() => begin()}><Plus size={16} /> Créer mon premier projet</button></div>
@@ -373,6 +405,8 @@ function App(): JSX.Element {
               <button className={theme === 'system' ? 'active' : ''} onClick={() => void handleThemeChange('system')} title="Thème système">Auto</button>
             </div></div>
             <label className="setting-toggle"><span><strong>Réduire les animations</strong><small>Améliore le confort visuel.</small></span><input type="checkbox" checked={reduceMotion} onChange={(event) => void handleReduceMotionChange(event.target.checked)} /></label>
+            <label className="setting-toggle"><span><strong>Afficher l’ouverture au démarrage</strong><small>From Volcano Tech</small></span><input type="checkbox" checked={intro} onChange={e=>{setIntro(e.target.checked);localStorage.setItem('scpt:intro',e.target.checked?'on':'off')}}/></label>
+            <button className="btn" onClick={()=>welcome()}>Revoir l’ouverture</button>
             <AiSettings />
             <div className="system-card"><span className="system-card-icon"><MonitorPlay size={18} /></span><div><strong>{pingStatus === 'connecté' ? 'SCPT est prêt' : 'État du studio'}</strong><small>{appInfo}</small></div><span className={`health-dot ${pingStatus === 'connecté' ? 'ok' : ''}`} /></div>
           </aside>}

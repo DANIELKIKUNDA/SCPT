@@ -14,13 +14,21 @@ import {MruBoard} from '../../../../remotion/scenes/MruBoard'
 import {LessonSlide} from '../../../../remotion/scenes/LessonSlide'
 import './course.css'
 
-export function CourseBuilder({name='',goal=''}:{name?:string;goal?:string}={}){
- const [full,enable]=useState(false)
+export function CourseBuilder({start=false,name='',goal=''}:{start?:boolean;name?:string;goal?:string}={}){
+ const [full,enable]=useState(start)
  const [info,edit]=useState({name,goal,brand:localStorage.getItem('scpt:signature')??'VOLCANO TECH',summary:'',solve:true})
  const [sequence,chain]=useState(false)
  const modal=useRef<HTMLDialogElement>(null)
  const lock=useRef(false)
+ const autoStarted=useRef(false)
  const [open,show]=useState(false)
+ useEffect(()=>{
+   if(start&&!autoStarted.current&&modal.current){
+     autoStarted.current=true
+     show(true)
+     modal.current.showModal()
+   }
+ },[start])
  const [text,write]=useState('')
  const [file,load]=useState<{pages:Passage[];name:string;hash:string}>()
  const [first,from]=useState(1)

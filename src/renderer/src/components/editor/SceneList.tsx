@@ -50,7 +50,7 @@ function SortableItem({ id, ordre, type, titre, dureeMs, selected, onSelect }: S
   )
 }
 
-export function SceneList({initial,reduced,name,goal}:{initial?:number;reduced?:boolean;name?:string;goal?:string}={}): JSX.Element {
+export function SceneList({courseStart,initial,reduced,name,goal}:{courseStart?:boolean;initial?:number;reduced?:boolean;name?:string;goal?:string}={}): JSX.Element {
   const scenes = useEditorStore((state) => state.scenes)
   const selected = useEditorStore((state) => state.selectedSceneId)
   const projectId = useEditorStore((state) => state.projectId)
@@ -102,7 +102,7 @@ export function SceneList({initial,reduced,name,goal}:{initial?:number;reduced?:
 
   return (
     <section className="scene-list-panel" aria-label="Liste des scènes">
-      {!scenes.length&&<div className="first-copy"><span>01 &nbsp; / &nbsp; CRÉATION</span><h2>Votre première scène</h2></div>}
+      {!scenes.length&&<div className="first-copy"><span>01 &nbsp; / &nbsp; CRÉATION</span><h2>Votre première scène</h2><p>Ajoutez une scène libre, animez un modèle ou importez votre cours.</p></div>}
       <div className="scene-list-header">
         <span>{scenes.length?'Scènes ('+scenes.length+')':'Composition libre'}</span>
         <div className="scene-create-controls">
@@ -122,7 +122,7 @@ export function SceneList({initial,reduced,name,goal}:{initial?:number;reduced?:
         </div>
       </div>
 
-      <div>{!scenes.length&&<strong>Modèle animé</strong>}<Atelier initial={initial} reduceMotion={reduced}/><CourseBuilder name={name} goal={goal}/>
+      <div>{!scenes.length&&<strong>Création guidée</strong>}<Atelier initial={initial} reduceMotion={reduced}/><CourseBuilder start={courseStart} name={name} goal={goal}/>
       <div className="scene-order-toolbar" aria-label="Réorganiser la scène sélectionnée">
         <button className="btn btn-sm" aria-label="Monter la scène" disabled={selectedIndex <= 0} onClick={() => moveSelected(-1)}><ArrowUp size={14}/> Monter</button>
         <button className="btn btn-sm" aria-label="Descendre la scène" disabled={selectedIndex < 0 || selectedIndex >= scenes.length - 1} onClick={() => moveSelected(1)}><ArrowDown size={14}/> Descendre</button>
