@@ -3,7 +3,11 @@ import { Ban, CheckCircle2, Clock3, FileText, Film, Play, RefreshCw, RotateCcw }
 import type { DeclinaisonDto, ProjectDto, RenderJobDto, RenderJobStatusDto } from '../../../../shared/types/electron-api'
 import { describeDiagnostic, unwrapIpc } from '../../lib/ipc'
 
+import type {Destination} from '../editor/production'
+
 interface RenderingPanelProps {
+  go?:(tab:Destination)=>void
+  dirty?:boolean
   project: ProjectDto
   declinaisons: DeclinaisonDto[]
 }
@@ -30,7 +34,7 @@ function shortTime(value: string): string {
   return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value))
 }
 
-export function RenderingPanel({ project, declinaisons }: RenderingPanelProps): JSX.Element {
+export function RenderingPanel({ go, dirty, project, declinaisons }: RenderingPanelProps): JSX.Element {
   const [jobs, setJobs] = useState<RenderJobDto[]>([])
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -138,11 +142,12 @@ export function RenderingPanel({ project, declinaisons }: RenderingPanelProps): 
         </button>
       </div>
 
+      {dirty&&<p role="status">Sauvegardez le projet avant de lancer le rendu.</p>}
       <div className="render-ready-grid">
         {readyDeclinaisons.length === 0 ? (
           <div className="render-empty">
             <Clock3 size={18} />
-            <span>Validez une déclinaison puis marquez-la « prête pour rendu » dans Formats.</span>
+            <span>Validez une déclinaison puis marquez-la « prête pour rendu » dans Formats.</span>{go&&<button className="btn" onClick={()=>go("declinaisons")}>Ouvrir les formats</button>}
           </div>
         ) : readyDeclinaisons.map((declinaison) => {
           const active = jobs.find((job) => job.declinaisonId === declinaison.id && job.actif)
@@ -154,7 +159,7 @@ export function RenderingPanel({ project, declinaisons }: RenderingPanelProps): 
               </div>
               <button
                 className="btn primary"
-                disabled={Boolean(active)}
+                disabled={Boolean(active)||dirty}
                 onClick={() => void startRender(declinaison)}
               >
                 <Play size={14} /> {active ? 'Rendu en cours' : 'Lancer le rendu'}
@@ -164,8 +169,9 @@ export function RenderingPanel({ project, declinaisons }: RenderingPanelProps): 
         })}
       </div>
 
-      {message && <p className="render-message" role="status">{message}</p>}
+      {message && <p className="render-message" role="status">{message}{go&&message.includes('droits')&&<button className="btn" onClick={()=>go('media')}>Vérifier les droits</button>}</p>}
 
+      {go&&jobs.some(j=>j.statut==='termine')&&<button className="btn btn-primary" onClick={()=>go('final-export')}>Passer à l’export MP4</button>}
       <div className="render-job-list">
         {jobs.length === 0 ? (
           <div className="render-empty"><Film size={18} /><span>Aucune tâche de rendu pour ce projet.</span></div>

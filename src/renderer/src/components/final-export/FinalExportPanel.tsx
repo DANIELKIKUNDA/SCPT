@@ -3,7 +3,11 @@ import { Ban, CheckCircle2, FileText, FolderOpen, Play, RefreshCw, RotateCcw, Vi
 import type { DeclinaisonDto, FinalExportDto, ProjectDto, RenderJobDto } from '../../../../shared/types/electron-api'
 import { describeDiagnostic, unwrapIpc } from '../../lib/ipc'
 
+import {currentRender,type Destination} from '../editor/production'
+
 interface FinalExportPanelProps {
+  go?:(tab:Destination)=>void
+  dirty?:boolean
   project: ProjectDto
   declinaisons: DeclinaisonDto[]
 }
@@ -37,7 +41,7 @@ function formatDuration(ms: number): string {
   return seconds < 60 ? `${seconds.toFixed(1)} s` : `${Math.floor(seconds / 60)} min ${Math.round(seconds % 60)} s`
 }
 
-export function FinalExportPanel({ project, declinaisons }: FinalExportPanelProps): JSX.Element {
+export function FinalExportPanel({ go, dirty, project, declinaisons }: FinalExportPanelProps): JSX.Element {
   const [renders, setRenders] = useState<RenderJobDto[]>([])
   const [exports, setExports] = useState<FinalExportDto[]>([])
   const [selectedRenderId, setSelectedRenderId] = useState('')
@@ -85,11 +89,14 @@ export function FinalExportPanel({ project, declinaisons }: FinalExportPanelProp
     return map
   }, [exports])
 
+  const compatible=renders.filter(job=>!go||currentRender(job,declinaisons))
+  const selected=compatible.find(job=>job.id===selectedRenderId)??compatible[0]
+
   async function startExport(): Promise<void> {
-    if (!selectedRenderId || !window.electronAPI) return
+    if (!selected || dirty || !window.electronAPI) return
     setError(null)
     try {
-      unwrapIpc(await window.electronAPI.finalExportStart({ projectId: project.id, renderJobId: selectedRenderId }))
+      unwrapIpc(await window.electronAPI.finalExportStart({ projectId: project.id, renderJobId: selected.id }))
       await load()
     } catch (startError) {
       setError(startError instanceof Error ? startError.message : 'Export final impossible')
@@ -141,8 +148,8 @@ export function FinalExportPanel({ project, declinaisons }: FinalExportPanelProp
   return (
     <section className="final-export-panel studio-tool-panel" aria-label="Export final MP4">
       <div className="tool-stage-banner">
-        <div><span className="tool-stage-kicker">06 · LIVRAISON</span><strong>Master MP4 prêt à publier</strong><small>Encodez, contrôlez et conservez chaque export final avec ses preuves techniques et son empreinte SHA-256.</small></div>
-        <div className="tool-stage-metrics"><span><b>{renders.length}</b> rendus</span><span><b>{exports.filter((item) => item.statut === 'termine').length}</b> masters</span><span className={!hasActive ? 'is-ready' : ''}><b>{hasActive ? '●' : '✓'}</b> {hasActive ? 'encodage' : 'disponible'}</span></div>
+        <div><span className="tool-stage-kicker">06 · LIVRAISON</span><strong>{hasActive?'Création du MP4 en cours':dirty?'Modifications à sauvegarder':compatible.length?'Créer une vidéo à partager':'Préparer le fichier MP4'}</strong><small>Choisissez un rendu de la version actuelle. Les vidéos déjà créées restent accessibles en dessous.</small></div>
+        <div className="tool-stage-metrics"><span><b>{renders.length}</b> rendus</span><span><b>{exports.filter((item) => item.statut === 'termine').length}</b> MP4</span><span className={!hasActive ? 'is-ready' : ''}><b>{hasActive ? '●' : '✓'}</b> {hasActive ? 'encodage' : 'disponible'}</span></div>
       </div>
       <div className="final-export-header">
         <div>
@@ -157,9 +164,9 @@ export function FinalExportPanel({ project, declinaisons }: FinalExportPanelProp
       <div className="final-export-create">
         <label>
           <span>Rendu intermédiaire validé</span>
-          <select value={selectedRenderId} onChange={(event) => setSelectedRenderId(event.target.value)} disabled={renders.length === 0}>
-            {renders.length === 0 && <option value="">Aucun rendu terminé</option>}
-            {renders.map((render) => {
+          <select value={selected?.id??''} onChange={(event) => setSelectedRenderId(event.target.value)} disabled={compatible.length === 0}>
+            {compatible.length === 0 && <option value="">Aucun rendu terminé</option>}
+            {compatible.map((render) => {
               const declinaison = declinaisons.find((item) => item.id === render.declinaisonId)
               const last = latestByRender.get(render.id)
               return (
@@ -170,13 +177,13 @@ export function FinalExportPanel({ project, declinaisons }: FinalExportPanelProp
             })}
           </select>
         </label>
-        <button className="btn btn-primary" disabled={!selectedRenderId || hasActive || loading} onClick={() => void startExport()}>
+        <button className="btn btn-primary" disabled={!selected || dirty || hasActive || loading} onClick={() => void startExport()}>
           <Video size={15} /> Créer le MP4 final
         </button>
       </div>
 
-      {renders.length === 0 && !loading && (
-        <p className="final-export-empty">Produisez d’abord un rendu intermédiaire dans l’onglet Rendus.</p>
+      {compatible.length === 0 && !loading && (
+        <p className="final-export-empty">{renders.length?'Les rendus existants correspondent à une ancienne version.':'Produisez d’abord un rendu intermédiaire dans l’onglet Rendus.'} {go&&<button className="btn" onClick={()=>go('rendering')}>Ouvrir les rendus</button>}</p>
       )}
 
       <div className="final-export-list">
