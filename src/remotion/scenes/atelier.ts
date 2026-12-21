@@ -21,6 +21,9 @@ export const topics = [
  ['Transformateur','Machines électriques','transformateur|spires|bobinage','Relier les tensions aux nombres de spires.'],
  ['Addition binaire','Informatique','binaire|additionneur|retenue|bit','Additionner deux nombres sur quatre bits.'],
  ['Presse hydraulique','Hydraulique','presse hydraulique|vérin|pascal','Comparer les forces et les déplacements.']
+,['Distribution des soupapes','Mécanique auto','distribution des soupapes|arbre à cames|levée de soupape','Observer la levée des soupapes sur deux tours du vilebrequin.'],
+ ['Moteur asynchrone','Machines électriques','moteur asynchrone|glissement|induction triphasée','Comparer les vitesses du champ et du rotor.'],
+ ['Poutre encastrée','Résistance des matériaux','poutre encastrée|console en acier|encastrement','Mesurer la flèche en bout de console.']
 ] as const
 export const controls:Record<number,[string,number,number,number][]> = {
   5:[['Fréquence (Hz)',1,60,50],['Paires de pôles',1,4,1]],
@@ -34,7 +37,10 @@ export const controls:Record<number,[string,number,number,number][]> = {
   17:[['Charge (kN)',1,40,12],['Position depuis A (dm)',5,55,20]],
   18:[['Spires au primaire',20,200,100],['Spires au secondaire',20,200,50]],
   19:[['Entier A',0,15,13],['Entier B',0,15,7]],
-  20:[['Force appliquée (N)',10,200,100],['Rapport des sections',2,9,4]]
+  20:[['Force appliquée (N)',10,200,100],['Rapport des sections',2,9,4]],
+  21:[['Régime vilebrequin (tr/min)',600,6000,2400],['Levée maximale (mm)',4,12,8]],
+  22:[['Fréquence (Hz)',10,60,50],['Glissement (%)',1,20,4]],
+  23:[['Force (kN)',1,3,2],['Longueur (m)',1,4,3]]
 }
 export const accents={lagon:"#58efcf",iris:"#c7afff",ciel:"#8ddaff"}
 export type Look={heading:string;brand:string;question:string;accent:keyof typeof accents;cinema:boolean}
@@ -42,7 +48,7 @@ export const standardLook:Look={heading:"",brand:"VOLCANO TECH",question:"",acce
 export type Lab={worked?:boolean;directed?:boolean;look?:Look;id:number;a:number;b:number;code:string;seconds:number;focus:boolean;partMs?:number[]}
 export function preset(id:number):Lab{
   const [a,b]=controls[id]??[]
-  return {id,a:a?.[3]??0,b:b?.[3]??0,seconds:id===3?24:15,focus:true,
+  return {id,a:a?.[3]??0,b:b?.[3]??0,seconds:id===3||id===21?24:id>=22?20:15,focus:true,
     code:['int v = 20;\nint t = 15;\nint d = v * t;\nSystem.out.println(d);','v = 20\nt = 15\nd = v * t\nprint(d)','const v = 20;\nconst t = 15;\nconst d = v * t;\nconsole.log(d);'][id]??''}
 }
 export function suggest(input:string){
@@ -127,7 +133,21 @@ export function addition(a:number,b:number){
    return {x,y,input,sum,bit:sum&1,carry}
  })
 }
+export function valves(p:number,max:number){
+ const lift=(x:number)=>x<=0||x>=1?0:max*Math.sin(Math.PI*x)**2
+ return {intake:lift(4*p),exhaust:lift(4*p-3),degrees:Math.round(p*720)}
+}
+export function induction(hz:number,percent:number){
+ const sync=30*hz
+ return {sync,rotor:sync*(100-percent)/100}
+}
+export function cantilever(kn:number,m:number){
+ return {moment:kn*m,mm:kn*1e6*m**3/(3*210e9*800e-8)}
+}
 export const phases:Record<number,string[]>={
+ 21:['Admission','Compression','Détente','Échappement'],
+ 22:['Champ tournant','Glissement','Vitesse du rotor'],
+ 23:['Chargement','Moment','Flèche en bout'],
  15:['Alésage','Course','Volume'],
  16:['Menante','Menée','Rapport'],
  17:['Charge','Appuis','Moment'],
@@ -139,6 +159,9 @@ export function stepsForMachine(id:number,a:number,b:number):string[]{
  const fmt=(v:number)=>String(Math.round(v*100)/100).replace('.',',')
  const {x,left,right,moment}=id===17?beam(a,b):{x:0,left:0,right:0,moment:0}
  switch(id){
+  case 21:return ['À '+a+' tours par minute du vilebrequin, l’arbre à cames tourne à '+fmt(a/2)+'. La soupape d’admission s’ouvre.','Les deux soupapes se ferment pour comprimer le mélange.','Pendant la détente, les gaz poussent le piston. Les soupapes restent fermées.','La soupape d’échappement s’ouvre pour évacuer les gaz. Sa levée maximale atteint '+b+' millimètres.']
+  case 22:return ['À '+a+' hertz, avec deux paires de pôles, le champ tourne à '+induction(a,b).sync+' tours par minute.','Le rotor tourne moins vite que le champ. Son glissement vaut '+b+' pour cent.','Sa vitesse vaut donc '+fmt(induction(a,b).rotor)+' tours par minute. Cet écart permet l’induction dans le rotor.']
+  case 23:return ['Une force de '+a+' kilonewtons agit au bout d’une poutre encastrée de '+b+(b===1?' mètre.':' mètres.'),'À l’encastrement, la valeur absolue du moment atteint '+a*b+' kilonewtons mètres.','La flèche au bout vaut environ '+fmt(cantilever(a,b).mm)+' millimètres. À section constante, elle varie comme le cube de la longueur.']
   case 15:return ['L’alésage est le diamètre intérieur du cylindre. Il mesure '+a+' millimètres.','Du point mort haut au point mort bas, le piston parcourt '+b+' millimètres.','Multiplions la surface du piston par sa course. La cylindrée unitaire vaut environ '+fmt(displacement(a,b))+' centimètres cubes.']
   case 16:return ['La roue menante possède '+a+' dents. Elle tourne à six cents tours par minute.','La roue menée possède '+b+' dents. Les deux roues tournent en sens opposés.','Multiplions six cents par '+a+' et divisons par '+b+'. La vitesse de sortie vaut environ '+fmt(600*a/b)+' tours par minute.']
   case 17:return ['Une poutre de six mètres porte une charge de '+a+' kilonewtons à '+fmt(x)+' mètres de l’appui gauche.','En équilibrant les moments, on obtient environ '+fmt(right)+' kilonewtons à droite et '+fmt(left)+' à gauche.','Sous la charge, le moment fléchissant atteint environ '+fmt(moment)+' kilonewtons mètres.']
@@ -589,6 +612,93 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
    title='Principe de Pascal';formula='F₂ = F₁ × S₂ / S₁';stage='PRESSE IDÉALE · SANS PERTES'
    body='Section multipliée par '+b+'. Pour 10 cm de descente, le grand piston monte de '+n(10/b)+' cm environ.'
    question='Gagne-t-on aussi du travail mécanique ?'
+ }else if(id===21){
+   const {intake,exhaust,degrees}=valves(u,b)
+   const phase=Math.min(3,Math.floor(u*4))
+   title=phases[id][phase];formula=degrees+'°  ·  '+a/2+' tr/min'
+   stage='ANGLE VILEBREQUIN · RÉGIME ARBRE À CAMES'
+   question='Combien de tours fait l’arbre pour deux tours du vilebrequin ?'
+   body=guide(lab)[phase]
+   box(55,86,590,65,'#587186',6)
+   box(103,151,494,88,'#0a1e32',0)
+   for(const [j,x] of [198,502].entries()){
+     const c=j?gold:mint,h=j?exhaust:intake,dyValve=h*3.8
+     label(x,28,j?'Échappement':'Admission',24,c,'middle')
+     box(x-87,101,174,50,ink,3)
+     box(x-56,91,112,54,'#415971',3)
+     line(x,47+dyValve,x,151+dyValve,white,12)
+     for(let k=0;k<5;k++)line(x-26,50+dyValve+k*(68-dyValve)/5,x+26,50+dyValve+(k+1)*(68-dyValve)/5,sub,3)
+     line(x-32,47+dyValve,x+32,47+dyValve,white,6)
+     poly([[x-66,144+dyValve],[x+66,144+dyValve],[x+78,155+dyValve],[x-78,155+dyValve]],c)
+     label(x,228,n(h)+' mm',23,c,'middle')
+     if(h>0.3)for(const sign of [-1,1]){
+       const xp=x+sign*70
+       if(j)arrow(xp+sign*34,185,xp,124,c)
+       else arrow(xp,124,xp+sign*34,185,c)
+     }
+   }
+   label(350,271,'Levée idéale · sans croisement',21,sub,'middle')
+   for(let k=0;k<=4;k++){
+     const x=62+k*144
+     line(x,288,x,383,grid,2);label(x,416,180*k+'°',19,sub,'middle')
+   }
+   for(let k=0;k<96;k++){
+     const y=(t:number)=>383-7*Math.max(valves(t,b).intake,valves(t,b).exhaust)
+     line(62+6*k,y(k/96),68+6*k,y((k+1)/96),k<24?mint:k>=72?gold:sub,4)
+   }
+   line(62+576*u,288,62+576*u,385,white,2)
+   dot(62+576*u,383-7*Math.max(intake,exhaust),7,white)
+ }else if(id===22){
+   const {sync,rotor}=induction(a,b)
+   const phase=Math.min(2,Math.floor(3*u))
+   title=phases[id][phase];stage='DEUX PAIRES DE PÔLES'
+   formula=['nₛ = 60 f / 2','n = nₛ (1 − g)','Δn = '+n(sync-rotor)+' tr/min'][phase]
+   body=guide(lab)[phase];question='À fréquence fixe, que devient la vitesse si le glissement augmente ?'
+   const angle=tau*4*u*a/50
+   const radial=(r:number,t:number):[number,number]=>[215+r*Math.sin(t),215-r*Math.cos(t)]
+   dot(215,215,176,ink,grid,22)
+   for(let k=0;k<36;k++)line(...radial(155,k*tau/36),...radial(180,k*tau/36),sub,5)
+   dot(215,215,120,'#234961',blue,3)
+   for(let k=0;k<20;k++)dot(...radial(106,k*tau/20+angle*rotor/sync),6,gold)
+   for(let k=0;k<4;k++){
+     const t=angle+k*tau/4
+     dot(...radial(143,t),19,k%2?blue:mint)
+     const [x,y]=radial(143,t)
+     label(x,y+7,k%2?'S':'N',19,ink,'middle')
+   }
+   arrow(215,215,...radial(173,angle),mint)
+   arrow(215,215,...radial(100,angle*rotor/sync),gold)
+   dot(215,215,14,white)
+   for(const [j,v] of [sync,rotor].entries()){
+     const y=90+j*138,c=j?gold:mint
+     label(440,y,j?'Rotor':'Champ',24,c)
+     label(440,y+39,n(v)+' tr/min',26,white,'start',236)
+     box(440,y+60,218,10,grid);box(440,y+60,218*v/1800,10,c)
+   }
+   label(440,362,'g = '+b+' %',27,white)
+   label(348,430,'Repères de vitesse · rotation ralentie',19,sub,'middle')
+ }else if(id===23){
+   const {moment,mm}=cantilever(a,b)
+   const phase=Math.min(2,Math.floor(3*u)),f=Math.min(1,3*u)
+   title=phases[id][phase];stage='ACIER · E = 210 GPa · I = 800 cm⁴'
+   formula=['F = '+a+' kN','|M₀| = '+n(moment)+' kN·m','δ ≈ '+n(mm)+' mm'][phase]
+   body=guide(lab)[phase];question='Si la longueur double à force constante, par combien multiplie-t-on la flèche ?'
+   const length=125*b,end=110+length
+   const y=(s:number)=>142+mm*f*2*s*s*(3-s)/2
+   box(75,65,35,181,'#627d92',3)
+   for(let i=0;i<8;i++)line(53,96+i*20,75,74+i*20,sub,3)
+   line(110,142,end,142,sub,2)
+   for(let k=0;k<50;k++)line(110+length*k/50,y(k/50),110+length*(k+1)/50,y((k+1)/50),mint,14)
+   arrow(end,y(1)-80,end,y(1)-12,gold)
+   label(end,y(1)-95,n(a*f)+' kN',23,gold,'middle')
+   label(110+length/2,263,'L = '+b+' m',22,white,'middle')
+   line(110,305,610,305,grid,2)
+   if(phase>0){
+     poly([[110,305],[end,305],[110,305+moment*4]],'#286072',mint)
+     label(125,337,'|M|',21,white)
+     label(595,379,'Moment maximal à gauche',21,sub,'end')
+   }
+   label(349,429,'Déformée amplifiée · charge en bout',19,sub,'middle')
  }else{
    const events=['Table ronde','Élections','Indépendance']
    const i=Math.min(2,Math.floor(3*u))

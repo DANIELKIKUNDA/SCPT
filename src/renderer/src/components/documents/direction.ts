@@ -2,6 +2,9 @@ import {controls,preset,standardLook,topics,type Lab} from '../../../../remotion
 
 // Match whole statements. No numbers from the sample presets enter a calculation.
 const pairs:[number,RegExp,string][]=[
+ [21,/^distribution\s*:\s*régime\s*=\s*(\d+)\s*tr\/min\s*[,;]\s*levée\s*=\s*(\d+)\s*mm$/u,'Cycle idéal à quatre temps'],
+ [22,/^moteur asynchrone\s*:\s*f\s*=\s*(\d+)\s*hz\s*[,;]\s*glissement\s*=\s*(\d+)\s*%$/u,'Deux paires de pôles'],
+ [23,/^poutre encastrée\s*:\s*force\s*=\s*(\d+)\s*kn\s*[,;]\s*longueur\s*=\s*(\d+)\s*m$/u,'Charge ponctuelle en bout, acier, inertie de 800 cm⁴'],
  [7,/^(?:loi d'ohm\s*[:–-]\s*)?(?:u|tension)\s*[=:]\s*(\d+)\s*(?:v|volts?)\s*[,;]\s*(?:r|résistance)\s*[=:]\s*(\d+)\s*(?:ω|ohms?)$/u,'Circuit résistif en courant continu'],
  [9,/^(?:mru|mouvement uniforme|mouvement rectiligne uniforme)\s*[:–-]\s*(?:v|vitesse)\s*[=:]\s*(\d+)\s*m\/s\s*[,;]\s*(?:t|durée)\s*[=:]\s*(\d+)\s*s$/u,'Trajet rectiligne depuis zéro'],
  [15,/^(?:cylindrée(?: unitaire)?\s*[:–-]\s*)?alésage\s*[=:]\s*(\d+)\s*mm\s*[,;]\s*course\s*[=:]\s*(\d+)\s*mm$/u,'Volume balayé par un piston'],
@@ -26,8 +29,9 @@ export function direct(source:string):{lab?:Lab;reason:string}|undefined{
    if(invalid)return {reason:invalid[0]+' hors plage ('+invalid[1]+' à '+invalid[2]+'). Texte conservé.'}
    return {lab:{...preset(id),a,b,directed:true,look:{...standardLook}},reason:context+' · '+range.map(([name],i)=>name+' = '+[a,b][i]).join(' · ')}
  }
- if(/^(?:mru|loi d'ohm|cylindrée|addition binaire|engrenages?|transformateur|moteur synchrone|fonction affine)\s*:/u.test(line))
+ if(/^(?:distribution|moteur asynchrone|poutre encastrée|mru|loi d'ohm|cylindrée|addition binaire|engrenages?|transformateur|moteur synchrone|fonction affine)\s*:/u.test(line))
    return {reason:'Données incomplètes ou notation non reconnue. Texte conservé.'}
  if(line==='cycle à quatre temps'||line==='moteur à essence à quatre temps')
    return {lab:{...preset(3),directed:true,look:{...standardLook}},reason:topics[3][0]+' · cycle à essence idéal'}
 }
+
