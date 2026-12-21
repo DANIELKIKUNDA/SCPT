@@ -1,3 +1,6 @@
+import {freemem,totalmem} from 'node:os'
+import {setTimeout as sleep} from 'node:timers/promises'
+import {cacheBudget,propsForRange,transient,waitForBudget} from './render-budget'
 import { existsSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { rm } from 'node:fs/promises'
@@ -38,6 +41,12 @@ export class RemotionRenderAdapter implements MoteurRenduPort {
     if (!existsSync(request.entryPoint)) throw new Error('RENDER_ENTRY_POINT_MISSING')
     if (options.signal.aborted) throw cancelledError()
 
+    const report=request.report
+    const folder=dirname(request.outputPath)
+    const MiB=1024*1024
+    const cache=cacheBudget()
+    await report?.({event:'budget',ramMiB:Math.round(totalmem()/MiB),cacheMiB:cache/MiB,images:request.images?.size??0})
+    if(request.checkpointDir)await waitForBudget(folder,options.signal,report)
     const serveUrl = await this.ensureBundle(request.entryPoint)
     if (options.signal.aborted) throw cancelledError()
 
@@ -56,12 +65,16 @@ export class RemotionRenderAdapter implements MoteurRenduPort {
 
     try {
       const render = async (frameRange: [number, number] | undefined, outputLocation: string, progress: (value: number) => void): Promise<void> => {
+        if(request.checkpointDir)await waitForBudget(folder,options.signal,report)
+        const props=await propsForRange(request,frameRange,composition.fps,options.signal)
         await renderMedia({
-          composition,
+          composition: {...composition,props},
           serveUrl,
           codec: 'h264',
           outputLocation,
-          inputProps: request.inputProps,
+          inputProps: props,
+          offthreadVideoCacheSizeInBytes:cache,
+          mediaCacheSizeInBytes:cache,
           browserExecutable: request.browserExecutable,
           binariesDirectory: packagedBinariesDirectory,
           cancelSignal: cancellation.cancelSignal,
@@ -81,13 +94,26 @@ export class RemotionRenderAdapter implements MoteurRenduPort {
       if (request.checkpointDir) {
         await renderCheckpointed({
           directory: request.checkpointDir,
-          fingerprint: JSON.stringify(['rc6-render-v3-cumulative-bt709', request.compositionId, composition, request.inputProps]),
+          fingerprint: JSON.stringify(['v2-19-chapters-bt709',Array.from(request.images??[],([id,item])=>[id,item.digest]), request.compositionId, composition, request.inputProps]),
           frames: composition.durationInFrames,
           spec: { width: composition.width, height: composition.height, fps: composition.fps },
           output: request.outputPath,
           signal: options.signal,
           progress,
-          render
+          beforeMerge:bytes=>waitForBudget(folder,options.signal,report,bytes),
+          onBlock:async(index,total,reused,elapsedMs)=>{
+            await report?.({event:'block',index,total,reused,elapsedMs,freeMiB:Math.floor(freemem()/MiB),mainMiB:Math.round(process.memoryUsage().rss/MiB)})
+          },
+          render:async(range,path,tick)=>{
+            try{await render(range,path,tick)}
+            catch(err){
+              if(options.signal.aborted||!transient(String(err)))throw err
+              await report?.({event:'browser-retry',frame:range[0]})
+              await rm(path,{force:true})
+              await sleep(2000,undefined,{signal:options.signal})
+              await render(range,path,tick)
+            }
+          }
         })
       } else await render(undefined, request.outputPath, progress)
       if (options.signal.aborted) throw cancelledError()

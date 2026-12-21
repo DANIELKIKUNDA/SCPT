@@ -35,6 +35,7 @@ function shortTime(value: string): string {
 }
 
 export function RenderingPanel({ go, dirty, project, declinaisons }: RenderingPanelProps): JSX.Element {
+  const [detail,setDetail]=useState<{id:string;label:string}|null>(null)
   const [jobs, setJobs] = useState<RenderJobDto[]>([])
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -45,7 +46,23 @@ export function RenderingPanel({ go, dirty, project, declinaisons }: RenderingPa
     if (!api) return
     if (!silent) setLoading(true)
     try {
-      setJobs(unwrapIpc(await api.renderList(project.id)))
+      const list=unwrapIpc(await api.renderList(project.id))
+      setJobs(list)
+      const live=list.find(j=>j.statut==='en_composition')
+      if(!live){setDetail(null);return}
+      const log=await api.renderReadLog({projectId:project.id,jobId:live.id})
+      if(!log.ok)return
+      const entries=log.data.content.trim().split('\n').slice(-150).map(line=>{
+        try{return JSON.parse(line)}catch{return null}
+      }).filter(Boolean)
+      const recent=entries.slice(entries.map(e=>e.event).lastIndexOf('composition-started')+1)
+      const blocks=recent.filter(e=>e.event==='block')
+      const last=blocks[blocks.length-1]
+      const event=recent[recent.length-1]?.event
+      const label=event==='memory-wait'?'Mémoire faible. Fermez les applications inutilisées. Nouvelle vérification dans 5 secondes.':
+       event==='browser-retry'?'Nouvelle tentative du bloc en cours…':
+       last?'Blocs vérifiés '+last.index+' / '+last.total+' · '+blocks.filter(e=>e.reused).length+' repris · '+last.freeMiB+' Mio de mémoire libre au dernier contrôle':'Préparation du premier bloc…'
+      setDetail({id:live.id,label})
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Tâches de rendu indisponibles')
     } finally {
@@ -129,7 +146,7 @@ export function RenderingPanel({ go, dirty, project, declinaisons }: RenderingPa
   return (
     <section className="rendering-panel studio-tool-panel" aria-label="Préparation vidéo">
       <div className="tool-stage-banner">
-        <div><span className="tool-stage-kicker">05 · PRODUCTION</span><strong>File de rendu locale</strong><small>Mode économique : une image à la fois, blocs de 20 secondes vérifiés. Les blocs terminés peuvent être repris après interruption.</small></div>
+        <div><span className="tool-stage-kicker">05 · PRODUCTION</span><strong>File de rendu locale</strong><small>Mode économique · Blocs vérifiés de 20 secondes. Le rendu et l’export MP4 passent à tour de rôle.</small></div>
         <div className="tool-stage-metrics"><span><b>{readyDeclinaisons.length}</b> prêtes</span><span><b>{jobs.filter((job) => job.statut === 'termine').length}</b> terminées</span><span className={!hasActiveJob ? 'is-ready' : ''}><b>{hasActiveJob ? '●' : '✓'}</b> {hasActiveJob ? 'en cours' : 'disponible'}</span></div>
       </div>
       <div className="rendering-heading">
@@ -191,6 +208,8 @@ export function RenderingPanel({ go, dirty, project, declinaisons }: RenderingPa
                 <div style={{ width: `${job.progression}%` }} />
               </div>
 
+              {job.actif&&detail?.id===job.id&&<p role="status">{detail.label}</p>}
+              {job.peutRelancer&&<small>Relancer réutilise les blocs vérifiés si le contenu est inchangé.</small>}
               {job.cheminFichier && (
                 <p className="render-output"><CheckCircle2 size={13} /> {job.cheminFichier}</p>
               )}

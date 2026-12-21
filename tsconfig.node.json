@@ -21,6 +21,7 @@
     "src/main/examples/*.json",
     "src/remotion/types/**/*.ts",
     "src/remotion/utils/declination-layout.ts",
+    "src/remotion/utils/timeline.ts",
     "src/preload/**/*.ts",
     "src/shared/**/*.ts",
     "src/contexts/**/*.ts",

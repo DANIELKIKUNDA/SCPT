@@ -1,3 +1,4 @@
+import {productionLane} from '../production-lane'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import PQueue from 'p-queue'
@@ -57,7 +58,7 @@ export class RenderJobCoordinator {
     if (this.shuttingDown || this.pausedProjects.has(projectId) || this.scheduled.has(jobId)) return
     this.scheduled.add(jobId)
     this.projectByJob.set(jobId, projectId)
-    const queued = this.queue.add(async () => {
+    const queued = this.queue.add(() => productionLane.add(async () => {
       if (this.shuttingDown || this.pausedProjects.has(projectId)) return
       const promise = this.runJob(projectId, jobId)
       this.activePromises.set(jobId, promise)
@@ -66,7 +67,7 @@ export class RenderJobCoordinator {
       } finally {
         this.activePromises.delete(jobId)
       }
-    })
+    }))
     void queued.finally(() => {
       this.scheduled.delete(jobId)
       this.projectByJob.delete(jobId)
@@ -96,8 +97,12 @@ export class RenderJobCoordinator {
     const job = await context.exports.findById(ExportId.from(jobId))
     if (!job || job.projetId.value !== projectId) throw new Error('RENDER_JOB_NOT_FOUND')
     if (job.isTerminal) return false
-    await context.exports.save(job.cancel())
+    const running=this.activePromises.get(jobId)
     this.controllers.get(jobId)?.abort()
+    if(running)await running
+    const current=await context.exports.findById(ExportId.from(jobId))
+    if(current&&!current.isTerminal)await context.exports.save(current.cancel())
+    if(current?.statut==='termine')return false
     logger.info({ projectId, jobId }, 'Render cancellation requested')
     return true
   }
@@ -166,7 +171,9 @@ export class RenderJobCoordinator {
       const fs = new RenderFilesystem(context.projectDir)
       await fs.appendLog(paths.logAbsolutePath, { event: 'preparation', jobId, attempt: job.tentative })
 
-      const inputProps = await context.payloadBuilder.build(declinaison)
+      const images=new Map<string,{path:string;digest:string}>()
+      const inputProps = await context.payloadBuilder.build(declinaison,images)
+      const logPath=paths.logAbsolutePath
       if (controller.signal.aborted) throw new Error('RENDER_CANCELLED')
 
       job = job.beginComposition()
@@ -174,24 +181,28 @@ export class RenderJobCoordinator {
       await fs.appendLog(paths.logAbsolutePath, { event: 'composition-started' })
 
       let lastPersistAt = 0
+      let lastPercent=-1
       await this.options.engine.render({
         jobId,
         entryPoint: this.options.entryPointFor(),
         outputPath: paths.temporaryOutput,
         checkpointDir: paths.checkpointDir,
-        inputProps,
+        inputProps,images,
+        report:event=>fs.appendLog(logPath,event).catch(()=>undefined),
         compositionId: 'SCPTProject',
         browserExecutable: this.options.browserExecutableFor()
       }, {
         signal: controller.signal,
         onProgress: ({ progress }) => {
+          if(controller.signal.aborted)return
           const mapped = Math.max(8, Math.min(90, 8 + Math.round(progress * 82)))
           job = job.updateCompositionProgress(mapped)
           const now = Date.now()
-          if (now - lastPersistAt >= 500 || mapped >= 90) {
+          if (mapped>lastPercent && (now - lastPersistAt >= 500 || mapped >= 90)) {
+            lastPercent=mapped
             lastPersistAt = now
             const snapshot = job
-            progressChain = progressChain.then(() => context.exports.save(snapshot))
+            progressChain = progressChain.then(() => controller.signal.aborted?undefined:context.exports.save(snapshot))
           }
         }
       })

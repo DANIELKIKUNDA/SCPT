@@ -1,3 +1,5 @@
+import type { RenderImageSource } from '../../application/ports/moteur-rendu.port'
+import { digestImage } from './render-budget'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { isAbsolute, relative, resolve } from 'node:path'
@@ -25,14 +27,18 @@ function secureProjectPath(projectDir: string, relativePath: string): string {
   return absolute
 }
 
-async function mediaToPreview(projectDir: string, media: RessourceMedia): Promise<PreviewMedia> {
+async function mediaToPreview(projectDir: string, media: RessourceMedia, images?:Map<string,RenderImageSource>): Promise<PreviewMedia> {
   if (!media.isDisponible) throw new Error(`RENDER_MEDIA_UNAVAILABLE:${media.nomOriginal}`)
   const absolute = secureProjectPath(projectDir, media.cheminRelatif)
   if (!existsSync(absolute)) throw new Error(`RENDER_MEDIA_MISSING:${media.nomOriginal}`)
   let previewUrl: string | null = null
   if (media.mimeType.startsWith('image/')) {
-    const bytes = await readFile(absolute)
-    previewUrl = `data:${media.mimeType};base64,${bytes.toString('base64')}`
+    if(images){
+      if(!images.has(media.id.value))images.set(media.id.value,{path:absolute,digest:await digestImage(absolute)})
+    }else{
+      const bytes = await readFile(absolute)
+      previewUrl = `data:${media.mimeType};base64,${bytes.toString('base64')}`
+    }
   }
   return {
     id: media.id.value,
@@ -54,7 +60,7 @@ export class ProjectRenderPayloadBuilder {
     private readonly subtitles: PisteSousTitresRepository
   ) {}
 
-  async build(declinaison: DeclinaisonAudiovisuelle): Promise<ProjectCompositionProps> {
+  async build(declinaison: DeclinaisonAudiovisuelle, images?:Map<string,RenderImageSource>): Promise<ProjectCompositionProps> {
     if (declinaison.isObsolete || !declinaison.isReadyForRender) throw new Error('RENDER_DECLINATION_NOT_READY')
 
     const narration = await this.narration.findByProject(declinaison.projetId)
@@ -71,8 +77,8 @@ export class ProjectRenderPayloadBuilder {
       const mediaId = await this.scenes.getMediaId(scene.id)
       const media = mediaId ? await this.medias.findById(RessourceMediaId.from(mediaId)) : null
       if (scene.type === 'image' && !media) throw new Error(`RENDER_MEDIA_REQUIRED:${scene.id.value}`)
-      const previewMedia = media ? await mediaToPreview(this.projectDir, media) : null
-      if (scene.type === 'image' && !previewMedia?.previewUrl) {
+      const previewMedia = media ? await mediaToPreview(this.projectDir, media, images) : null
+      if (scene.type === 'image' && !previewMedia?.previewUrl && !(previewMedia && images?.has(previewMedia.id))) {
         throw new Error(`RENDER_IMAGE_NOT_RENDERABLE:${scene.id.value}`)
       }
       previewScenes.push({

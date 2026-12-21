@@ -652,7 +652,7 @@ async function run() {
           await shot((programs?'56-code-':'54-machine-')+i)
         }
       }else{
-      await builder.locator('textarea').first().fill("Observation : Observons une résistance de 6 Ω branchée aux bornes d’une source de 18 V.\n\nPrincipe : Pour un conducteur ohmique à température constante, on divise la tension par la résistance pour trouver l’intensité.\n\nLoi d’Ohm : U = 18 V, R = 6 Ω\n\nSi la tension reste à 18 V et que la résistance passe à 12 Ω, quelle sera la nouvelle intensité ?\n\nÀ retenir : À tension constante, doubler la résistance divise l’intensité par deux. On passe de 3 A à un ampère et demi.")
+      await builder.locator('textarea').first().fill("Observation : Observons une résistance de 6 Ω branchée aux bornes d’une source de 18 V.\n\nPrincipe : Pour un conducteur ohmique à température constante, on divise la tension par la résistance pour trouver l’intensité.\n\nLoi d’Ohm : U = 18 V, R = 6 Ω\n\nSi la tension reste à 18 V et que la résistance passe à 12 Ω, quelle sera la nouvelle intensité ?\n\nLoi d’Ohm : U = 18 V, R = 12 Ω\n\nExplication : Gardons la tension à dix-huit volts. Comparons les intensités obtenues quand la résistance augmente. Avant chaque calcul, prévoyez si le courant augmentera ou diminuera.\n\nLoi d’Ohm : U = 18 V, R = 2 Ω\n\nLoi d’Ohm : U = 18 V, R = 3 Ω\n\nLoi d’Ohm : U = 18 V, R = 9 Ω\n\nLoi d’Ohm : U = 18 V, R = 18 Ω\n\nLoi d’Ohm : U = 18 V, R = 36 Ω\n\nExplication : Fixons maintenant la résistance à quatre ohms. Observons ce qui se passe lorsque la tension augmente. Que remarquez-vous quand la tension double ?\n\nLoi d’Ohm : U = 2 V, R = 4 Ω\n\nLoi d’Ohm : U = 4 V, R = 4 Ω\n\nLoi d’Ohm : U = 8 V, R = 4 Ω\n\nLoi d’Ohm : U = 12 V, R = 4 Ω\n\nLoi d’Ohm : U = 16 V, R = 4 Ω\n\nLoi d’Ohm : U = 24 V, R = 4 Ω\n\nExplication : Pour terminer, comparez les rapports de la tension à la résistance dans les trois situations suivantes. Cherchez pourquoi des données différentes donnent une même intensité.\n\nLoi d’Ohm : U = 6 V, R = 3 Ω\n\nLoi d’Ohm : U = 10 V, R = 5 Ω\n\nLoi d’Ohm : U = 20 V, R = 10 Ω\n\nÀ retenir : À tension constante, doubler la résistance divise l’intensité par deux. À résistance constante, doubler la tension double l’intensité. Le courant dépend du rapport entre la tension et la résistance.")
       await builder.getByLabel('Cours complet',{exact:true}).check()
       assert.equal(await builder.getByLabel('Titre du cours',{exact:true}).inputValue(),'Électricité pratique')
       await builder.getByLabel('Titre du cours',{exact:true}).fill('La loi d’Ohm en pratique')
@@ -660,7 +660,7 @@ async function run() {
       await button('Préparer les scènes')
       const order=builder.locator('nav button')
       await order.nth(5).waitFor()
-      assert.equal(await order.count(),6)
+      assert.ok(await order.count()>=21)
       await shot('52-ouverture')
       await button('Lire tout le cours')
       await button('Arrêter le cours')
@@ -688,8 +688,8 @@ async function run() {
       await page.getByLabel('Voix de narration',{exact:true}).selectOption('fr_FR-kokoro-studio')
       await page.getByLabel('Rythme du minutage',{exact:true}).selectOption('classe')
       await button('Générer avec minutage par scène')
-      await Promise.race([applyTimes.waitFor({timeout:300000}),page.locator('.narration-error').waitFor({timeout:300000}).then(async()=>{throw Error(await page.locator('.narration-error').innerText())})])
-      assert.match(await page.locator('.narration-sync-review').innerText(),machines?/3 atelier/:/1 atelier/)
+      await Promise.race([applyTimes.waitFor({timeout:1000000}),page.locator('.narration-error').waitFor({timeout:1000000}).then(async()=>{throw Error(await page.locator('.narration-error').innerText())})])
+      assert.match(await page.locator('.narration-sync-review').innerText(),machines?/3 atelier/:/16 atelier/)
       await page.getByLabel(/Remplacer les transitions par un fondu/).check()
       await page.getByText('Voir le minutage de chaque scène',{exact:true}).click()
       await shot('57-rythme')
@@ -714,7 +714,7 @@ async function run() {
             const m=JSON.parse(item.texteAffiche.slice(11))
             if(m.id!==(programs?i:21+i)||m.partMs?.length!==(programs?[6,8,5][i]:i===0?4:3)||m.partMs.reduce((s,n)=>s+n,0)!==item.dureeMs)throw Error('Minutage atelier '+i)
           }
-        }else if(saved.length!==6||!saved[0].texteAffiche.startsWith('SCPT-CHAPTER/1 ')||!saved[5].texteAffiche.includes('Synthèse'))throw Error('Cours complet non sauvegardé')
+        }else if(saved.length<21||!saved[0].texteAffiche.startsWith('SCPT-CHAPTER/1 ')||!saved.at(-1).texteAffiche.includes('Synthèse'))throw Error('Cours complet non sauvegardé')
         const scene=saved[3]
         const lab=JSON.parse(scene.texteAffiche.slice(11))
         if(!machines&&(!lab.worked||lab.partMs?.length!==5||lab.partMs.reduce((s,n)=>s+n,0)!==scene.dureeMs))throw Error('Repères non sauvegardés')
@@ -727,14 +727,37 @@ async function run() {
       },{machines,programs})
       console.log('PASS DIRECTION',JSON.stringify(info.partMs), 'SCENES',JSON.stringify(info.segments))
       await page.locator('#tab-rendering').click()
+      assert.ok(info.segments.reduce((a,b)=>a+b,0)>=300000)
+      let interrupted=false, peak=0, samples=0,lastSample=0
       const poll=async(final,id)=>{
-        const end=Date.now()+720000
+        const end=Date.now()+5400000
         while(Date.now()<end){
           const result=await page.evaluate(async({projectId,final,id})=>{
             const api=window.electronAPI
             const list=await (final?api.finalExportList(projectId):api.renderList(projectId))
             return list.data?.find(item=>item.id===id)
           },{projectId:info.projectId,final,id})
+          if(!final&&Date.now()-lastSample>=15000){
+            lastSample=Date.now()
+            const ws=await app.evaluate(({app})=>app.getAppMetrics().reduce((sum,x)=>sum+x.memory.workingSetSize,0))
+            peak=Math.max(peak,Math.round(ws/1024));samples++
+          }
+          if(!final&&!interrupted&&result?.statut==='en_composition'&&result.progression>=56){
+            await shot('67-budget')
+            const outcome=await page.evaluate(async key=>{
+              const api=window.electronAPI
+              const cancel=await api.renderCancel(key)
+              if(!cancel.ok||!cancel.data.canceled)throw Error('Annulation manquée')
+              const retry=await api.renderRetry(key)
+              if(!retry.ok)throw Error(retry.error.message)
+              return retry.data.tentative
+            },{projectId:info.projectId,jobId:id})
+            assert.ok(outcome>=2)
+            console.log('PASS INTERRUPTION',result.progression,outcome)
+            interrupted=true
+            await new Promise(resolve=>setTimeout(resolve,2000))
+            continue
+          }
           if(result?.statut==='termine')return result
           if(['annule','echoue'].includes(result?.statut))throw Error('Production '+JSON.stringify(result).slice(0,1000))
           await new Promise(resolve=>setTimeout(resolve,1500))
@@ -742,6 +765,14 @@ async function run() {
         throw Error('Délai de production dépassé')
       }
       await poll(false,info.id)
+      assert.ok(interrupted)
+      const journal=await page.evaluate(async key=>(await window.electronAPI.renderReadLog(key)).data.content,{projectId:info.projectId,jobId:info.id})
+      const entries=journal.trim().split('\n').map(l=>JSON.parse(l))
+      const blocks=entries.filter(e=>e.event==='block')
+      const reused=blocks.filter(b=>b.reused).length
+      const budget=entries.find(e=>e.event==='budget')
+      console.log('PASS MESURES',JSON.stringify({budget,reused,total:blocks.at(-1)?.total,peakElectronMiB:peak,samples,minimumFreeMiB:Math.min(...blocks.map(b=>b.freeMiB)),peakMainMiB:Math.max(...blocks.map(b=>b.mainMiB))}))
+      assert.ok(reused>0)
       console.log('PASS RENDU')
       await page.locator('#tab-final-export').click()
       const createMovie=page.getByRole('button',{name:'Créer le MP4 final',exact:true})
@@ -800,7 +831,7 @@ async function run() {
         const tab=await browser.newPage({offline:true,viewport:{width:1280,height:720}})
         await tab.goto(require('node:url').pathToFileURL(join(dest,'Classe.html')).href)
         await tab.waitForFunction(()=>document.querySelector('video').duration>50)
-        assert.equal(await tab.locator('nav button').count(),6)
+        assert.equal(await tab.locator('nav button').count(),info.segments.length)
         await tab.click('#play')
         await tab.waitForFunction(()=>document.querySelector('video').currentTime>0.1)
         await tab.locator('nav button').nth(3).click()

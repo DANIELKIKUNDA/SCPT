@@ -1,3 +1,4 @@
+import {productionLane} from '../production-lane'
 import PQueue from 'p-queue'
 import type { RessourceMediaRepository } from '../../contexts/projects/domain/repositories/ressource-media.repository'
 import { assertExportMediaRights } from '../../contexts/projects/application/use-cases/final-export/assert-export-media-rights'
@@ -53,7 +54,7 @@ export class FinalExportCoordinator {
     if (this.shuttingDown || this.pausedProjects.has(projectId) || this.scheduled.has(exportId)) return
     this.scheduled.add(exportId)
     this.projectByExport.set(exportId, projectId)
-    const queued = this.queue.add(async () => {
+    const queued = this.queue.add(() => productionLane.add(async () => {
       if (this.shuttingDown || this.pausedProjects.has(projectId)) return
       const promise = this.runExport(projectId, exportId)
       this.activePromises.set(exportId, promise)
@@ -62,7 +63,7 @@ export class FinalExportCoordinator {
       } finally {
         this.activePromises.delete(exportId)
       }
-    })
+    }))
     void queued.finally(() => {
       this.scheduled.delete(exportId)
       this.projectByExport.delete(exportId)

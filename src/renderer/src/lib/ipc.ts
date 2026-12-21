@@ -1,6 +1,10 @@
 import type { IpcResult } from '../../../shared/types/ipc'
 
 const diagnostics: Record<string, string> = {
+  RENDER_SPACE_LOW: 'Libérez de l’espace sur le disque du projet puis cliquez sur Relancer. Les blocs vérifiés sont conservés.',
+  RENDER_TEMP_SPACE_LOW: 'Libérez de l’espace sur le disque des fichiers temporaires Windows, puis relancez.',
+  RENDER_MEMORY_PRESSURE: 'La mémoire est restée insuffisante pendant 30 secondes. Fermez les autres applications puis cliquez sur Relancer.',
+  RENDER_IMAGE_CHANGED: 'Une image a changé pendant le rendu. Vérifiez les médias du projet avant de relancer.',
   RENDER_BROWSER_UNAVAILABLE: 'Le rendu nécessite un navigateur Chrome installé sur cet ordinateur.',
   RENDER_ENGINE_MISSING: 'Le moteur de rendu est incomplet. Réinstallez SCPT.',
   RENDER_ENTRY_POINT_MISSING: 'La composition vidéo est absente. Réinstallez SCPT.',

@@ -5,11 +5,14 @@ export interface RenderEngineProgress {
   progress: number
 }
 
+export interface RenderImageSource { path:string; digest:string }
 export interface RenderEngineRequest {
   jobId: string
   entryPoint: string
   outputPath: string
   checkpointDir?: string
+  images?: Map<string,RenderImageSource>
+  report?: (event:Record<string,unknown>)=>Promise<void>
   inputProps: ProjectCompositionProps
   compositionId: string
   browserExecutable: string

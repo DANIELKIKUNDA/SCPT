@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { execa } from 'execa'
 import { resolveFfmpegExecutable, resolveFfprobeExecutable } from '../final-export/ffmpeg-binary-resolver'
@@ -36,6 +36,8 @@ export async function renderCheckpointed(input: {
   directory: string; fingerprint: string; frames: number; spec: VideoSpec; output: string;
   signal: AbortSignal; progress: (value: number) => void;
   render: (range: [number, number], path: string, progress: (value: number) => void) => Promise<void>;
+  beforeMerge?: (bytes:number)=>Promise<void>;
+  onBlock?: (index:number,total:number,reused:boolean,elapsedMs:number)=>Promise<void>;
   verify?: typeof verifyVideo;
   merge?: (directory: string, list: string, output: string, signal: AbortSignal) => Promise<void>;
 }): Promise<void> {
@@ -45,8 +47,10 @@ export async function renderCheckpointed(input: {
   const checkAbort = (): void => { if (input.signal.aborted) throw new Error('RENDER_CANCELLED') }
   await mkdir(directory, { recursive: true })
   const names: string[] = []
+  let bytes=0
   for (const [index, range] of ranges.entries()) {
     checkAbort()
+    const started=Date.now()
     const name = `part-${String(index).padStart(6, '0')}.mp4`
     names.push(name)
     const path = join(directory, name)
@@ -72,8 +76,12 @@ export async function renderCheckpointed(input: {
         await writeFile(marker, digest)
       } finally { await rm(partial, { force: true }) }
     }
+    if(input.beforeMerge)bytes+=(await stat(path)).size
+    await input.onBlock?.(index+1,ranges.length,reusable,Date.now()-started)
     input.progress(0.98 * (range[1] + 1) / input.frames)
   }
+  checkAbort()
+  await input.beforeMerge?.(bytes)
   checkAbort()
   const list = join(directory, 'concat.txt')
   await writeFile(list, names.map(name => `file '${name}'`).join('\n') + '\n')
