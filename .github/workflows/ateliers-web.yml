@@ -1,0 +1,26 @@
+name: SCPT ateliers mobiles
+on:
+  push:
+    branches: [test/18-3-classe-b85f5ca3]
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node build.cjs
+      - run: npm install --prefix /tmp/runnerweb --ignore-scripts playwright-core@1.62.1
+      - run: NODE_PATH=/tmp/runnerweb/node_modules node webtest.cjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-proof
+          path: lab-*.png
+          retention-days: 1

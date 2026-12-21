@@ -1,0 +1,112 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline'">
+<title>SCPT · Six travaux pratiques</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071622;color:#ecf8ff;font:16px/1.48 system-ui,sans-serif}header,.bar{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:10px}header{margin-bottom:20px}main{max-width:1420px;margin:auto;padding:clamp(12px,2.6vw,36px)}small{color:#7ae6d3;letter-spacing:1.8px;font-size:12px;font-weight:700}h1,h2,p{margin:0 0 12px}h1{margin:0;font-size:clamp(21px,3.4vw,30px)}h2{font-size:21px}select,input,button{font:inherit;color:inherit;border:1px solid #44647b;background:#15334a;border-radius:10px;padding:10px 12px;max-width:100%}select{width:370px}button,select{cursor:pointer}button:hover{background:#22516a}button.primary{background:#6ce9cb;color:#062233;border:1px solid #6ce9cb;font-weight:700}button[aria-pressed=true]{border-color:#ffbc68;color:#ffce94}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffce94}article,aside,section{min-width:0}article{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px}aside,.card{background:#10273b;padding:19px;border-radius:17px}.card{margin-top:17px}svg{width:100%;display:block;max-height:70vh}input[type=range]{width:100%;padding:0;margin:14px 0 20px;accent-color:#68ebcb}output,#feedback{color:#ffcc82;font-weight:600}.group{display:flex;gap:7px;flex-wrap:wrap}.group button{font-size:14px;padding:8px 12px}label{display:block}#solution{margin:16px 0 0;border-left:3px solid #64e2c8;padding-left:14px}#problem{font-size:clamp(20px,2.2vw,28px);max-width:760px;color:#fff;line-height:1.4;margin:18px 0 22px}#answer{width:100%;margin:6px 0 12px}#challenge{min-height:320px}#feedback{margin:12px 0}footer{font-size:14px;color:#a1b9cd;margin-top:18px}#legend{font-size:18px}hr{border:0;border-top:1px solid #294762;margin:18px 0}
+@media(max-width:960px){article{display:block}aside{margin-top:14px}}@media(max-width:600px){select{width:100%}.card,aside{padding:14px}.group button{font-size:13px}.bar button{padding:8px}header{margin-bottom:12px}}
+</style>
+<main>
+<header><div><small>VOLCANO TECH   /   SCPT</small><h1>Six travaux pratiques</h1></div><select id="choice" aria-label="Choisir la discipline"></select></header>
+<article><section>
+<div id="lesson"><svg id="svg" role="img"></svg>
+<input type="range" min="0" max="1000" id="seek" aria-label="Progression">
+<div class="bar"><div class="group"><button class="primary" id="play">Lire</button><button id="reset">Début</button><button id="next">Pas suivant</button></div><button id="flip">Portrait</button></div>
+<div class="card"><small id="stage"></small><p id="legend"></p><div class="group" id="phases"></div></div></div>
+<div id="challenge" class="card" hidden>
+<small>EXERCICE   /   PRÉVOIR LE RÉSULTAT</small>
+<div id="problem"></div>
+<form id="form"><label>Votre réponse <span id="unit"></span><input id="answer" inputmode="decimal" autocomplete="off" maxlength="25"></label>
+<div class="group"><button class="primary">Vérifier</button><button type="button" id="show">Voir la résolution</button></div></form>
+<div id="feedback" role="status"></div><div id="solution" hidden></div></div>
+</section>
+<aside><small>PARAMÈTRES</small><h2 id="model"></h2><div id="settings"></div>
+<button id="restore">Valeurs initiales</button><hr>
+<small>EN CLASSE</small><p id="goal"></p>
+<button class="primary" id="mode">Passer à l’exercice</button>
+</aside></article>
+<footer>Les réglages restent sur cette page jusqu’à sa fermeture. Schémas pédagogiques idéalisés, sans dimensionnement industriel. Pour enregistrer une scène et produire la voix, utiliser SCPT pour Windows.</footer>
+</main>
+<script>
+ENGINE
+const $=id=>document.getElementById(id)
+const fmt=x=>Number(x.toFixed(2)).toLocaleString('fr')
+const models=topics.map((t,i)=>preset(i))
+let lab=models[15],p=.78,timer=0,portrait=innerWidth<640,exercise=false
+function task(){
+ const {id,a,b}=lab
+ const stat=beam(a,b)
+ const result=(a+b).toString(2)
+ return [
+ ['Relier le diamètre, la course et la cylindrée.',"Un cylindre a un alésage de "+a+" mm et une course de "+b+" mm. Quel volume le piston balaie-t-il ?","cm³",displacement(a,b),"V = π D² C / 4","V = π × "+a+"² × "+b+" / 4 en mm³. Diviser par 1 000 pour obtenir les cm³."],
+ ['Identifier réduction et multiplication de vitesse.',"Une roue de "+a+" dents tourne à 600 tr/min. Elle entraîne une roue de "+b+" dents. Quelle est la vitesse de sortie en valeur absolue ?","tr/min",600*a/b,"n₂ = n₁ × Z₁ / Z₂","n₂ = 600 × "+a+" / "+b+". Les sens sont opposés."],
+ ['Vérifier l’équilibre des moments.',"Une charge de "+a+" kN agit à "+fmt(stat.x)+" m de A. La portée AB est de 6 m. Quel est le moment maximal ?","kN·m",stat.moment,"Rᴮ = F x / L puis M = (F − Rᴮ) × x","Rᴮ ≈ "+fmt(stat.right)+" kN. Rᴬ ≈ "+fmt(stat.left)+" kN. Multiplier la réaction en A, sans arrondir, par "+fmt(stat.x)+" m."],
+ ['Prévoir la tension au secondaire.',"Le primaire de "+a+" spires est alimenté sous 24 V alternatifs. Le secondaire a "+b+" spires. Quelle tension efficace en sortie ?","V",24*b/a,"U₂ = U₁ × N₂ / N₁","U₂ = 24 × "+b+" / "+a+". Transformateur supposé idéal."],
+ ['Repérer la retenue et le dépassement de quatre bits.',"Calculez "+a.toString(2).padStart(4,'0')+" + "+b.toString(2).padStart(4,'0')+" en base deux. Répondez en binaire.","bits",result,"Addition des bits de droite à gauche",addition(a,b).map((r,i)=>"Poids "+(1<<i)+" · "+r.x+" + "+r.y+" + "+r.input+" donne le bit "+r.bit+" et la retenue "+r.carry+".").join(' ')+" En décimal, "+a+" + "+b+" = "+(a+b)+"."],
+ ['Comprendre pourquoi le gain de force réduit le déplacement.',"Une force de "+a+" N agit sur le petit piston. La grande section est "+b+" fois la petite. Quelle force obtient-on en négligeant les pertes ?","N",a*b,"F₂ = F₁ × S₂ / S₁","F₂ = "+a+" × "+b+". La course est divisée par "+b+"."]
+ ][id-15]
+}
+function stop(){clearInterval(timer);timer=0;$('play').textContent='Lire'}
+function render(){
+ const {W,H,shapes}=draw(lab,p,portrait,matchMedia('(prefers-reduced-motion: reduce)').matches)
+ const svg=$('svg')
+ svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('aria-label',topics[lab.id][0])
+ svg.replaceChildren()
+ for(const {tag,props,content} of shapes){
+ const el=document.createElementNS('http://www.w3.org/2000/svg',tag)
+ for(const [k,v] of Object.entries(props))el.setAttribute(k.replace(/[A-Z]/g,s=>'-'+s.toLowerCase()),v)
+ if(content)el.textContent=content
+ svg.append(el)
+ }
+ $('seek').value=Math.round(p*1000)
+ const lines=guide(lab),i=Math.min(lines.length-1,Math.floor(p*lines.length+1e-9))
+ $('stage').textContent='ÉTAPE '+(i+1)+' / '+lines.length
+ $('legend').textContent=lines[i]
+ Array.from($('phases').children).forEach((el,j)=>el.setAttribute('aria-pressed',j===i))
+ $('flip').textContent=portrait?'Paysage':'Portrait'
+}
+function go(x){stop();p=x;render()}
+function promptTask(){
+ const [goal,problem,unit]=task()
+ $('goal').textContent=goal;$('problem').textContent=problem;$('unit').textContent=lab.id===19?'(binaire)':'en '+unit+' · au centième si nécessaire'
+ $('solution').hidden=true;$('feedback').textContent='';$('answer').value=''
+}
+function select(i){
+ lab=models[i];$('model').textContent=topics[i][0];$('settings').replaceChildren()
+ controls[i].forEach(([title,min,max],j)=>{
+ const k=j?'b':'a',label=document.createElement('label'),out=document.createElement('output'),input=document.createElement('input')
+ input.type='range';input.min=min;input.max=max;input.value=lab[k]
+ function update(){out.textContent=lab[k]+(i===17&&j?' = '+fmt(lab[k]/10)+' m':'')}
+ input.oninput=()=>{lab[k]=+input.value;update();promptTask();go(p)}
+ update();label.append(title+' · ',out,input);$('settings').append(label)
+ })
+ $('phases').replaceChildren()
+ phases[i].forEach((name,j)=>{const btn=document.createElement('button');btn.textContent=name;btn.onclick=()=>go(j/phases[i].length);$('phases').append(btn)})
+ promptTask();go(.82)
+}
+function reveal(){
+ const [, ,unit,value,formula,method]=task()
+ const result=lab.id===19?value.padStart(5,'0')+' en base deux':fmt(value)+' '+unit
+ $('solution').replaceChildren()
+ for(const s of [formula,method,'Résultat · '+result]){
+ const row=document.createElement('p');row.textContent=s;$('solution').append(row)
+ }
+ $('solution').hidden=false
+}
+$('form').onsubmit=e=>{
+ e.preventDefault()
+ const raw=$('answer').value.trim().replace(',','.')
+ const correct=lab.id===19?/^[01]{1,5}$/.test(raw)&&parseInt(raw,2)===lab.a+lab.b:/^\d+(\.\d+)?$/.test(raw)&&Math.abs(Number(raw)-task()[3])<=.005000001
+ $('feedback').textContent=correct?'Bonne réponse.':'Reprenez le calcul ou consultez la résolution.'
+ if(correct)reveal()
+}
+$('show').onclick=reveal
+$('mode').onclick=()=>{stop();exercise=!exercise;$('lesson').hidden=exercise;$('challenge').hidden=!exercise;$('mode').textContent=exercise?'Revoir l’animation':'Passer à l’exercice';promptTask();window.scrollTo(0,0)}
+$('play').onclick=()=>{if(timer)return stop();if(p>=.8)p=0;const a=p,t=performance.now();timer=setInterval(()=>{p=Math.min(1,a+(performance.now()-t)/15000);render();if(p>=1)stop()},50);$('play').textContent='Pause'}
+$('reset').onclick=()=>go(0)
+$('next').onclick=()=>go(stops(lab).find(x=>x>p+.001)??0)
+$('flip').onclick=()=>{portrait=!portrait;render()}
+$('restore').onclick=()=>{models[lab.id]=preset(lab.id);select(lab.id)}
+$('seek').oninput=e=>go(+e.target.value/1000)
+topics.forEach(([n,g],i)=>{if(i>=15)$('choice').add(new Option(g+' · '+n,i))})
+$('choice').onchange=e=>select(+e.target.value)
+select(15)
+</script></html>
