@@ -556,6 +556,98 @@ async function run() {
     })
     assert.deepEqual(checkCourse,[16,'francais.docx','Calcul de la distance','Résultat : 216 m'])
     console.log('PASS COURSE DOCX + 6 scènes, Java 216, sources et narration')
+    if(process.env.SCPT_VERIFY_MOVIE==='1'){
+      await page.getByRole('button',{name:/Projets/}).first().click()
+      await button('Nouveau projet')
+      await page.getByPlaceholder('Ex. Comprendre les logarithmes').fill('Électricité pratique')
+      await page.getByPlaceholder('Cours, démonstration, publicité…').fill('Physique')
+      await button('Continuer')
+      await page.getByPlaceholder('Quel résultat voulez-vous obtenir ?').fill('Calculer une intensité')
+      await page.getByPlaceholder('Ex. Élèves de 4e secondaire').fill('4e scientifique')
+      await page.getByRole('button',{name:/Créer et ouvrir/}).click()
+      await button('Cours en scènes')
+      await builder.locator('textarea').first().fill('Loi d’Ohm : U = 18 V, R = 6 Ω')
+      await button('Préparer les scènes')
+      const slider=builder.getByLabel('Explorer le visuel')
+      await slider.fill('15')
+      assert.ok((await builder.locator('svg[role=img]').first().textContent()).includes('Lire les données'))
+      await shot('46-donnees')
+      await slider.fill('85')
+      assert.ok((await builder.locator('svg[role=img]').first().textContent()).includes('3 A'))
+      await shot('47-courant')
+      await button('Ajouter au montage')
+      await button('Voir le montage')
+      await page.locator('#tab-narration').click()
+      await page.getByLabel('Voix de narration',{exact:true}).selectOption('fr_FR-kokoro-studio')
+      await button('Générer avec minutage par scène')
+      await Promise.race([applyTimes.waitFor({timeout:300000}),page.locator('.narration-error').waitFor({timeout:300000}).then(async()=>{throw Error(await page.locator('.narration-error').innerText())})])
+      assert.match(await page.locator('.narration-sync-review').innerText(),/1 atelier/)
+      await applyTimes.click()
+      await page.locator('.save-status.saved').waitFor()
+      await page.locator('.take-select-final').last().click()
+      await page.locator('.final-badge').first().waitFor()
+      await shot('48-voix')
+      const info=await page.evaluate(async()=>{
+        const api=window.electronAPI
+        function read(result,step){
+          if(!result || result.data===undefined)throw Error(step+' '+JSON.stringify(result).slice(0,500))
+          return result.data
+        }
+        const projectId=read(await api.projectsListRecent(),'list').find(x=>x.titre==='Électricité pratique').id
+        const [scene]=read(await api.scenesLoadSequence(projectId),'scenes')
+        const lab=JSON.parse(scene.texteAffiche.slice(11))
+        if(!lab.directed||lab.partMs?.length!==2||lab.partMs[0]+lab.partMs[1]!==scene.dureeMs)throw Error('Repères non sauvegardés')
+        const format=read(await api.declinaisonsCreate({projectId,format:'HORIZONTAL_16_9',langue:'fr',profilExport:'MVP_PREMIUM'}),'create format')
+        const key={projectId,declinaisonId:format.id}
+        read(await api.declinaisonsValidate(key),'validate')
+        read(await api.declinaisonsMarkReady(key),'ready')
+        const job=read(await api.renderStart(key),'render start')
+        return {projectId,id:job.id,partMs:lab.partMs}
+      })
+      console.log('PASS DIRECTION',JSON.stringify(info.partMs))
+      await page.locator('#tab-rendering').click()
+      const poll=async(final,id)=>{
+        const end=Date.now()+720000
+        while(Date.now()<end){
+          const result=await page.evaluate(async({projectId,final,id})=>{
+            const api=window.electronAPI
+            const list=await (final?api.finalExportList(projectId):api.renderList(projectId))
+            return list.data?.find(item=>item.id===id)
+          },{projectId:info.projectId,final,id})
+          if(result?.statut==='termine')return result
+          if(['annule','echoue'].includes(result?.statut))throw Error('Production '+JSON.stringify(result).slice(0,1000))
+          await new Promise(resolve=>setTimeout(resolve,1500))
+        }
+        throw Error('Délai de production dépassé')
+      }
+      await poll(false,info.id)
+      console.log('PASS RENDU')
+      await page.locator('#tab-final-export').click()
+      const createMovie=page.getByRole('button',{name:'Créer le MP4 final',exact:true})
+      await createMovie.waitFor()
+      await shot('49-export')
+      await createMovie.click({timeout:20000})
+      const video=await page.evaluate(async projectId=>{
+        const list=await window.electronAPI.finalExportList(projectId)
+        return list.data?.[0]
+      },info.projectId)
+      let jobId=video?.id
+      if(!jobId){
+        await page.waitForFunction(async id=>(await window.electronAPI.finalExportList(id)).data?.length>0,info.projectId,{timeout:30000})
+        jobId=await page.evaluate(async id=>(await window.electronAPI.finalExportList(id)).data[0].id,info.projectId)
+      }
+      const final=await poll(true,jobId)
+      console.log('PASS MP4',JSON.stringify(final.technique))
+      assert.equal(final.technique.codecAudio,'aac')
+      assert.equal(final.technique.codecVideo,'h264')
+      const fs=require('node:fs')
+      const userData=await app.evaluate(({app})=>app.getPath('userData'))
+      const candidates=[...new Set([root,userData])].flatMap(dir=>fs.readdirSync(dir,{recursive:true}).filter(n=>n.endsWith('.mp4')).map(n=>join(dir,n)))
+      const path=candidates.find(n=>fs.statSync(n).size===final.technique.tailleOctets&&require('node:crypto').createHash('sha256').update(fs.readFileSync(n)).digest('hex')===final.technique.checksum)
+      assert.ok(path,'MP4 de test introuvable')
+      fs.copyFileSync(path,join(proof,'cours.mp4'))
+      await shot('50-video')
+    }
     assert.deepEqual(errors, [])
     console.log('PASS Electron • DOCX, PPTX, PDF, page sans texte, erreur, réouverture')
   } catch (e) {

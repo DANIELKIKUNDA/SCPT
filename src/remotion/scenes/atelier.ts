@@ -38,7 +38,7 @@ export const controls:Record<number,[string,number,number,number][]> = {
 export const accents={lagon:"#58efcf",iris:"#c7afff",ciel:"#8ddaff"}
 export type Look={heading:string;brand:string;question:string;accent:keyof typeof accents;cinema:boolean}
 export const standardLook:Look={heading:"",brand:"VOLCANO TECH",question:"",accent:"lagon",cinema:true}
-export type Lab={look?:Look;id:number;a:number;b:number;code:string;seconds:number;focus:boolean;partMs?:number[]}
+export type Lab={directed?:boolean;look?:Look;id:number;a:number;b:number;code:string;seconds:number;focus:boolean;partMs?:number[]}
 export function preset(id:number):Lab{
   const [a,b]=controls[id]??[]
   return {id,a:a?.[3]??0,b:b?.[3]??0,seconds:id===3?24:15,focus:true,
@@ -84,11 +84,15 @@ export const marker='SCPT-LAB/1 '
 export function decode(s?:string|null):Lab|null{
   if(!s?.startsWith(marker)||s.length>1500)return null
   try{
-    const {id,a,b,seconds,code,focus,partMs,look}=JSON.parse(s.slice(marker.length))
+    const {id,a,b,seconds,code,focus,partMs,look,directed}=JSON.parse(s.slice(marker.length))
     if(!Number.isInteger(id)||!topics[id]||typeof code!=='string'||typeof focus!=='boolean'||!Number.isInteger(seconds)||seconds<6||seconds>60)return null
     if(![a,b].every(Number.isInteger)||(controls[id]??[]).some(([,lo,hi],i)=>[a,b][i]<lo||[a,b][i]>hi))return null
     if(id<3)run(id,code)
     const model:Lab={id,a,b,seconds,code,focus}
+    if(directed!==undefined){
+      if(typeof directed!=='boolean')return null
+      model.directed=directed
+    }
     if(look!==undefined){
       const {heading,brand,question,accent,cinema}=look
       if(![heading,brand,question].every(t=>typeof t==='string'&&Array.from(t).every(c=>c.charCodeAt(0)>=32))||
@@ -235,7 +239,7 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
  label(W-30,44,style?.brand.trim()??'VOLCANO TECH',19,gold,'end',235)
  label(W-30,78,Math.floor(elapsed*lab.seconds)+' / '+Math.round(lab.seconds)+' s',21,sub,'end')
  box(24,110,712,465,'#102940',20)
- const marks=cinema?clock(lab):[0,1]
+ const marks=cinema||lab.directed?clock(lab):[0,1]
  const segment=Math.max(0,marks.filter(t=>t<=elapsed).length-1)
  const beat=(elapsed-marks[segment])/((marks[segment+1]??1)-marks[segment]||1)
  const pulse=cinema&&!reduced?Math.sin(Math.PI*beat)**2:0
@@ -589,6 +593,17 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
  if(cinema&&!reduced)dy+=9*(1-Math.min(1,elapsed*lab.seconds/.42))**3
  box(0,0,436,465,'#132f49',20)
  if(cinema)box(26,143,Math.max(4,384*(reduced?1:Math.min(1,beat*4))),4,mint,2)
+ const directed=lab.directed&&id>=3
+ const lines=directed?guide(lab):[]
+ const cue=Math.min(segment,lines.length-1)
+ if(directed){
+   stage='ÉTAPE '+(cue+1)+' / '+lines.length
+   body=lines[cue]
+   if(id===7){
+     title=cue===0?'Lire les données':'Calculer l’intensité'
+     formula=cue===0?'U = '+a+' V    R = '+b+' Ω':'I = '+a+' ÷ '+b+' ≈ '+n(a/b)+' A'
+   }
+ }
  label(26,51,title,30,white,'start',384)
  label(26,117,formula,35,gold,'start',384,id<3)
  if(!cinema)line(26,145,410,145,grid,2)
@@ -596,12 +611,18 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
  if(id<3){
    const rows=body.split('   ')
    rows.forEach((t,i)=>label(26+i%2*195,218+Math.floor(i/2)*28,t,19,white,'start',184,true))
- }else wrap(26,224,body)
+ }else if(directed)wrap(26,224,body,32)
+ else wrap(26,224,body)
+ if(directed&&cue<lines.length-1){
+   label(26,405,'SUITE',16,sub)
+   for(let j=0;j<lines.length;j++)box(95+j*70,393,59,9,j<=cue?mint:grid,4)
+ }else{
  label(26,351,id<3?'CONSOLE':'À VOUS DE JOUER',18,mint)
  if(id<3){
    const outs=question.split('   ')
    outs.forEach((t,i)=>label(26+i%3*131,384+Math.floor(i/3)*29,t,22,white,'start',123,true))
  }else wrap(26,389,style?.question.trim()||question,30)
+ }
  dx=0;dy=0
  box(26,H-23,W-52,6,grid);box(26,H-23,(W-52)*elapsed,6,mint)
  if(cinema)for(const mark of marks.slice(1,-1))dot(26+(W-52)*mark,H-20,5,mark<=elapsed?mint:sub,ink,1)

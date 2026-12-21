@@ -1,3 +1,4 @@
+import {direct} from './direction'
 import {analyse,type Visual} from './insights'
 import {estimate,heading} from './storyboard'
 import {guide,marker,preset,run,standardLook,topics,type Lab} from '../../../../remotion/scenes/atelier'
@@ -5,7 +6,7 @@ import {equation,encodeLesson} from '../../../../remotion/scenes/lesson'
 
 export type Draft={
   origin:string;source:string;title:string;screen:string;voice:string;seconds:number
-  visual?:Visual;lab?:Lab;animate:boolean
+  visual?:Visual;lab?:Lab;animate:boolean;reason?:string
 }
 export function duration(item:Draft,pace:number){
   return Math.max(estimate(item.voice,pace),item.animate?(item.visual?.duration??(item.lab?12:4)):4)
@@ -43,7 +44,7 @@ function blocks(text:string){
   for(const raw of text.replace(/\r\n?/gu,'\n').split(/\n\s*\n/gu)){
     const part=raw.trim()
     if(!part)continue
-    if(part.length<=1600&&(program(part)||analyse(part).visual||/^(?:int |const |java(?:script)?\b|python\b)|\bprint\(/imu.test(part))){
+    if(part.length<=1600&&(program(part)||direct(part)?.lab||analyse(part).visual||/^(?:int |const |java(?:script)?\b|python\b)|\bprint\(/imu.test(part))){
       result.push(part)
       continue
     }
@@ -74,7 +75,8 @@ export function compose(pages:{origin:string;text:string}[],pace:number,short:bo
       if(source.length>20000||/^SCPT-/u.test(source))throw Error('Vérifiez le texte source ou divisez le passage.')
       const label=rubric.exec(source)
       const body=source.slice(label?.[0].length??0).trim()||source
-      const lab=program(source)
+      const option=direct(source)??(label?direct(body):undefined)
+      const lab=program(source)??option?.lab
       const reading=analyse(source)
       const visual=lab?undefined:reading.visual??(label?analyse(body).visual:undefined)
       const sentences=body.split(/(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ])/u)
@@ -86,7 +88,7 @@ export function compose(pages:{origin:string;text:string}[],pace:number,short:bo
         const [a,b,c]=visual.lesson.lines.map(Number)
         voice=equation(a,b,c).filter((v,i,all)=>v!==all[i-1]).join('.\n')
       }
-      const row:Draft={origin:page.origin,source,title,screen,voice,lab,visual,animate:!!(visual||lab),seconds:4}
+      const row:Draft={reason:option?.reason,origin:page.origin,source,title,screen,voice,lab,visual,animate:!!(visual||lab),seconds:4}
       row.seconds=duration(row,pace)
       rows.push(row)
     }

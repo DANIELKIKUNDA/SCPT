@@ -32,3 +32,12 @@ dialog.course[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 .course p[role=alert]{color:#ffbd91}
 @media(max-width:960px){.course-edit{grid-template-columns:180px 1fr 255px}.course-edit nav,.course-edit main,.course-edit fieldset{padding:8px}}
 @media(max-width:740px){.course-edit{display:block;overflow:auto}.course-edit nav{max-height:140px}.course footer div{max-width:100%}}
+
+.course .course-rehearse{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:8px 0}
+.course-rehearse button{padding:6px 10px}
+.course-rehearse>div,.course-rehearse>small{flex-basis:100%}
+.course-rehearse>div{background:#143346;border-left:3px solid #68e7d1;border-radius:6px;padding:9px 12px;overflow-wrap:anywhere}
+.course-rehearse>small{letter-spacing:normal;color:#b4cce0;font-size:12px}
+.course-guidance{color:#69eacf}
+.course-guidance pre{color:#fff;background:#102940;padding:12px;border-radius:9px}
+.course-edit main{overflow-x:hidden}
