@@ -597,11 +597,11 @@ async function run() {
           await shot((programs?'56-code-':'54-machine-')+i)
         }
       }else{
-      await builder.locator('textarea').first().fill("Observation : Une lampe brille moins quand on ajoute une résistance en série dans un circuit alimenté à tension constante.\n\nPrincipe : Pour un conducteur ohmique, la tension est égale à la résistance multipliée par l’intensité du courant.\n\nLoi d’Ohm : U = 18 V, R = 6 Ω\n\nSi la résistance double et que la tension reste constante, que devient l’intensité ?\n\nÀ retenir : À tension constante, doubler la résistance divise l’intensité par deux. Dans notre exemple, elle passe de trois à un ampère et demi.")
+      await builder.locator('textarea').first().fill("Observation : Observons une résistance de 6 Ω branchée aux bornes d’une source de 18 V.\n\nPrincipe : Pour un conducteur ohmique à température constante, on divise la tension par la résistance pour trouver l’intensité.\n\nLoi d’Ohm : U = 18 V, R = 6 Ω\n\nSi la tension reste à 18 V et que la résistance passe à 12 Ω, quelle sera la nouvelle intensité ?\n\nÀ retenir : À tension constante, doubler la résistance divise l’intensité par deux. On passe de 3 A à un ampère et demi.")
       await builder.getByLabel('Cours complet',{exact:true}).check()
       assert.equal(await builder.getByLabel('Titre du cours',{exact:true}).inputValue(),'Électricité pratique')
-      await builder.getByLabel('Titre du cours',{exact:true}).fill('La loi d’Ohm')
-      await builder.getByLabel('Objectif à présenter').fill('Comment calculer l’intensité du courant dans une résistance ?')
+      await builder.getByLabel('Titre du cours',{exact:true}).fill('La loi d’Ohm en pratique')
+      await builder.getByLabel('Objectif à présenter').fill('Apprenons à prévoir l’effet d’un changement de résistance sur le courant.')
       await button('Préparer les scènes')
       const order=builder.locator('nav button')
       await order.nth(5).waitFor()
@@ -631,9 +631,14 @@ async function run() {
       await button('Voir le montage')
       await page.locator('#tab-narration').click()
       await page.getByLabel('Voix de narration',{exact:true}).selectOption('fr_FR-kokoro-studio')
+      await page.getByLabel('Rythme du minutage',{exact:true}).selectOption('classe')
       await button('Générer avec minutage par scène')
       await Promise.race([applyTimes.waitFor({timeout:300000}),page.locator('.narration-error').waitFor({timeout:300000}).then(async()=>{throw Error(await page.locator('.narration-error').innerText())})])
       assert.match(await page.locator('.narration-sync-review').innerText(),machines?/3 atelier/:/1 atelier/)
+      await page.getByLabel(/Remplacer les transitions par un fondu/).check()
+      await page.getByText('Voir le minutage de chaque scène',{exact:true}).click()
+      await shot('57-rythme')
+      await page.getByText('Voir le minutage de chaque scène',{exact:true}).click()
       await applyTimes.click()
       await page.locator('.save-status.saved').waitFor()
       await page.locator('.take-select-final').last().click()
@@ -647,6 +652,7 @@ async function run() {
         }
         const projectId=read(await api.projectsListRecent(),'list').find(x=>x.titre==='Électricité pratique').id
         const saved=read(await api.scenesLoadSequence(projectId),'scenes')
+        if(saved.some(x=>x.transition?.type!=='progressive'||x.transition.durationMs!==300))throw Error('Fondu non sauvegardé')
         if(machines){
           if(saved.length!==5)throw Error('Nombre de scènes incorrect')
           for(const [i,item] of saved.slice(1,4).entries()){

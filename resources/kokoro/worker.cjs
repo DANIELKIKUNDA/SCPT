@@ -16,6 +16,31 @@ function pauseSeconds(classic, text, sceneEnd) {
   if (/[?？]\s*[»”"]?$/u.test(text)) return 0.65
   return sceneEnd ? 0.45 : 0.25
 }
+function pauseFor(group,classic,text,last) {
+  const question=/[?？]\s*[»”"]?$/u.test(text)
+  if(group.rhythm==='classe')return question?2.5:!last?0.28:group.internal?0.38:0.7
+  if(group.rhythm==='revision')return question?0.85:!last?0.16:group.internal?0.2:0.36
+  return pauseSeconds(classic,text,last)
+}
+// Expand only quantities with explicit units. Preserve source text and captions.
+function pronounce(text) {
+  const units={'V':'volt','A':'ampère','Ω':'ohm','Hz':'hertz','kN':'kilonewton','mm':'millimètre','m/s':'mètre par seconde','m':'mètre','s':'seconde','km/h':'kilomètre par heure','tr/min':'tour par minute'}
+  return text.replace(/(^|[^\p{L}\d_])(\d+(?:[.,]\d+)?)\s*(km\/h|tr\/min|m\/s|Hz|kN|mm|Ω|V|A|m|s)(?![\p{L}\d_/²³])/gu,
+    (_,before,n,u)=>{
+      const value=n.replace('.',',')
+      const word=units[u]
+      return before+value+' '+(Number(n.replace(',','.')) >=2&&u!=='Hz'?word.replace(/^([^ ]+)/u,'$1s'):word)
+    })
+}
+function soften(pcm,sr) {
+  const copy=Buffer.from(pcm)
+  const n=Math.min(Math.floor(copy.length/4),Math.round(sr*0.005))
+  for(let i=0;i<n;i++){
+    const gain=(1-Math.cos(Math.PI*i/n))/2
+    for(const j of [2*i,copy.length-2-2*i])copy.writeInt16LE(Math.round(copy.readInt16LE(j)*gain),j)
+  }
+  return copy
+}
 async function run() {
   const chunks = []
   for await (const chunk of stdin) chunks.push(chunk)
@@ -54,7 +79,7 @@ async function run() {
   let sampleCount = 0
   for (const group of groups) {
     const start = sampleCount
-    const parts = splitParts(group.text)
+    const parts = splitParts(group.rhythm ? pronounce(group.text) : group.text)
     if (!parts.length) throw Error('Empty scene narration')
     for (const [index, text] of parts.entries()) {
     const cacheKey = digest(`kokoro-v1.0-int8|sid${sid}|speed${speed}|pcm-v1|` + text)
@@ -80,8 +105,8 @@ async function run() {
       fs.writeFileSync(cacheFile + '.sha256', digest(pcm))
     } catch { /* An unavailable cache never prevents narration. */ }
     }
-    pieces.push(pcm); sampleCount += pcm.length / 2
-    const pause = Buffer.alloc(Math.round(sr * pauseSeconds(classic, text, index === parts.length - 1)) * 2)
+    pieces.push(group.rhythm ? soften(pcm,sr) : pcm); sampleCount += pcm.length / 2
+    const pause = Buffer.alloc(Math.round(sr * pauseFor(group,classic, text, index === parts.length - 1)) * 2)
     pieces.push(pause); sampleCount += pause.length / 2
     if (sampleCount > sr * 60 * 60) throw Error('Narration too long')
     }
@@ -96,5 +121,5 @@ async function run() {
   fs.writeFileSync(request.output, Buffer.concat([h, data]), { flag: 'wx' })
   process.stdout.write(JSON.stringify(timings))
 }
-module.exports = { profile, pauseSeconds }
+module.exports = { profile, pauseSeconds, pauseFor, pronounce, soften }
 if (require.main === module) run().catch(error => { console.error('Kokoro worker:', error.message); process.exitCode = 1 })

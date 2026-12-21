@@ -25,8 +25,12 @@ export function durationMsToFrames(durationMs: number, fps: number = PREVIEW_FPS
 export function buildTimeline(scenes: PreviewScene[], fps: number = PREVIEW_FPS): ProjectTimeline {
   const ordered = [...scenes].sort((a, b) => a.ordre - b.ordre)
   let cursor = 0
+  let elapsedMs = 0
   const timelineScenes = ordered.map((scene) => {
-    const durationInFrames = durationMsToFrames(scene.dureeMs, fps)
+    // Round each absolute boundary once so fractional frames do not accumulate.
+    if (!Number.isFinite(scene.dureeMs) || scene.dureeMs <= 0) throw new Error('Scene duration must be positive')
+    elapsedMs += scene.dureeMs
+    const durationInFrames = Math.max(1, durationMsToFrames(elapsedMs, fps) - cursor)
     const item: TimelineScene = { scene, from: cursor, durationInFrames }
     cursor += durationInFrames
     return item

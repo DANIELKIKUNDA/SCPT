@@ -861,6 +861,7 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
     texte: z.string().min(1).max(100000),
     voixId: z.enum(voiceIds),
     synchronizeScenes: z.boolean().optional(),
+    rhythm: z.enum(['original','classe','revision']).optional(),
     sceneId: z.string().min(1).nullable().optional()
   })
   const NarrationImportSchema = z.object({
@@ -934,7 +935,7 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
         scenes = sequence.map(scene => ({id:scene.id.value,text:scene.narrationTexte?.trim() ?? '',atelier:scene.type==='texte' && !!scene.texteAffiche?.startsWith('SCPT-LAB/1 ')}))
         if (!scenes.length || scenes.some(scene => !scene.text) || scenes.map(scene => scene.text).join('\n\n') !== texte.trim()) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Toutes les scènes doivent avoir une narration enregistrée ; reprenez le texte des scènes.')
       }
-      if(scenes)voicePlan=splitForVoice(scenes)
+      if(scenes)voicePlan=splitForVoice(scenes,parsed.data.rhythm)
       const updated = await new GenerateNarrationUseCase(narrationRepo, isKokoroVoice(voixId) ? new KokoroGenerationAdapter(manifestService.getProjectDir(projectId), join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'resources', 'kokoro')) : getPiperAdapter(projectId)).execute({
         track,
         texte,

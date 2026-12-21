@@ -1,3 +1,4 @@
+import type {Rhythm} from '../../../../shared/atelier-timing'
 import {decode,marker,guide} from '../../../../remotion/scenes/atelier'
 import { VoiceSample } from './VoiceSample'
 import { voiceIds, isKokoroVoice, kokoroLabel } from '../../../../shared/narration-voices'
@@ -38,7 +39,9 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
     const saved = localStorage.getItem('scpt.voice')
     return voiceIds.find(id => id === saved) ?? 'fr_FR-kokoro-studio'
   })
-  const [timing, setTiming] = useState<{ takeId: string; source: string; values: NonNullable<NarrationTrackDto['sceneTimings']> } | null>(null)
+  const [rhythm,setRhythm]=useState<Rhythm>('original')
+  const [fade,setFade]=useState(false)
+  const [timing, setTiming] = useState<{ rhythm: Rhythm; takeId: string; source: string; values: NonNullable<NarrationTrackDto['sceneTimings']> } | null>(null)
   const [working, setWorking] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -80,11 +83,13 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
         langue: project.langueSource,
         texte: text,
         voixId: voiceId,
+        ...(synchronizeScenes?{rhythm}:{}),
         synchronizeScenes
       }))
       setTrack(updated)
       const take = updated.prises.at(-1)
-      setTiming(updated.sceneTimings && take ? {takeId:take.id,source:text,values:updated.sceneTimings} : null)
+      setFade(false)
+      setTiming(updated.sceneTimings && take ? {rhythm,takeId:take.id,source:text,values:updated.sceneTimings} : null)
       onTrackChange?.(updated)
       setSelectedTakeId(updated.prises.at(-1)?.id ?? null)
     } catch (generationError) {
@@ -101,7 +106,8 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
       const scene=scenes[i]
       const lab=scene.type==='texte'?decode(scene.texteAffiche):null
       const partMs=lab&&value.partMs?.length===guide(lab).length?value.partMs:undefined
-      store.updateScene(scene.id,{dureeMs:value.dureeMs,...(lab?{texteAffiche:marker+JSON.stringify({...lab,partMs})}:{})})
+      const transition=fade?{type:'progressive' as const,durationMs:Math.min(timing.rhythm==='revision'?180:300,Math.floor(value.dureeMs/3))}:scene.transition
+      store.updateScene(scene.id,{transition,dureeMs:value.dureeMs,...(lab?{texteAffiche:marker+JSON.stringify({...lab,partMs})}:{})})
     }
     setTiming(null)
     void saveEditor().catch(e=>setError(e instanceof Error?e.message:'Sauvegarde impossible'))
@@ -191,8 +197,20 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
         </div>
         {isKokoroVoice(voiceId) && !working && <VoiceSample key={voiceId} voiceId={voiceId} text={text} />}
         {error && <p className="narration-error" role="alert">{error}</p>}
-        {isKokoroVoice(voiceId) && text === suggestedText && scenes.length > 0 && scenes.every(scene => scene.narrationTexte?.trim()) && <button className="btn btn-sm" disabled={working} onClick={() => void generate(true)}>Générer avec minutage par scène</button>}
-        {timing && selectedTakeId === timing.takeId && timing.source === suggestedText && text===suggestedText && timing.values.length===scenes.length && timing.values.every((value,index) => value.sceneId === scenes[index]?.id) && <div className="narration-sync-review"><strong>Durées mesurées sur la voix générée</strong><span>{timing.values.length} scènes · {formatDuration(timing.values.reduce((sum,item) => sum + item.dureeMs,0))}</span><span>{timing.values.filter((v,i)=>{const lab=decode(scenes[i].texteAffiche);return lab&&v.partMs?.length===guide(lab).length}).length} atelier(s) avec repères internes</span><button className="btn btn-primary btn-sm" disabled={working} onClick={applyTiming}>Adapter les durées des scènes</button></div>}
+        {isKokoroVoice(voiceId) && text === suggestedText && scenes.length > 0 && scenes.every(scene => scene.narrationTexte?.trim()) && <div style={{display:'grid',gap:8}}>
+          <label className="voice-select">Rythme du minutage <select aria-label="Rythme du minutage" disabled={working} value={rhythm} onChange={e=>setRhythm(e.target.value as Rhythm)}>
+            <option value="original">Conserver le rythme de la voix</option>
+            <option value="classe">Classe · réflexion de 2,5 s</option>
+            <option value="revision">Révision · réflexion de 0,85 s</option>
+          </select></label>
+          {rhythm!=='original'&&<small>Après une question terminée par « ? », la voix laisse le temps de répondre. Les unités usuelles sont lues en toutes lettres.</small>}
+          <button className="btn btn-sm" disabled={working} onClick={() => void generate(true)}>Générer avec minutage par scène</button></div>}
+        {timing && selectedTakeId === timing.takeId && timing.source === suggestedText && text===suggestedText && timing.values.length===scenes.length && timing.values.every((value,index) => value.sceneId === scenes[index]?.id) && <div className="narration-sync-review"><strong>Durées mesurées sur la voix générée</strong><span>{timing.values.length} scènes · {formatDuration(timing.values.reduce((sum,item) => sum + item.dureeMs,0))}</span><span>{timing.values.filter((v,i)=>{const lab=decode(scenes[i].texteAffiche);return lab&&v.partMs?.length===guide(lab).length}).length} atelier(s) avec repères internes</span>
+          <details style={{width:'100%'}}><summary>Voir le minutage de chaque scène</summary>
+            <ol style={{maxHeight:180,overflow:'auto'}}>{timing.values.map((v,i)=><li key={v.sceneId}>{scenes[i].titre||'Scène '+(i+1)} · {formatDuration(v.dureeMs)} {v.partMs?.length?' · '+v.partMs.length+' étapes':''}</li>)}</ol>
+          </details>
+          {timing.rhythm!=='original'&&<label><input type="checkbox" checked={fade} onChange={e=>setFade(e.target.checked)}/> Remplacer les transitions par un fondu de sortie pendant les pauses</label>}
+          <button className="btn btn-primary btn-sm" disabled={working} onClick={applyTiming}>Adapter les durées des scènes</button></div>}
       </div>
 
       <div className="narration-takes">
