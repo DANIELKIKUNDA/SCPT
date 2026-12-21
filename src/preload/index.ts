@@ -77,6 +77,7 @@ const electronAPI: ElectronAPI = {
   finalExportRetry: (input) => ipcRenderer.invoke(IPC_CHANNELS.FINAL_EXPORT_RETRY, input),
   finalExportReadLog: (input) => ipcRenderer.invoke(IPC_CHANNELS.FINAL_EXPORT_READ_LOG, input),
   finalExportOpenFile: (input) => ipcRenderer.invoke(IPC_CHANNELS.FINAL_EXPORT_OPEN_FILE, input),
+  classroomSave: (input) => ipcRenderer.invoke(IPC_CHANNELS.CLASSROOM_SAVE, input),
   finalExportShowInFolder: (input) => ipcRenderer.invoke(IPC_CHANNELS.FINAL_EXPORT_SHOW_IN_FOLDER, input),
   reliabilityOverview: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.RELIABILITY_OVERVIEW, projectId),
   reliabilityRunAudit: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.RELIABILITY_RUN_AUDIT, projectId),

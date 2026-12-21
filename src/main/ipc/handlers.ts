@@ -1,8 +1,10 @@
+import { classroomHtml } from './classroom'
+import { constants } from 'node:fs'
 import {splitForVoice, type CueTiming} from '../../shared/atelier-timing'
 import { sourceList } from '../../shared/types/document-source'
 import { createHash } from 'node:crypto'
 import { imageRequest, normalizePicture, recognizeFrench, sourceName } from './document-image'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { kokoroIds, voiceIds, isKokoroVoice } from '../../shared/narration-voices'
 import { registerAiHandlers } from '../ai/handlers'
 import { KokoroGenerationAdapter } from '../../contexts/projects/infrastructure/narration/kokoro-generation-adapter'
@@ -1766,6 +1768,42 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
     await files.verifyChecksum(filePath, item.technique.checksum)
     return filePath
   }
+
+  handle(IPC_CHANNELS.CLASSROOM_SAVE, async (_event, input: unknown) => {
+    const parsed = FinalExportActionSchema.extend({
+      title:z.string().trim().min(1).max(240),
+      chapters:z.array(z.object({
+        ms:z.number().int().nonnegative(), name:z.string().trim().min(1).max(160),
+        question:z.string().trim().max(500),answer:z.string().trim().max(1500)
+      })).min(1).max(2000)
+    }).safeParse(input)
+    if(!parsed.success)return ipcFailure(ErrorCodes.VALIDATION_ERROR,'Chapitres invalides')
+    const {projectId,exportId,title,chapters}=parsed.data
+    try{
+      const source=await getCompletedFinalFile(projectId,exportId)
+      const item=await getFinalExportRepo(projectId).findById(ExportId.from(exportId))
+      if(!item?.technique)throw Error('Vidéo indisponible')
+      const duration=item.technique.dureeMs
+      if(chapters[0].ms!==0||chapters.some((c,i)=>c.ms>=duration||(i>0&&c.ms<=chapters[i-1].ms))){
+        return ipcFailure(ErrorCodes.VALIDATION_ERROR,'Vérifiez le minutage des chapitres.')
+      }
+      const choice=await dialog.showOpenDialog({title:'Enregistrer le dossier de classe',properties:['openDirectory','createDirectory']})
+      if(choice.canceled||!choice.filePaths[0])return ipcSuccess({folder:''})
+      const folder=await mkdtemp(join(choice.filePaths[0],'SCPT-Classe-'))
+      try{
+        const target=join(folder,'Cours.mp4')
+        await copyFile(source,target,constants.COPYFILE_EXCL)
+        await new FinalExportFilesystem(getProjectManifestService().getProjectDir(projectId)).verifyChecksum(target,item.technique.checksum)
+        await writeFile(join(folder,'Classe.html'),classroomHtml({title,chapters}),{flag:'wx'})
+        return ipcSuccess({folder})
+      }catch(error){
+        await rm(folder,{recursive:true,force:true})
+        throw error
+      }
+    }catch(error){
+      return ipcFailure(ErrorCodes.IPC_ERROR,error instanceof Error?error.message:'Création du dossier impossible')
+    }
+  })
 
   handle(IPC_CHANNELS.FINAL_EXPORT_OPEN_FILE, async (_event, input: unknown) => {
     try {

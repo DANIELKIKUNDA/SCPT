@@ -1,3 +1,4 @@
+import { Classroom } from './Classroom'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Ban, CheckCircle2, FileText, FolderOpen, Play, RefreshCw, RotateCcw, Video } from 'lucide-react'
 import type { DeclinaisonDto, FinalExportDto, ProjectDto, RenderJobDto } from '../../../../shared/types/electron-api'
@@ -227,6 +228,7 @@ export function FinalExportPanel({ go, dirty, project, declinaisons }: FinalExpo
                 <button className="btn ghost" onClick={() => void showDiagnostic(item)}><FileText size={13} /> Diagnostic</button>
               </div>
 
+              {!dirty && item.technique && compatible.some(job=>job.id===item.renderJobId) && <Classroom key={item.id} projectId={project.id} exportId={item.id} title={project.titre} duration={item.technique.dureeMs}/>}
               {diagnostic?.exportId === item.id && (
                 <pre className="final-export-log" aria-label="Diagnostic export final">{diagnostic.content}</pre>
               )}

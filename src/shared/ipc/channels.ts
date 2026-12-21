@@ -66,6 +66,7 @@ export const IPC_CHANNELS = {
   FINAL_EXPORT_RETRY: 'final-export:retry',
   FINAL_EXPORT_READ_LOG: 'final-export:read-log',
   FINAL_EXPORT_OPEN_FILE: 'final-export:open-file',
+  CLASSROOM_SAVE: 'final-export:classroom-save',
   FINAL_EXPORT_SHOW_IN_FOLDER: 'final-export:show-in-folder',
   RELIABILITY_OVERVIEW: 'reliability:overview',
   RELIABILITY_RUN_AUDIT: 'reliability:run-audit',
