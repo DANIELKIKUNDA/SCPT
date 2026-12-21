@@ -22,7 +22,7 @@ dialog{border:1px solid #4d7487;background:#10283e;color:white;border-radius:20p
 dialog::backdrop{background:#03111af2}h2{font-size:clamp(22px,3vw,36px);white-space:pre-wrap}p{white-space:pre-wrap;font-size:20px;color:#ffda90}
 @media(max-width:800px){.grid{display:block}nav{max-height:none}main{margin-top:16px}.tools{gap:7px}button{padding:9px}}
 </style></head>
-<body><main><header><b>SCPT　 /　 EN CLASSE</b><label><input type="checkbox" id="auto" checked> Pauses pour les questions</label></header>
+<body><main><header><b>SCPT  /  EN CLASSE</b><label><input type="checkbox" id="auto" checked> Pauses pour les questions</label></header>
 <h1></h1><div class="grid"><section><video playsinline controls preload="metadata" src="./Cours.mp4"></video>
 <div class="tools"><button class="primary" id="play">Lire le cours</button><button id="again">Revoir ce chapitre</button><button id="next">Suivant →</button>
 <select id="speed" aria-label="Vitesse"><option value=".75">0,75 ×</option><option value="1" selected>1 ×</option><option value="1.25">1,25 ×</option><option value="1.5">1,5 ×</option></select></div>
