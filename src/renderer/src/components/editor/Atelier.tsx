@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
-import {controls,decode,marker,guide,clock,preset,run,suggest,topics,type Lab} from '../../../../remotion/scenes/atelier'
+import {controls,decode,marker,guide,clock,phases,preset,run,suggest,topics,type Lab} from '../../../../remotion/scenes/atelier'
 import {AtelierSlide} from '../../../../remotion/scenes/AtelierSlide'
 import {useEditorStore} from '../../stores/editor-store'
 import {unwrapIpc} from '../../lib/ipc'
@@ -11,6 +11,7 @@ export function Atelier(){
  const projectId=useEditorStore(s=>s.projectId)
  const previous=current?.type==='texte'?decode(current.texteAffiche):null
  const [lab,setLab]=useState<Lab>(preset(0))
+ const [family,setFamily]=useState('')
  const [q,search]=useState('')
  const [p,seek]=useState(.96)
  const [visible,show]=useState(false)
@@ -61,14 +62,14 @@ export function Atelier(){
    setVoice(voices[i]??guide(next).join('\n'));seek(i<3?.96:.56);report('')
  }
  function open(){
-   show(true)
+   show(true);setFamily('')
    const model=previous?{...previous,seconds:Math.min(60,Math.max(6,Math.round((current?.dureeMs??15000)/1000)))}:preset(Math.max(0,suggest([current?.titre,current?.narrationTexte,current?.texteAffiche].join(' '))))
    setLab(model);setDrafts({});setVoices({});personal(!!previous);setVoice(previous?current?.narrationTexte??'':guide(model).join('\n'))
    seek(model.id<3?.96:.56);report('');search('');dialog.current?.showModal()
  }
  function position(f:number){play(false);seek(Math.max(0,Math.min(1,f)))}
  function advance(){
-   if(id<3||id===3||id===6||id===12||id===14){
+   if(id<3||id===3||id===6||id===12||id>=14){
      const next=points.find(x=>x>p+.0001&&x<1)
      position(next??0)
    }else position(p>=.99?0:p+.125)
@@ -95,11 +96,15 @@ export function Atelier(){
  <button disabled={busy} onClick={()=>dialog.current?.close()}>Fermer</button></header>
  <div className="vt-body">
  <nav aria-label="Disciplines">
+ <select aria-label="Filtrer par discipline" className="vt-family" value={family} onChange={e=>{setFamily(e.target.value);search('')}}>
+ <option value="">Toutes les disciplines</option>
+ {[...new Set(topics.map(t=>t[1]))].sort((a,b)=>a.localeCompare(b,'fr')).map(group=><option key={group}>{group}</option>)}
+ </select>
  <input aria-label="Rechercher un sujet" type="search" value={q} placeholder="Moteur, Java, poutre…" onChange={e=>search(e.target.value)}/>
- {recommended>=0&&<button className="vt-pick" onClick={()=>pick(recommended)}>Suggestion · {topics[recommended][0]}</button>}
- {topics.map(([name,group,words],i)=>[name,group,words].join(' ').toLowerCase().includes(q.toLowerCase().trim())?
+ {!family&&recommended>=0&&<button className="vt-pick" onClick={()=>pick(recommended)}>Suggestion · {topics[recommended][0]}</button>}
+ {topics.map(([name,group,words],i)=>(!family||family===group)&&[name,group,words].join(' ').toLowerCase().includes(q.toLowerCase().trim())?
  <button key={i} aria-pressed={i===id} onClick={()=>pick(i)}><small>{group}</small>{name}</button>:null)}
- {q&&<button onClick={()=>search('')}>Voir tous les ateliers</button>}
+ {(q||family)&&<button onClick={()=>{search('');setFamily('')}}>Voir tous les ateliers</button>}
  </nav>
  <main>
  <div className="vt-stage">{problem?<p role="alert">{problem}</p>:<AtelierSlide lab={{...lab,seconds:duration}} p={p} portrait={portrait} reduced={reduced}/>}</div>
@@ -110,7 +115,7 @@ export function Atelier(){
  <button aria-pressed={portrait} onClick={()=>rotate(!portrait)}>Portrait</button></div>
  <div className="vt-cues" aria-label="Étapes de la scène">
  {lines.map((line,i)=><button key={i} title={line} aria-pressed={p>=points[i]&&(p<points[i+1]||i===lines.length-1)}
- onClick={()=>position(points[i])}>{id===3?['Admission','Compression','Détente','Échappement'][i]:id<3?(i?'Ligne '+i:'Saisie'):'Étape '+(i+1)} · {(points[i]*duration).toFixed(1)} s</button>)}</div>
+ onClick={()=>position(points[i])}>{phases[id]?.[i]??(id===3?['Admission','Compression','Détente','Échappement'][i]:id<3?(i?'Ligne '+i:'Saisie'):'Étape '+(i+1))} · {(points[i]*duration).toFixed(1)} s</button>)}</div>
  <label>Narration par étapes<textarea aria-label="Narration par étapes" rows={5} maxLength={2000} value={voice} onChange={e=>{play(false);personal(true);setVoice(e.target.value);setLab({...lab,partMs:undefined})}}/></label>
  <p>{measured?'Repères mesurés sur la voix · '+duration.toFixed(2)+' s':aligned?'Une ligne par étape. Dans Narration, générez avec minutage puis adaptez les durées.':'Pour synchroniser, prévoyez '+lines.length+' lignes non vides, une par étape.'}</p>
  {custom&&<><p>Texte conservé. Après modification des valeurs, vérifiez les explications.</p>
@@ -122,7 +127,7 @@ export function Atelier(){
  {id<3&&<><label>Extrait à exécuter<textarea rows={7} spellCheck={false} className="vt-code" maxLength={230} value={code} onChange={e=>{change({code:e.target.value});seek(0)}}/></label>
  <button disabled={!!problem} onClick={()=>{seek(1);play(false)}}>Exécuter</button>
  <p>Interpréteur pédagogique local. Entiers, déclarations uniques, +, −, * et affichage. Une opération par ligne. Aucun accès système.</p></>}
- {(controls[id]??[]).map(([name,min,max],i)=><label key={name}>{name} · {i?lab.b:lab.a}<input type="range" min={min} max={max} value={i?lab.b:lab.a} onChange={e=>change(i?{b:+e.target.value}:{a:+e.target.value})}/></label>)}
+ {(controls[id]??[]).map(([name,min,max],i)=><label key={name}>{name} · {i?lab.b:lab.a}{id===17&&i===1?' = '+(lab.b/10).toLocaleString('fr')+' m':''}<input aria-label={name} type="range" min={min} max={max} value={i?lab.b:lab.a} onChange={e=>change(i?{b:+e.target.value}:{a:+e.target.value})}/></label>)}
  <label>{measured?'Durée manuelle · remplace le minutage':'Durée · '+seconds+' s'}<input type="range" min="6" max="60" value={seconds} onChange={e=>change({seconds:+e.target.value})}/></label>
  {id>=3&&<label><input type="checkbox" checked={lab.focus} onChange={e=>change({focus:e.target.checked})}/> Zoom progressif</label>}
  <p>Vérifiez la durée après la génération de la voix. Le format d’export se règle dans Formats.</p>

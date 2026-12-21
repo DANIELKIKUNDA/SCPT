@@ -13,7 +13,13 @@ export const topics = [
   ['Synthèse de l’eau','Chimie','hydrogène|eau|chimie|molécule','Comptons les atomes avant et après la réaction. Quatre hydrogènes et deux oxygènes se retrouvent dans deux molécules d’eau.'],
   ['Circulation du sang','Biologie','circulation|poumon|sang|cœur','Le cœur droit envoie le sang aux poumons. Le cœur gauche propulse le sang oxygéné vers les organes.'],
   ['Latitude et longitude','Géographie','latitude|longitude|équateur|géographie','Depuis l’équateur, mesurez la latitude. Depuis le méridien de Greenwich, mesurez la longitude.'],
-  ['Indépendance du Congo','Histoire','indépendance|histoire|congo','En mille neuf cent soixante, la Table ronde puis les élections précèdent la proclamation de l’indépendance du Congo le trente juin.']
+  ['Indépendance du Congo','Histoire','indépendance|histoire|congo','En mille neuf cent soixante, la Table ronde puis les élections précèdent la proclamation de l’indépendance du Congo le trente juin.'],
+ ['Cylindrée unitaire','Moteur thermique','cylindrée|alésage|volume balayé','Mesurer le volume balayé par le piston.'],
+ ['Engrenages','Transmission mécanique','engrenage|engrenages|roue dentée|pignon|réducteur','Comparer la menante à la menée.'],
+ ['Charge décentrée','Résistance des matériaux','charge décentrée|réaction d’appui|statique','Équilibrer les moments et les forces.'],
+ ['Transformateur','Machines électriques','transformateur|spires|bobinage','Relier les tensions aux nombres de spires.'],
+ ['Addition binaire','Informatique','binaire|additionneur|retenue|bit','Additionner deux nombres sur quatre bits.'],
+ ['Presse hydraulique','Hydraulique','presse hydraulique|vérin|pascal','Comparer les forces et les déplacements.']
 ] as const
 export const controls:Record<number,[string,number,number,number][]> = {
   5:[['Fréquence (Hz)',1,60,50],['Paires de pôles',1,4,1]],
@@ -21,7 +27,13 @@ export const controls:Record<number,[string,number,number,number][]> = {
   8:[['Force (kN)',1,50,10],['Portée (m)',1,12,4]],
   9:[['Vitesse (m/s)',1,40,20],['Durée physique (s)',1,60,15]],
   10:[['Coefficient a',-6,6,2],['Ordonnée b',-6,6,1]],
-  13:[['Latitude (°)',-90,90,-12],['Longitude (°)',-180,180,27]]
+  13:[['Latitude (°)',-90,90,-12],['Longitude (°)',-180,180,27]],
+  15:[['Alésage (mm)',50,110,80],['Course (mm)',50,110,90]],
+  16:[['Dents de la menante',16,48,20],['Dents de la menée',16,48,40]],
+  17:[['Charge (kN)',1,40,12],['Position depuis A (dm)',5,55,20]],
+  18:[['Spires au primaire',20,200,100],['Spires au secondaire',20,200,50]],
+  19:[['Entier A',0,15,13],['Entier B',0,15,7]],
+  20:[['Force appliquée (N)',10,200,100],['Rapport des sections',2,9,4]]
 }
 export type Lab={id:number;a:number;b:number;code:string;seconds:number;focus:boolean;partMs?:number[]}
 export function preset(id:number):Lab{
@@ -81,6 +93,43 @@ export function decode(s?:string|null):Lab|null{
     return model
   }catch{return null}
 }
+export function displacement(d:number,stroke:number){
+ return Math.PI*d*d*stroke/4000
+}
+export function beam(force:number,decimeters:number){
+ const x=decimeters/10,right=force*x/6,left=force-right
+ return {x,left,right,moment:left*x}
+}
+export function addition(a:number,b:number){
+ let carry=0
+ return Array.from({length:4},(_,i)=>{
+   const x=(a>>i)&1,y=(b>>i)&1,input=carry,sum=x+y+input
+   carry=sum>>1
+   return {x,y,input,sum,bit:sum&1,carry}
+ })
+}
+export const phases:Record<number,string[]>={
+ 15:['Alésage','Course','Volume'],
+ 16:['Menante','Menée','Rapport'],
+ 17:['Charge','Appuis','Moment'],
+ 18:['Primaire','Flux','Secondaire'],
+ 19:['Unités','Deux','Quatre','Huit'],
+ 20:['Effort','Pression','Levage']
+}
+export function stepsForMachine(id:number,a:number,b:number):string[]{
+ const fmt=(v:number)=>String(Math.round(v*100)/100).replace('.',',')
+ const {x,left,right,moment}=id===17?beam(a,b):{x:0,left:0,right:0,moment:0}
+ switch(id){
+  case 15:return ['L’alésage est le diamètre intérieur du cylindre. Il mesure '+a+' millimètres.','Du point mort haut au point mort bas, le piston parcourt '+b+' millimètres.','Multiplions la surface du piston par sa course. La cylindrée unitaire vaut environ '+fmt(displacement(a,b))+' centimètres cubes.']
+  case 16:return ['La roue menante possède '+a+' dents. Elle tourne à six cents tours par minute.','La roue menée possède '+b+' dents. Les deux roues tournent en sens opposés.','Multiplions six cents par '+a+' et divisons par '+b+'. La vitesse de sortie vaut environ '+fmt(600*a/b)+' tours par minute.']
+  case 17:return ['Une poutre de six mètres porte une charge de '+a+' kilonewtons à '+fmt(x)+' mètres de l’appui gauche.','En équilibrant les moments, on obtient environ '+fmt(right)+' kilonewtons à droite et '+fmt(left)+' à gauche.','Sous la charge, le moment fléchissant atteint environ '+fmt(moment)+' kilonewtons mètres.']
+  case 18:return ['Le primaire compte '+a+' spires et reçoit une tension alternative de vingt-quatre volts.','Le flux magnétique variable traverse les deux enroulements.','Le secondaire possède '+b+' spires. Sa tension efficace vaut environ '+fmt(24*b/a)+' volts.']
+  case 19:return addition(a,b).map((r,i)=>'Colonne de poids '+(1<<i)+'. '+r.x+' plus '+r.y+' avec une retenue entrante de '+r.input+'. Écrivons '+r.bit+' et reportons '+r.carry+'.'+(i===3?' La somme vaut '+(a+b)+' en base dix.':''))
+  case 20:return ['Appliquons '+a+' newtons au petit piston. Sa section vaut dix centimètres carrés.','La pression transmise par le liquide vaut '+a+' kilopascals.','La grande section vaut '+b+' fois la petite. On obtient '+a*b+' newtons. Le déplacement est divisé par '+b+'.']
+  default:return []
+ }
+}
+
 export function guide(l:Lab):string[]{
   const {id,a,b,code}=l
   const n=(x:number)=>String(Math.round(x*100)/100).replace('.',',')
@@ -90,6 +139,7 @@ export function guide(l:Lab):string[]{
     const expr=s.line.split('=')[1].replace(';','').trim().replaceAll('*',' fois ').replaceAll('+',' plus ').replaceAll('-',' moins ')
     return k+' reçoit '+expr+(expr.trim()===v?'':', soit '+v)+'.'
   })]
+  if(id>=15)return stepsForMachine(id,a,b)
   switch(id){
     case 3:return ['Admission. Le piston descend. La soupape d’admission laisse entrer le mélange d’air et de carburant.',
       'Compression. Les deux soupapes sont fermées. Le piston remonte et comprime le mélange.',
@@ -358,6 +408,157 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
    line(347,215,x,215,white);line(x,215,x,y,white);dot(x,y,10,red)
    label(347,42,'Nord',20,white,'middle');label(347,399,'Sud',20,white,'middle');label(48,393,'180° O',19,sub);label(647,393,'180° E',19,sub,'end')
    title='Repérer un point';formula=a+'°  /  '+b+'°';stage='GRILLE ÉQUIRECTANGULAIRE';body='Jaune · équateur. Vert · Greenwich. Les latitudes sud et longitudes ouest sont négatives.';question='Dans quels hémisphères se situe ce point ?'
+ }else if(id===15){
+   const h=Math.min(1,Math.max(0,3*u-1)),diam=2*a,depth=2*b,cx=282,y=99
+   const l=cx-diam/2,r=cx+diam/2,theta=h*Math.PI
+   const pin=depth/2*(1-Math.cos(theta))+2*depth-Math.sqrt((2*depth)**2-(depth/2*Math.sin(theta))**2)
+   box(l-15,y-18,diam+30,depth+75,'#516a7e')
+   box(l,y-12,diam,depth+69,ink,0)
+   box(l,y,diam,pin,'#216973',0)
+   for(const end of [y,y+depth])line(l-65,end,r+45,end,sub,2)
+   label(l-80,y+6,'PMH',19,sub,'end')
+   label(l-80,y+depth+6,'PMB',19,sub,'end')
+   arrow(cx,54,l,54,mint);arrow(cx,54,r,54,mint)
+   label(cx,35,'D = '+a+' mm',22,mint,'middle')
+   arrow(r+54,y+depth/2,r+54,y,gold);arrow(r+54,y+depth/2,r+54,y+depth,gold)
+   label(r+75,y+depth/2,'C = '+b+' mm',22,gold)
+   box(l+2,y+pin,diam-4,38,white,3)
+   line(l+4,y+pin+7,r-4,y+pin+7,grid,3)
+   line(cx,y+pin+23,cx,399,sub,13)
+   dot(cx,y+pin+23,9,grid)
+   label(655,409,n(displacement(a,pin/2))+' cm³',26,mint,'end')
+   title='Cylindrée unitaire';formula='V = π D² C / 4';stage='VOLUME BALAYÉ'
+   body='D = '+a+' mm et C = '+b+' mm. Sur toute la course, V ≈ '+n(displacement(a,b))+' cm³.'
+   question='Quelle cylindrée pour quatre cylindres identiques ?'
+ }else if(id===16){
+   const unit=Math.min(144/Math.max(a,b),276/(a+b)),r1=unit*a,r2=unit*b
+   const x1=350-r2,x2=350+r1,cy=219
+   function wheel(x:number,r:number,count:number,angle:number,c:string){
+     const points:number[][]=[]
+     for(let i=0;i<count;i++)for(const [offset,t] of [[-.36,-2.2],[-.15,1.8],[.15,1.8],[.36,-2.2]]){
+       const th=angle+(i+offset)*tau/count
+       points.push([x+(r+t*unit)*Math.cos(th),cy+(r+t*unit)*Math.sin(th)])
+     }
+     poly(points,c)
+     dot(x,cy,r*.69,ink)
+     for(let j=0;j<5;j++){
+       const th=angle+j*tau/5
+       line(x,cy,x+.72*r*Math.cos(th),cy+.72*r*Math.sin(th),c,Math.max(5,r*.11))
+     }
+     dot(x,cy,.25*r,c);dot(x,cy,.12*r,ink)
+     dot(x+.79*r*Math.cos(angle),cy+.79*r*Math.sin(angle),6,white,ink)
+   }
+   wheel(x1,r1,a,tau*u,mint)
+   wheel(x2,r2,b,Math.PI+Math.PI/b-tau*u*a/b,gold)
+   label(40,40,'1   Menante · '+a+' dents',22,mint)
+   label(656,40,'2   Menée · '+b+' dents',22,gold,'end')
+   arrow(58,396,123,396,mint);label(135,404,'600 tr/min',23,mint)
+   arrow(451,396,386,396,gold);label(465,404,n(600*a/b)+' tr/min',23,gold)
+   title=a===b?'Vitesses égales':a<b?'Réduction':'Multiplication';formula='n₂ = n₁ × Z₁ / Z₂'
+   stage='ENGRENAGE EXTÉRIEUR · RALENTI'
+   body='Pour un tour de la roue 1, la roue 2 effectue environ '+n(a/b)+' tour(s) en sens inverse.'
+   question='Que se passe-t-il si on inverse les deux roues ?'
+ }else if(id===17){
+   const {x,left,right,moment}=beam(a,b),point=65+95*x,part=Math.min(1,Math.floor(p*3+1e-9)/2)
+   line(65,136,635,136,blue,15)
+   for(const pos of [65,635]){
+     poly([[pos,145],[pos-23,181],[pos+23,181]],sub)
+     if(pos===635)for(const s of [-1,1])dot(pos+12*s,189,7,white)
+     label(pos,118,pos===65?'A':'B',19,sub,'middle')
+   }
+   arrow(point,52,point,126,gold)
+   label(point,38,a+' kN',25,gold,'middle')
+   label(350,182,'x = '+n(x)+' m depuis A',21,white,'middle')
+   label(350,214,'L = 6 m',20,sub,'middle')
+   if(part>=.5){
+     arrow(65,260,65,195,mint);arrow(635,260,635,204,mint)
+     label(30,290,n(left)+' kN',22,mint)
+     label(665,290,n(right)+' kN',22,mint,'end')
+   }
+   line(65,406,635,406,grid,3)
+   if(part===1){
+     const height=102*moment/(1.5*a)
+     poly([[65,406],[point,406-height],[635,406]],'#216973',mint)
+     line(point,299,point,402,sub,1)
+     label(350,287,n(moment)+' kN·m',22,gold,'middle')
+   }else label(350,364,'Diagramme du moment',21,sub,'middle')
+   title='Charge décentrée';formula='Rᴮ = F × x / L';stage='POIDS PROPRE NÉGLIGÉ'
+   body=part===0?'Quelle réaction est la plus grande ? Observez la position de la charge.':part<1?'Rᴮ ≈ '+n(right)+' kN. Par équilibre vertical, Rᴬ = F − Rᴮ ≈ '+n(left)+' kN.':'M max = Rᴬ × x ≈ '+n(moment)+' kN·m. Le maximum se trouve sous la charge.'
+   question='Où placer F pour égaliser les réactions ?'
+ }else if(id===18){
+   box(180,64,340,296,'#617a90',28);box(238,122,224,180,'#102940',13)
+   const strength=Math.cos(2*tau*u)
+   for(let j=0;j<4;j++){
+     const corners=[[209,94],[491,94],[491,330],[209,330]]
+     const [x,y]=corners[j],[xx,yy]=corners[(j+1)%4]
+     line(x,y,xx,yy,strength>=0?mint:gold,2+6*Math.abs(strength))
+   }
+   arrow(strength>=0?300:400,94,strength>=0?400:300,94,white)
+   for(const [x,turns,side,c] of [[209,a,-1,blue],[491,b,1,gold]] as const){
+     const count=Math.max(2,Math.round(turns/10))
+     for(let j=0;j<count;j++)line(x-46,142+140*j/count,x+46,149+140*j/count,c,Math.min(9,90/count))
+     for(const yy of [142+(side>0?7:0),142+(side>0?7:0)+140*(count-1)/count]){
+       line(x+side*46,yy,x+side*134,yy,c)
+       dot(x+side*134,yy,6,ink,c,3)
+     }
+     label(x,40,turns+' spires',23,c,'middle')
+     label(x,402,side<0?'24 V ~':n(24*b/a)+' V ~',24,c,'middle')
+   }
+   label(350,200,'Flux alternatif',20,white,'middle')
+   label(350,235,'Φ',32,mint,'middle')
+   title=b>a?'Élévateur':b===a?'Rapport unitaire':'Abaisseur';formula='U₂ / U₁ = N₂ / N₁'
+   stage='TRANSFORMATEUR IDÉAL'
+   body='Tensions efficaces. U₂ = 24 × '+b+' / '+a+' ≈ '+n(24*b/a)+' V. Enroulements schématisés.'
+   question='Quelle tension si N₂ double à N₁ constant ?'
+ }else if(id===19){
+   const steps=addition(a,b),i=Math.min(3,Math.floor(4*p+1e-9)),row=steps[i]
+   label(35,42,'POIDS',19,sub)
+   label(35,105,'Retenue',19,gold)
+   label(35,171,'A = '+a,22,blue)
+   label(35,237,'B = '+b,22,blue)
+   label(35,323,'Somme',20,mint)
+   label(164,237,'+',28,white)
+   for(let j=0;j<5;j++){
+     const x=596-91*j
+     if(i===j)box(x-34,59,68,292,'#214a62',13)
+     label(x,42,String(1<<j),22,sub,'middle')
+     if(j<=i+1)label(x,108,String(j?steps[j-1].carry:0),25,gold,'middle')
+     if(j<4){
+       label(x,173,String(steps[j].x),34,white,'middle')
+       label(x,239,String(steps[j].y),34,white,'middle')
+     }
+     if(j<=i||j===4&&i===3)label(x,325,String(j<4?steps[j].bit:steps[3].carry),36,mint,'middle')
+   }
+   line(154,268,650,268,sub,3)
+   arrow(567-91*i,86,539-91*i,86,gold)
+   label(350,406,i===3?(a+b).toString(2).padStart(5,'0')+' en binaire = '+(a+b)+' en décimal':'Lecture de droite à gauche',24,mint,'middle')
+   title='Poids '+(1<<i);formula=row.x+' + '+row.y+' + '+row.input+' = '+row.sum
+   stage='CALCUL DE LA COLONNE EN BASE DIX'
+   body='Bit écrit · '+row.bit+'. Retenue vers la gauche · '+row.carry+'. La somme de cette colonne vaut '+row.sum+' en décimal.'
+   question='Pourquoi prévoir un cinquième bit ?'
+ }else if(id===20){
+   const ratio=Math.sqrt(b),dy=70*Math.min(1,Math.max(0,(p-.25)/.65)),w=80*ratio
+   box(85,322,430,52,blue,0)
+   line(85,374,515,374,sub,7)
+   for(const [cx,width,y,c] of [[125,80,167+dy,gold],[490,w,183-dy/b,mint]] as const){
+     const l=cx-width/2,r=cx+width/2
+     box(l,y,width,374-y,blue,0)
+     line(l,97,l,cx===125?374:322,sub,7)
+     line(r,97,r,cx===125?322:374,sub,7)
+     box(l,y-12,width,20,white,3)
+     line(cx,y-11,cx,y-69,c,17)
+     box(l-7,y-82,width+14,14,c)
+   }
+   line(85,374,490+w/2,374,sub,6)
+   arrow(125,54,125,78+dy,gold)
+   arrow(490,93-dy/b,490,43,mint)
+   label(125,35,a+' N',23,gold,'middle')
+   label(490,28,a*b+' N',23,mint,'middle')
+   label(125,411,'10 cm²',22,gold,'middle');label(490,411,10*b+' cm²',22,mint,'middle')
+   label(291,295,a+' kPa',23,white,'middle')
+   title='Principe de Pascal';formula='F₂ = F₁ × S₂ / S₁';stage='PRESSE IDÉALE · SANS PERTES'
+   body='Section multipliée par '+b+'. Pour 10 cm de descente, le grand piston monte de '+n(10/b)+' cm environ.'
+   question='Gagne-t-on aussi du travail mécanique ?'
  }else{
    const events=['Table ronde','Élections','Indépendance']
    const i=Math.min(2,Math.floor(3*u))

@@ -32,3 +32,7 @@ dialog.vt{width:min(1380px,97vw);height:min(880px,94vh);max-width:98vw;max-heigh
 .vt-cues{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
 .vt-cues button{font-size:12px;padding:6px;color:#9febde}
 .vt-cues button[aria-pressed=true]{background:#2d6e66;color:white}
+
+.vt .vt-family{width:100%;margin-bottom:6px;padding:9px 5px;font:inherit;font-size:13px;background:#102b40;color:#91f2df;border:1px solid #326379;border-radius:9px}
+.vt nav{scrollbar-gutter:stable}
+.vt .vt-line{position:sticky;top:0;z-index:1;background:#071422;padding:6px 0}
