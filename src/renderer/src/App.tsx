@@ -36,7 +36,7 @@ function App(): JSX.Element {
   })
   const [position, seek] = useState(60)
   const [starter, startWith] = useState<number>()
-  const launch = useRef<number|undefined>(undefined)
+  const [launch, setLaunch] = useState<number>()
   function begin(id?:number) {
     startWith(id)
     const topic = id === undefined ? undefined : topics[id]
@@ -160,7 +160,7 @@ function App(): JSX.Element {
         setProjectId(projectId)
         setScenes(scenes)
         selectScene(scenes[0]?.id ?? null)
-        launch.current=initial
+        setLaunch(initial)
         setActiveProject(project)
       } catch (error) {
         await api.projectsClose(projectId)
@@ -261,7 +261,7 @@ function App(): JSX.Element {
     return (
       <EditorWorkspace
         project={activeProject}
-        initial={launch.current}
+        initial={launch}
         reduceMotion={reduceMotion}
         onClose={() => closeEditor()}
         onRestored={async (error) => {
@@ -317,7 +317,7 @@ function App(): JSX.Element {
             </div>
           </div>
           <div className="launch-preview">
-            <AtelierSlide lab={{...preset(sample),look:standardLook}} p={position/100} reduced={reduceMotion}/>
+            <AtelierSlide lab={{...preset(sample),look:{...standardLook,brand:localStorage.getItem('scpt:signature')??standardLook.brand}}} p={position/100} reduced={reduceMotion}/>
             <label>Explorer la scène<input aria-label="Parcourir la scène" type="range" value={position} onChange={event=>seek(Number(event.target.value))}/><output>{position} %</output></label>
           </div>
         </section>}

@@ -93,7 +93,7 @@ export function decode(s?:string|null):Lab|null{
       const {heading,brand,question,accent,cinema}=look
       if(![heading,brand,question].every(t=>typeof t==='string'&&Array.from(t).every(c=>c.charCodeAt(0)>=32))||
         heading.length>42||brand.length>22||question.length>46||typeof cinema!=='boolean'||
-        typeof accent!=='string'||!Object.prototype.hasOwnProperty.call(accents,accent))return null
+        (accent!=='lagon'&&accent!=='iris'&&accent!=='ciel'))return null
       model.look={heading,brand,question,accent,cinema}
     }
     if(partMs!==undefined){
