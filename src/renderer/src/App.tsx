@@ -311,7 +311,7 @@ function App(): JSX.Element {
       <header className="home-topbar">
         <div className="app-wordmark">
           <span className="app-mark"><img src={emblem} alt="" aria-hidden="true" /></span>
-          <span><strong>SCPT</strong><small>From Volcano Tech</small></span>
+          <span><strong>SCPT</strong><small>Studio de Création Pédagogique et Technique</small></span>
         </div>
         <nav className="home-navigation" aria-label="Navigation principale"><button aria-current={homeView === 'home' ? 'page' : undefined} onClick={() => {setHomeView('home');setProjectQuery('');filterBy('all')}}>Accueil</button><button aria-current={homeView === 'projects' ? 'page' : undefined} onClick={() => { setHomeView('projects'); setProjectQuery('');filterBy('all'); void loadProjects() }}>Mes projets</button></nav>
         <div className="home-topbar-actions">
@@ -325,7 +325,7 @@ function App(): JSX.Element {
         {formError && <p className="error-msg" role="alert">{formError}</p>}
         {homeView==='home' && <section className="launchpad">
           <div className="launch-copy">
-            <span>STUDIO PÉDAGOGIQUE</span>
+            <span>From Volcano Tech</span>
             <h1>Quel cours préparez-vous ?</h1>
             <div className="vt-choices">
               <button className="btn btn-primary btn-lg" onClick={()=>begin('course')}><BookOpen size={18}/> Transformer un cours en vidéo</button>
@@ -333,7 +333,7 @@ function App(): JSX.Element {
             </div>
             {recent[0]&&<button className="vt-last" title={recent[0].titre} onClick={()=>void openProject(recent[0].id)}><RotateCcw size={17}/><span>Reprendre <strong>{recent[0].titre}</strong></span><ArrowRight size={16}/></button>}
             <div className="model-choice">
-              <label htmlFor="demo">Ateliers animés · {topics.length} modèles</label>
+              <label htmlFor="demo">Ou partez d’un atelier · {topics.length} modèles</label>
               <select id="demo" value={sample} onChange={event=>{
                 const id=Number(event.target.value)
                 play(false);choose(id);seek(60);localStorage.setItem('scpt:topic',String(id))
