@@ -439,11 +439,19 @@ async function run() {
     await page.getByPlaceholder('Ex. Élèves de 4e secondaire').fill('4e scientifique')
     await page.getByRole('button', { name: /Créer et ouvrir/ }).click()
 
-    for(const subject of ['Cycle à quatre temps','Java']){
+    for(const [idx,subject] of ['Cycle à quatre temps','Java','Cylindrée unitaire','Engrenages','Charge décentrée','Transformateur','Addition binaire','Presse hydraulique'].entries()){
       await page.locator('.vt-open').click()
       await lab.locator('nav button').filter({hasText:subject==='Java'?/Programmation\s*Java$/:subject}).first().click()
+      if(idx===3){
+        await lab.getByLabel('Filtrer par discipline').selectOption({label:'Transmission mécanique'})
+        const teeth=lab.getByLabel('Dents de la menée',{exact:true})
+        await teeth.fill('30')
+        assert.ok((await lab.locator('svg').textContent()).includes('400 tr/min'))
+        await teeth.fill('40')
+      }
+      if(idx>1)await shot(String(28+idx)+'-tech')
       const script=await lab.locator('textarea[aria-label="Narration par étapes"]').inputValue()
-      assert.equal(script.split('\n').length,subject==='Java'?5:4)
+      assert.equal(script.split('\n').length,idx===1?5:idx===0||idx===6?4:3)
       await lab.getByRole('button',{name:'Ajouter une scène',exact:true}).click()
       await page.locator('.save-status.saved').waitFor()
     }
@@ -451,8 +459,8 @@ async function run() {
     await page.getByLabel('Voix de narration',{exact:true}).selectOption('fr_FR-kokoro-studio')
     await button('Générer avec minutage par scène')
     const applyTimes=page.getByRole('button',{name:'Adapter les durées des scènes'})
-    await Promise.race([applyTimes.waitFor({timeout:180000}),page.locator('.narration-error').waitFor({timeout:180000}).then(async()=>{throw Error(await page.locator('.narration-error').innerText())})])
-    assert.match(await page.locator('.narration-sync-review').innerText(),/2 atelier/)
+    await Promise.race([applyTimes.waitFor({timeout:600000}),page.locator('.narration-error').waitFor({timeout:600000}).then(async()=>{throw Error(await page.locator('.narration-error').innerText())})])
+    assert.match(await page.locator('.narration-sync-review').innerText(),/8 atelier/)
     await shot('28-minutage')
     await applyTimes.click()
     await page.locator('.save-status.saved').waitFor()
@@ -471,7 +479,9 @@ async function run() {
       const wav=(await api.narrationReadAudio({projectId,takeId:take.id})).data.base64
       return {wav,duration:take.dureeMs,labs:rows.map(s=>JSON.parse(s.texteAffiche.slice(11)))}
     })
-    assert.equal(sample.labs.length,2)
+    assert.equal(sample.labs.length,8)
+    assert.deepEqual(sample.labs.map(l=>l.id),[3,0,15,16,17,18,19,20])
+    assert.deepEqual(sample.labs.map(l=>l.partMs.length),[4,5,3,3,3,3,4,3])
     assert.equal(sample.labs[0].partMs.length,4)
     assert.equal(sample.labs[1].partMs.length,5)
     assert.ok(Math.abs(sample.labs.flatMap(l=>l.partMs).reduce((s,n)=>s+n,0)-sample.duration)<=1)

@@ -1,5 +1,5 @@
 import {splitForVoice} from '../../shared/atelier-timing'
-import {guide,animateAt,clock,stops} from './atelier'
+import {addition,displacement,beam,guide,animateAt,clock,stops} from './atelier'
 import {describe,it,expect} from 'vitest'
 import {topics,run,draw,suggest,preset,decode,marker,piston} from './atelier'
 describe('Ateliers',()=>{
@@ -20,7 +20,7 @@ describe('Ateliers',()=>{
    expect(decode(marker+JSON.stringify({...preset(7),b:0}))).toBeNull()
  })
  it('reconnaît les sujets',()=>{
-   expect(['Java','Python','JavaScript','moteur thermique','culasse','stator','relais','loi d’Ohm','poutre','MRU','fonction affine','molécule','poumon','longitude','Congo'].map(suggest)).toEqual(topics.map((_,i)=>i))
+   expect(['Java','Python','JavaScript','moteur thermique','culasse','stator','relais','loi d’Ohm','poutre','MRU','fonction affine','molécule','poumon','longitude','Congo','alésage','pignon','charge décentrée','transformateur','binaire','vérin'].map(suggest)).toEqual(topics.map((_,i)=>i))
    expect(suggest('bonjour')).toBe(-1)
  })
  it('calcule les formules',()=>{
@@ -62,5 +62,29 @@ describe('Rythme des ateliers',()=>{
    const lab={...base,partMs:guide(base).map((_,i)=>1500+i*300)}
    expect(decode(marker+JSON.stringify(lab))).toEqual(lab)
    clock(lab).forEach((t,i)=>expect(animateAt(lab,t)).toBeCloseTo(stops(lab)[i]))
+ })
+})
+
+describe('Sciences appliquées',()=>{
+ it('convertit les millimètres cubes en centimètres cubes',()=>{
+   expect(displacement(80,90)).toBeCloseTo(452.389,3)
+   expect(displacement(60,80)).toBeCloseTo(displacement(30,80)*4)
+ })
+ it('équilibre toutes les charges et les moments',()=>{
+   for(let f=1;f<=40;f++)for(let d=5;d<=55;d++){
+     const {left,right,moment,x}=beam(f,d)
+     expect(left+right).toBeCloseTo(f)
+     expect(right*6).toBeCloseTo(f*x)
+     expect(moment).toBeCloseTo(right*(6-x))
+   }
+ })
+ it('additionne les 256 couples de quatre bits avec retenue',()=>{
+   for(let a=0;a<=15;a++)for(let b=0;b<=15;b++){
+     const bits=addition(a,b)
+     expect(bits.reduce((v,r,i)=>v+(r.bit<<i),16*bits[3].carry)).toBe(a+b)
+   }
+ })
+ it.each([[15,'452,39'],[16,'300 tr/min'],[17,'16 kN·m'],[18,'12 V'],[19,'10100'],[20,'400 N']] as const)('affiche le résultat du modèle %i',(id,result)=>{
+   expect(draw(preset(id),1).shapes.map(s=>s.content).join(' ').replace(/\s+/g,' ')).toContain(result)
  })
 })
