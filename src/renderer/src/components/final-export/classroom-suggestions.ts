@@ -1,5 +1,5 @@
-import {controls,decode,run,topics,type Lab} from '../remotion/scenes/atelier'
-import {canSolve,solution,stages} from '../remotion/scenes/exercise'
+import {controls,decode,run,topics,type Lab} from '../../../../remotion/scenes/atelier'
+import {canSolve,solution,stages} from '../../../../remotion/scenes/exercise'
 
 export type Proposal={kind:string;source:string;question:string;answer:string}
 type Input={texteAffiche:string|null;narrationTexte:string|null;titre:string|null}

@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest'
-import {marker,preset} from '../remotion/scenes/atelier'
+import {marker,preset} from '../../../../remotion/scenes/atelier'
 import {suggestQuestions} from './classroom-suggestions'
 
 const text=(narrationTexte:string)=>({narrationTexte,titre:null,texteAffiche:null})

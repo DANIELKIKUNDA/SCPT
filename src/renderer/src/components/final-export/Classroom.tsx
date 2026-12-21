@@ -1,4 +1,4 @@
-import {suggestQuestions,type Proposal} from '../../../../shared/classroom-suggestions'
+import {suggestQuestions,type Proposal} from './classroom-suggestions'
 import {useState} from 'react'
 import {unwrapIpc} from '../../lib/ipc'
 
