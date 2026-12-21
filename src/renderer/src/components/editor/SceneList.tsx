@@ -50,7 +50,7 @@ function SortableItem({ id, ordre, type, titre, dureeMs, selected, onSelect }: S
   )
 }
 
-export function SceneList({initial,reduced}:{initial?:number;reduced?:boolean}={}): JSX.Element {
+export function SceneList({initial,reduced,name,goal}:{initial?:number;reduced?:boolean;name?:string;goal?:string}={}): JSX.Element {
   const scenes = useEditorStore((state) => state.scenes)
   const selected = useEditorStore((state) => state.selectedSceneId)
   const projectId = useEditorStore((state) => state.projectId)
@@ -122,7 +122,7 @@ export function SceneList({initial,reduced}:{initial?:number;reduced?:boolean}={
         </div>
       </div>
 
-      <div>{!scenes.length&&<strong>Modèle animé</strong>}<Atelier initial={initial} reduceMotion={reduced}/><CourseBuilder/>
+      <div>{!scenes.length&&<strong>Modèle animé</strong>}<Atelier initial={initial} reduceMotion={reduced}/><CourseBuilder name={name} goal={goal}/>
       <div className="scene-order-toolbar" aria-label="Réorganiser la scène sélectionnée">
         <button className="btn btn-sm" aria-label="Monter la scène" disabled={selectedIndex <= 0} onClick={() => moveSelected(-1)}><ArrowUp size={14}/> Monter</button>
         <button className="btn btn-sm" aria-label="Descendre la scène" disabled={selectedIndex < 0 || selectedIndex >= scenes.length - 1} onClick={() => moveSelected(1)}><ArrowDown size={14}/> Descendre</button>

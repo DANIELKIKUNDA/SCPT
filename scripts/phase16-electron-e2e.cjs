@@ -566,8 +566,22 @@ async function run() {
       await page.getByPlaceholder('Ex. Élèves de 4e secondaire').fill('4e scientifique')
       await page.getByRole('button',{name:/Créer et ouvrir/}).click()
       await button('Cours en scènes')
-      await builder.locator('textarea').first().fill('Loi d’Ohm : U = 18 V, R = 6 Ω')
+      await builder.locator('textarea').first().fill("Observation : Une lampe brille moins quand on ajoute une résistance en série dans un circuit alimenté à tension constante.\n\nPrincipe : Pour un conducteur ohmique, la tension est égale à la résistance multipliée par l’intensité du courant.\n\nLoi d’Ohm : U = 18 V, R = 6 Ω\n\nSi la résistance double et que la tension reste constante, que devient l’intensité ?\n\nÀ retenir : À tension constante, doubler la résistance divise l’intensité par deux. Dans notre exemple, elle passe de trois à un ampère et demi.")
+      await builder.getByLabel('Cours complet',{exact:true}).check()
+      assert.equal(await builder.getByLabel('Titre du cours',{exact:true}).inputValue(),'Électricité pratique')
+      await builder.getByLabel('Titre du cours',{exact:true}).fill('La loi d’Ohm')
+      await builder.getByLabel('Objectif à présenter').fill('Comment calculer l’intensité du courant dans une résistance ?')
       await button('Préparer les scènes')
+      const order=builder.locator('nav button')
+      await order.nth(5).waitFor()
+      assert.equal(await order.count(),6)
+      await shot('52-ouverture')
+      await button('Lire tout le cours')
+      await button('Arrêter le cours')
+      await order.last().click()
+      await shot('53-bilan')
+      await order.nth(3).click()
+      await builder.getByLabel('Exercice résolu en 5 étapes').uncheck()
       const slider=builder.getByLabel('Explorer le visuel')
       await slider.fill('15')
       assert.ok((await builder.locator('svg[role=img]').first().textContent()).includes('Lire les données'))
@@ -600,7 +614,9 @@ async function run() {
           return result.data
         }
         const projectId=read(await api.projectsListRecent(),'list').find(x=>x.titre==='Électricité pratique').id
-        const [scene]=read(await api.scenesLoadSequence(projectId),'scenes')
+        const saved=read(await api.scenesLoadSequence(projectId),'scenes')
+        if(saved.length!==6||!saved[0].texteAffiche.startsWith('SCPT-CHAPTER/1 ')||!saved[5].texteAffiche.includes('Synthèse'))throw Error('Cours complet non sauvegardé')
+        const scene=saved[3]
         const lab=JSON.parse(scene.texteAffiche.slice(11))
         if(!lab.worked||lab.partMs?.length!==5||lab.partMs.reduce((s,n)=>s+n,0)!==scene.dureeMs)throw Error('Repères non sauvegardés')
         const format=read(await api.declinaisonsCreate({projectId,format:'HORIZONTAL_16_9',langue:'fr',profilExport:'MVP_PREMIUM'}),'create format')
@@ -608,9 +624,9 @@ async function run() {
         read(await api.declinaisonsValidate(key),'validate')
         read(await api.declinaisonsMarkReady(key),'ready')
         const job=read(await api.renderStart(key),'render start')
-        return {projectId,id:job.id,partMs:lab.partMs}
+        return {projectId,id:job.id,partMs:lab.partMs,segments:saved.map(x=>x.dureeMs)}
       })
-      console.log('PASS DIRECTION',JSON.stringify(info.partMs))
+      console.log('PASS DIRECTION',JSON.stringify(info.partMs), 'SCENES',JSON.stringify(info.segments))
       await page.locator('#tab-rendering').click()
       const poll=async(final,id)=>{
         const end=Date.now()+720000

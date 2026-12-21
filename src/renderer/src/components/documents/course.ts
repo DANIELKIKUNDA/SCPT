@@ -1,3 +1,4 @@
+import {chapterPrefix,type Chapter} from '../../../../remotion/scenes/chapter'
 import {direct} from './direction'
 import {analyse,type Visual} from './insights'
 import {estimate,heading} from './storyboard'
@@ -5,6 +6,7 @@ import {guide,marker,preset,run,standardLook,topics,type Lab} from '../../../../
 import {equation,encodeLesson} from '../../../../remotion/scenes/lesson'
 
 export type Draft={
+  chapter?:Omit<Chapter,'body'>;synthetic?:boolean
   origin:string;source:string;title:string;screen:string;voice:string;seconds:number
   visual?:Visual;lab?:Lab;animate:boolean;reason?:string
 }
@@ -12,6 +14,7 @@ export function duration(item:Draft,pace:number){
   return Math.max(estimate(item.voice,pace),item.animate?(item.visual?.duration??(item.lab?12:4)):4)
 }
 export function output(row:Draft){
+  if(row.chapter)return chapterPrefix+JSON.stringify({...row.chapter,body:row.screen.trim()})
   if(!row.animate)return row.screen.trim()
   if(row.lab)return marker+JSON.stringify({...row.lab,seconds:row.seconds})
   if(row.visual?.lesson){
@@ -21,7 +24,7 @@ export function output(row:Draft){
 }
 export function valid(row:Draft){
   return !!(row.title.trim()&&row.screen.trim()&&row.voice.trim()) &&
-    row.title.length<=300 && row.screen.length<=20000 && row.voice.length<=20000 &&
+    (!row.chapter||(row.title.length<=80&&row.screen.length<=260))&&row.title.length<=300 && row.screen.length<=20000 && row.voice.length<=20000 &&
     Number.isInteger(row.seconds)&&row.seconds>=4&&row.seconds<=300&&
     !(row.animate&&row.lab&&(row.seconds>60||row.seconds<6))&&
     !(row.animate&&row.visual?.lesson&&row.seconds<Math.max(6,row.visual.lesson.delay+3))&&

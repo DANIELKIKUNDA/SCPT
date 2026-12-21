@@ -45,3 +45,7 @@ dialog.course[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 .course label.worked-switch,.vt label.worked-switch{padding:11px;border-radius:10px;background:#123f49;border:1px solid #4eafa6;color:#8ef5da;cursor:pointer}
 .worked-switch input{accent-color:#61ebcf}
 .course .course-rehearse button{padding:6px 8px;font-size:13px}
+
+.course-cover{padding:2px 16px;border:1px solid #295365;background:#0b2437;border-radius:14px}
+.course-chain{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;color:#bfe1eb;font-size:13px}
+.course-chain button{color:#71f0d8;background:#143f47}

@@ -211,7 +211,7 @@ export function EditorWorkspace({ initial, project, reduceMotion, onClose, onSav
       {error && <div className="editor-error" role="alert">{error}</div>}
 
       <main className={scenes.length?'editor-layout':'editor-layout starting'}>
-        <aside className="editor-left"><SceneList initial={initial} reduced={reduceMotion} /></aside>
+        <aside className="editor-left"><SceneList name={project.titre} goal={project.objectif} initial={initial} reduced={reduceMotion} /></aside>
         <section className="editor-center"><PreviewPanel medias={medias} reduceMotion={reduceMotion} subtitles={subtitleTrack} showSubtitles={showSubtitles} declination={selectedDeclinaison} /></section>
         <aside className="editor-right"><SceneProperties refreshMedia={loadMedias} /></aside>
         <section className="editor-bottom">

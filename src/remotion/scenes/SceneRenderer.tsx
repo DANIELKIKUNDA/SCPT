@@ -1,3 +1,5 @@
+import {readChapter} from './chapter'
+import {ChapterSlide} from './ChapterSlide'
 import {decode} from './atelier'
 import {AtelierSlide} from './AtelierSlide'
 import { LessonSlide } from './LessonSlide'
@@ -33,6 +35,16 @@ export function SceneRenderer({ scene, theme, durationInFrames, reduceMotion, de
   let content: JSX.Element
   switch (scene.type) {
     case 'texte': {
+      const chapter=readChapter(scene.texteAffiche)
+      if(chapter){
+        const safe=declination.safeZone
+        content=<div style={{position:'absolute',inset:0,background:'#081b2e'}}>
+          <div style={{position:'absolute',top:safe?.top??'4%',left:safe?.left??'4%',right:safe?.right??'4%',bottom:'16%'}}>
+            <ChapterSlide chapter={chapter} title={scene.titre||chapter.role} progress={frame/Math.max(1,durationInFrames-1)} portrait={declination.format!=='HORIZONTAL_16_9'} reduced={reduceMotion}/>
+          </div>
+        </div>
+        break
+      }
       const lab=decode(scene.texteAffiche)
       if(lab){
         const safe=declination.safeZone
