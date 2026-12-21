@@ -1,4 +1,4 @@
-import { classroomHtml } from './classroom'
+import { classroomHtml } from '../classroom'
 import { constants } from 'node:fs'
 import {splitForVoice, type CueTiming} from '../../shared/atelier-timing'
 import { sourceList } from '../../shared/types/document-source'
