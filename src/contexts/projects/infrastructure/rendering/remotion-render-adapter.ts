@@ -81,7 +81,7 @@ export class RemotionRenderAdapter implements MoteurRenduPort {
       if (request.checkpointDir) {
         await renderCheckpointed({
           directory: request.checkpointDir,
-          fingerprint: JSON.stringify(['rc6-render-v2-bt709', request.compositionId, composition, request.inputProps]),
+          fingerprint: JSON.stringify(['rc6-render-v3-cumulative-bt709', request.compositionId, composition, request.inputProps]),
           frames: composition.durationInFrames,
           spec: { width: composition.width, height: composition.height, fps: composition.fps },
           output: request.outputPath,

@@ -412,6 +412,7 @@ export interface ElectronAPI {
     texte: string
     voixId: string
     synchronizeScenes?: boolean
+    rhythm?: 'original' | 'classe' | 'revision'
     sceneId?: string | null
   }) => Promise<IpcResult<NarrationTrackDto>>
   narrationImport: (input: {
