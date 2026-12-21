@@ -1,3 +1,5 @@
+import {run,type Step} from './program'
+export {run,type Step}
 import {canSolve,solution,exerciseFrame} from './exercise'
 export const topics = [
   ['Java','Programmation','java|println|entier|variable|code','Déclarons deux entiers. Multiplions la vitesse par la durée, puis affichons la distance.'],
@@ -56,36 +58,6 @@ export function suggest(input:string){
   if(words.includes('print('))return 1
   const scores=topics.map(t=>t[2].split('|').reduce((s,r)=>s+(new RegExp('(?:^|[^\\p{L}])'+r+'(?=$|[^\\p{L}]|\\w*\\()','iu').test(words)?r.length:0),0))
   return Math.max(...scores)?scores.indexOf(Math.max(...scores)):-1
-}
-export type Step={line:string;variables:string;output:string;hint:string}
-export function run(id:number,code:string):Step[]{
-  const lines=code.trim().split(/\r?\n/)
-  if(lines.length>7 || lines.some(l=>l.length>32)) throw Error('Maximum 7 lignes de 32 caractères.')
-  const names=new Map<string,number>()
-  const decl=[/^int\s+([a-zA-Z]\w{0,7})\s*=\s*(.+);$/, /^([a-zA-Z]\w{0,7})\s*=\s*(.+)$/, /^const\s+([a-zA-Z]\w{0,7})\s*=\s*(.+);$/][id]
-  const print=[/^System\.out\.println\((.+)\);$/, /^print\((.+)\)$/, /^console\.log\((.+)\);$/][id]
-  let output=''
-  return lines.map((line,i)=>{
-    const fail=(why:string):never=>{throw Error('Ligne '+(i+1)+' · '+why)}
-    const assign=decl.exec(line.trim()),show=print.exec(line.trim())
-    const name=assign?.[1]
-    const expr=(assign?.[2]??show?.[1]??'').trim()
-    const match=/^(-?(?:0|[1-9]\d*)|[a-zA-Z]\w*)(?:\s*([+*-])\s*(-?(?:0|[1-9]\d*)|[a-zA-Z]\w*))?$/.exec(expr)
-    if(!match) return fail('Déclaration ou affichage attendu. Une seule opération +, − ou * par ligne.')
-    if(name && (names.has(name)||/^(int|class|if|else|for|while|var|const|let|void|new|print|System|console|return|true|false|null|def|None|True|False|public|static|import|in|as|break|try|catch|double|float|switch|case|long|short|boolean|byte|char|final|this|function|pass|or|and|not|is|do|with|raise|async|await|yield)$/.test(name)))return fail('Nom réservé ou déjà utilisé.')
-    const resolve=(s:string)=>{
-      const n=names.get(s)??Number(s)
-      if(!Number.isInteger(n)||Math.abs(n)>9999999)return fail('Variable inconnue ou entier hors limites.')
-      return n
-    }
-    if(expr.includes('--'))return fail('Séparez les deux signes moins par un espace.')
-    const x=resolve(match[1]),y=match[3]?resolve(match[3]):0
-    const v=match[2]==='*'?x*y:match[2]==='-'?x-y:x+y
-    if(Math.abs(v)>9999999)return fail('Résultat hors limites.')
-    if(name)names.set(name,v)
-    else output+= (output?'   ':'')+v
-    return {line,variables:Array.from(names,([k,n])=>k+' = '+n).join('   '),output,hint:name?name+' ← '+v:'Affichage de '+v}
-  })
 }
 export const marker='SCPT-LAB/1 '
 export function decode(s?:string|null):Lab|null{
@@ -176,12 +148,7 @@ export function guide(l:Lab):string[]{
   if(l.worked&&canSolve(l.id))return solution(l).words
   const {id,a,b,code}=l
   const n=(x:number)=>String(Math.round(x*100)/100).replace('.',',')
-  if(id<3)return ['Saisissons ce programme. Observez les valeurs en mémoire.',...run(id,code).map(s=>{
-    const [k,v]=s.hint.split(' ← ')
-    if(!v)return 'La console affiche '+s.hint.slice('Affichage de '.length)+'.'
-    const expr=s.line.split('=')[1].replace(';','').trim().replaceAll('*',' fois ').replaceAll('+',' plus ').replaceAll('-',' moins ')
-    return k+' reçoit '+expr+(expr.trim()===v?'':', soit '+v)+'.'
-  })]
+  if(id<3)return ['Saisissons ce programme. Prévoyez les valeurs affichées.',...run(id,code).map(s=>s.spoken)]
   if(id>=15)return stepsForMachine(id,a,b)
   switch(id){
     case 3:return ['Admission. Le piston descend. La soupape d’admission laisse entrer le mélange d’air et de carburant.',
@@ -279,10 +246,12 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
  const zoom=lab.focus&&!reduced&&id>=3?(cinema?.026+.018*pulse:.045)*Math.sin(Math.PI*p)**2:0
  z=1+zoom;dx=30-350*zoom;dy=120-220*zoom
  const n=(v:number)=>String(Math.round(v*100)/100).replace('.',',')
+ let active:Step|undefined
  let title='',formula='',body='',question='',stage=''
  if(id<3){
    const steps=run(id,lab.code),typing=p<.43,idx=Math.min(steps.length-1,Math.floor(Math.max(0,p-.43)/.5*steps.length+1e-9))
    const showing=typing?undefined:steps[idx]
+   active=showing
    const count=Math.floor(Math.min(1,p/.43)*lab.code.trim().length)
    const typed=lab.code.trim().slice(0,count).split(/\r?\n/)
    label(25,40,'01   /   '+(typing?'SAISIE':'EXÉCUTION PAS À PAS'),20,mint)
@@ -291,12 +260,13 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
      label(32,91+i*45,String(i+1),21,sub)
      label(82,91+i*45,s+(typing&&i===typed.length-1?'▏':''),27,i===idx&&!typing?gold:white,'start',580,true)
    })
-   label(26,418,'Extrait · interpréteur pédagogique limité',20,sub)
+   box(14,386,666,48,'#091e32',10)
+   label(30,417,showing?(showing.target?'Calcul   ':'Sortie   ')+showing.calculation+'  →  '+showing.value:'Quel sera le résultat ?',23,showing?mint:sub,'start',628,true)
    title=typing?'Prévoyez la sortie':'Ligne '+(idx+1)+' sur '+steps.length
    formula=showing?.hint??'…'
    body=showing?.variables??'En attente'
    question=showing?.output||'—'
-   stage='MÉMOIRE'
+   stage=showing?.before!==undefined?'MÉMOIRE   /   '+showing.target+'  :  '+showing.before+' → '+showing.value:'MÉMOIRE'
  }else if(id===3){
    const {x,y,height,phase,lift}=piston(u),top=355+height,c=[blue,gold,red,sub][phase]
    box(232,111,216,top-111,c,0)
@@ -726,8 +696,13 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
  if(!cinema)line(26,145,410,145,grid,2)
  label(26,185,stage,18,mint,'start',384)
  if(id<3){
-   const rows=body.split('   ')
-   rows.forEach((t,i)=>label(26+i%2*195,218+Math.floor(i/2)*28,t,19,white,'start',184,true))
+   const rows=(body||'Aucune variable').split('   ')
+   rows.forEach((t,i)=>{
+     const x=26+i%2*195,y=217+Math.floor(i/2)*30
+     const changed=active?.target&&t.startsWith(active.target+' =')
+     box(x-3,y-19,188,26,changed?'#205264':'#0c2439',5)
+     label(x+4,y,t,19,changed?mint:white,'start',176,true)
+   })
  }else if(directed)wrap(26,224,body,32)
  else wrap(26,224,body)
  if(directed&&cue<lines.length-1){

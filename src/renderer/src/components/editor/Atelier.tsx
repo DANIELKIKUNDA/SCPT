@@ -1,3 +1,4 @@
+import {samples} from '../../../../remotion/scenes/program'
 import {canSolve,stages} from '../../../../remotion/scenes/exercise'
 import {useEffect,useRef,useState} from 'react'
 import {standardLook,type Look,controls,decode,marker,guide,clock,phases,preset,run,suggest,topics,type Lab} from '../../../../remotion/scenes/atelier'
@@ -66,7 +67,8 @@ export function Atelier({initial,reduceMotion}:{initial?:number;reduceMotion?:bo
    setDrafts({...drafts,[id]:lab});setVoices(old=>{const next={...old};if(custom)next[id]=voice;else delete next[id];return next})
    const next=drafts[i]??fresh(i)
    play(false);setLab(next);personal(voices[i]!==undefined)
-   setVoice(voices[i]??guide(next).join('\n'));seek(i<3?.96:.56);report('')
+   try{setVoice(voices[i]??guide(next).join('\n'))}catch{setVoice('')}
+   seek(i<3?0:.56);report('')
  }
  useEffect(()=>{
    if(initial!==undefined&&!started.current){started.current=true;open(initial)}
@@ -75,7 +77,7 @@ export function Atelier({initial,reduceMotion}:{initial?:number;reduceMotion?:bo
    show(true);setFamily('')
    const model=previous?{...previous,seconds:Math.min(60,Math.max(6,Math.round((current?.dureeMs??15000)/1000)))}:fresh(start??Math.max(0,suggest([current?.titre,current?.narrationTexte,current?.texteAffiche].join(' '))))
    setLab(model);setDrafts({});setVoices({});personal(!!previous);setVoice(previous?current?.narrationTexte??'':guide(model).join('\n'))
-   seek(model.id<3?.96:.56);report('');search('');dialog.current?.showModal()
+   seek(model.id<3?0:.56);report('');search('');dialog.current?.showModal()
  }
  function position(f:number){play(false);seek(Math.max(0,Math.min(1,f)))}
  function advance(){
@@ -121,7 +123,7 @@ export function Atelier({initial,reduceMotion}:{initial?:number;reduceMotion?:bo
  <input type="range" aria-label="Position dans la scène" min="0" max="1000" value={Math.round(p*1000)} onChange={e=>position(+e.target.value/1000)}/>
  <div className="vt-line">
  <button disabled={!!problem} onClick={()=>{if(!playing&&p>=.95)seek(0);play(!playing)}}>{playing?'Pause':'Lire'}</button>
- <button onClick={()=>position(0)}>Début</button><button disabled={!!problem} onClick={advance}>Pas suivant</button>
+ <button onClick={()=>position(0)}>Début</button>{id<3&&<button disabled={!!problem||p<=0} onClick={()=>position(points.slice(0,-1).filter(x=>x<=p+.000001).at(-2)??0)}>Pas précédent</button>}<button disabled={!!problem} onClick={advance}>Pas suivant</button>
  <button aria-pressed={portrait} onClick={()=>rotate(!portrait)}>Portrait</button></div>
  <div className="vt-cues" aria-label="Étapes de la scène">
  {lines.map((line,i)=><button key={i} title={line} aria-pressed={p>=points[i]&&(p<points[i+1]||i===lines.length-1)}
@@ -134,9 +136,22 @@ export function Atelier({initial,reduceMotion}:{initial?:number;reduceMotion?:bo
  </main>
  <aside>
  <small>RÉGLAGES</small><h3>{task[0]}</h3>
- {id<3&&<><label>Extrait à exécuter<textarea rows={7} spellCheck={false} className="vt-code" maxLength={230} value={code} onChange={e=>{change({code:e.target.value});seek(0)}}/></label>
+ {id<3&&<><label>Charger un exemple<select value="" onChange={e=>{
+   const sample=samples[Number(e.target.value)]
+   if(!sample||!window.confirm('Remplacer le code et sa narration par cet exemple ?'))return
+   const next={...lab,code:sample[id+1],partMs:undefined,seconds:28}
+   position(0);personal(false);setLab(next);setVoice(guide(next).join('\n'))
+ }}><option value="" disabled>Choisir un exemple…</option>{samples.map(([title],i)=><option key={title} value={i}>{title}</option>)}</select></label>
+ <label>Extrait à exécuter<textarea rows={7} spellCheck={false} className="vt-code" maxLength={230} value={code} onChange={e=>{change({code:e.target.value});seek(0)}}/></label>
  <button disabled={!!problem} onClick={()=>{seek(1);play(false)}}>Exécuter</button>
- <p>Interpréteur pédagogique local. Entiers, déclarations uniques, +, −, * et affichage. Une opération par ligne. Aucun accès système.</p></>}
+ <button disabled={!problem} onClick={()=>{
+   const field=dialog.current?.querySelector<HTMLTextAreaElement>('.vt-code')
+   if(!field)return
+   const row=Number(problem.match(/Ligne (\d+)/)?.[1]??1)-1
+   const start=code.length-code.trimStart().length+code.trimStart().split('\n').slice(0,row).reduce((n,t)=>n+t.length+1,0)
+   field.focus();field.setSelectionRange(start,code.indexOf('\n',start)<0?code.length:code.indexOf('\n',start))
+ }}>Repérer l’erreur</button>
+ <p>Interpréteur pédagogique local · 7 lignes de 32 caractères. Entiers, +, −, *, %, parenthèses{id===0?' et division entière /':''}. {id===2?'Une constante ne peut pas changer.':''}</p></>}
  {canSolve(id)&&<label className="worked-switch"><input type="checkbox" checked={!!lab.worked} onChange={e=>{
    if(voice!==script&&!window.confirm('Remplacer la narration modifiée par les étapes du nouveau mode ?'))return
    const next={...lab,worked:e.target.checked,partMs:undefined}

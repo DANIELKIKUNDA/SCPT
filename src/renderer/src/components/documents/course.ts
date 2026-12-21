@@ -32,7 +32,7 @@ export function valid(row:Draft){
 }
 const rubric=/^(introduction|objectifs?|observation|expérience|définition|lois?|principe|exemples?|application|problème|exercices?|énoncé|données|inconnues?|formules?|calculs?|résolution(?: et applications numériques)?|opérations?|résultats?|correction|solution|interprétation|conclusion|synthèse|à retenir|remarque)(?:\s*[:–—-]\s*|\s*\n|$)/iu
 
-function program(text:string){
+function program(text:string,issue?:(why:string)=>void){
   const id=/System\.out\.println\(/u.test(text)?0:/console\.log\(/u.test(text)?2:/\bprint\(/u.test(text)?1:-1
   if(id<0)return
   const code=text.replace(/^(?:java|python|javascript)\s*:?\s*\n/iu,'').trim()
@@ -40,14 +40,14 @@ function program(text:string){
   try{
     run(id,code)
     return {...preset(id),code,look:{...standardLook}}
-  }catch{return}
+  }catch(e){issue?.((e as Error).message+' Texte conservé.');return}
 }
 function blocks(text:string){
   const result:string[]=[]
   for(const raw of text.replace(/\r\n?/gu,'\n').split(/\n\s*\n/gu)){
     const part=raw.trim()
     if(!part)continue
-    if(part.length<=1600&&(program(part)||direct(part)?.lab||analyse(part).visual||/^(?:int |const |java(?:script)?\b|python\b)|\bprint\(/imu.test(part))){
+    if(part.length<=1600&&(program(part)||direct(part)?.lab||analyse(part).visual||/^(?:int |let |const |java(?:script)?\b|python\b)|\bprint\(/imu.test(part))){
       result.push(part)
       continue
     }
@@ -79,7 +79,8 @@ export function compose(pages:{origin:string;text:string}[],pace:number,short:bo
       const label=rubric.exec(source)
       const body=source.slice(label?.[0].length??0).trim()||source
       const option=direct(source)??(label?direct(body):undefined)
-      const lab=program(source)??option?.lab
+      let issue=''
+      const lab=program(source,why=>{issue=why})??option?.lab
       const reading=analyse(source)
       const visual=lab?undefined:reading.visual??(label?analyse(body).visual:undefined)
       const sentences=body.split(/(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ])/u)
@@ -91,7 +92,7 @@ export function compose(pages:{origin:string;text:string}[],pace:number,short:bo
         const [a,b,c]=visual.lesson.lines.map(Number)
         voice=equation(a,b,c).filter((v,i,all)=>v!==all[i-1]).join('.\n')
       }
-      const row:Draft={reason:option?.reason,origin:page.origin,source,title,screen,voice,lab,visual,animate:!!(visual||lab),seconds:4}
+      const row:Draft={reason:issue||option?.reason,origin:page.origin,source,title,screen,voice,lab,visual,animate:!!(visual||lab),seconds:4}
       row.seconds=duration(row,pace)
       rows.push(row)
     }
