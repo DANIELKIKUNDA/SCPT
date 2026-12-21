@@ -1,7 +1,7 @@
 import {splitForVoice} from '../../shared/atelier-timing'
 import {addition,displacement,beam,guide,animateAt,clock,stops} from './atelier'
 import {describe,it,expect} from 'vitest'
-import {topics,run,draw,suggest,preset,decode,marker,piston} from './atelier'
+import {valves,induction,cantilever,topics,run,draw,suggest,preset,decode,marker,piston} from './atelier'
 describe('Ateliers',()=>{
  it.each([0,1,2])('interprète le calcul et la sortie %i',id=>{
    expect(run(id,preset(id).code.replace('20','30')).at(-1)?.output).toBe('450')
@@ -20,7 +20,7 @@ describe('Ateliers',()=>{
    expect(decode(marker+JSON.stringify({...preset(7),b:0}))).toBeNull()
  })
  it('reconnaît les sujets',()=>{
-   expect(['Java','Python','JavaScript','moteur thermique','culasse','stator','relais','loi d’Ohm','poutre','MRU','fonction affine','molécule','poumon','longitude','Congo','alésage','pignon','charge décentrée','transformateur','binaire','vérin'].map(suggest)).toEqual(topics.map((_,i)=>i))
+   expect(['Java','Python','JavaScript','moteur thermique','culasse','stator','relais','loi d’Ohm','poutre','MRU','fonction affine','molécule','poumon','longitude','Congo','alésage','pignon','charge décentrée','transformateur','binaire','vérin','arbre à cames','glissement','encastrement'].map(suggest)).toEqual(topics.map((_,i)=>i))
    expect(suggest('bonjour')).toBe(-1)
  })
  it('calcule les formules',()=>{
@@ -102,5 +102,21 @@ describe('Direction artistique',()=>{
    for(const bad of [{heading:12},{accent:'constructor'},{brand:'x'.repeat(23)},{cinema:0}]){
      expect(decode(marker+JSON.stringify({...data,look:{...look,...bad}}))).toBeNull()
    }
+ })
+})
+
+describe('Machines et structures',()=>{
+ it('sépare les deux levées sur 720 degrés',()=>{
+  expect(valves(.125,8)).toEqual({intake:8,exhaust:0,degrees:90})
+  expect(valves(.875,8)).toEqual({intake:0,exhaust:8,degrees:630})
+  for(const t of [0,.25,.5,.75,1])expect(valves(t,8).intake+valves(t,8).exhaust).toBe(0)
+ })
+ it('calcule le glissement avec deux paires de pôles',()=>{
+  expect(induction(50,4)).toEqual({sync:1500,rotor:1440})
+ })
+ it('respecte la loi cubique en unités SI',()=>{
+  expect(cantilever(2,3).moment).toBe(6)
+  expect(cantilever(2,3).mm).toBeCloseTo(10.7143,4)
+  expect(cantilever(2,4).mm).toBeCloseTo(8*cantilever(2,2).mm)
  })
 })

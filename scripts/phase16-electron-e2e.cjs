@@ -566,6 +566,24 @@ async function run() {
       await page.getByPlaceholder('Ex. Élèves de 4e secondaire').fill('4e scientifique')
       await page.getByRole('button',{name:/Créer et ouvrir/}).click()
       await button('Cours en scènes')
+      const machines=process.env.SCPT_MACHINES==='1'
+      if(machines){
+        await builder.locator('textarea').first().fill("Distribution : régime = 2400 tr/min, levée = 8 mm\n\nMoteur asynchrone : f = 50 Hz, glissement = 4 %\n\nPoutre encastrée : force = 2 kN, longueur = 3 m\n\nÀ retenir : L’arbre à cames tourne deux fois moins vite que le vilebrequin. Le rotor suit le champ avec un retard de vitesse. Une poutre plus longue fléchit davantage sous la même charge.\n")
+        await builder.getByLabel('Cours complet',{exact:true}).check()
+        await builder.getByLabel('Titre du cours',{exact:true}).fill('Machines et structures')
+        await builder.getByLabel('Objectif à présenter').fill('Observons les soupapes, la vitesse du rotor et la déformation d’une poutre.')
+        await button('Préparer les scènes')
+        const order=builder.locator('nav button')
+        await order.nth(4).waitFor()
+        assert.equal(await order.count(),5)
+        for(const [i,title] of ['Distribution des soupapes','Moteur asynchrone','Poutre encastrée'].entries()){
+          await order.nth(i+1).click()
+          await builder.getByLabel('Explorer le visuel').fill(i===0?'13':'91')
+          await builder.locator('svg[role=img]').first().waitFor()
+          assert.ok((await builder.locator('svg[role=img]').first().textContent()).includes(title))
+          await shot('54-machine-'+i)
+        }
+      }else{
       await builder.locator('textarea').first().fill("Observation : Une lampe brille moins quand on ajoute une résistance en série dans un circuit alimenté à tension constante.\n\nPrincipe : Pour un conducteur ohmique, la tension est égale à la résistance multipliée par l’intensité du courant.\n\nLoi d’Ohm : U = 18 V, R = 6 Ω\n\nSi la résistance double et que la tension reste constante, que devient l’intensité ?\n\nÀ retenir : À tension constante, doubler la résistance divise l’intensité par deux. Dans notre exemple, elle passe de trois à un ampère et demi.")
       await builder.getByLabel('Cours complet',{exact:true}).check()
       assert.equal(await builder.getByLabel('Titre du cours',{exact:true}).inputValue(),'Électricité pratique')
@@ -595,19 +613,20 @@ async function run() {
       await slider.fill('95')
       assert.ok((await builder.locator('svg[role=img]').first().textContent()).includes('3 A'))
       await shot('47-courant')
+      }
       await button('Ajouter au montage')
       await button('Voir le montage')
       await page.locator('#tab-narration').click()
       await page.getByLabel('Voix de narration',{exact:true}).selectOption('fr_FR-kokoro-studio')
       await button('Générer avec minutage par scène')
       await Promise.race([applyTimes.waitFor({timeout:300000}),page.locator('.narration-error').waitFor({timeout:300000}).then(async()=>{throw Error(await page.locator('.narration-error').innerText())})])
-      assert.match(await page.locator('.narration-sync-review').innerText(),/1 atelier/)
+      assert.match(await page.locator('.narration-sync-review').innerText(),machines?/3 atelier/:/1 atelier/)
       await applyTimes.click()
       await page.locator('.save-status.saved').waitFor()
       await page.locator('.take-select-final').last().click()
       await page.locator('.final-badge').first().waitFor()
       await shot('48-voix')
-      const info=await page.evaluate(async()=>{
+      const info=await page.evaluate(async machines=>{
         const api=window.electronAPI
         function read(result,step){
           if(!result || result.data===undefined)throw Error(step+' '+JSON.stringify(result).slice(0,500))
@@ -615,17 +634,23 @@ async function run() {
         }
         const projectId=read(await api.projectsListRecent(),'list').find(x=>x.titre==='Électricité pratique').id
         const saved=read(await api.scenesLoadSequence(projectId),'scenes')
-        if(saved.length!==6||!saved[0].texteAffiche.startsWith('SCPT-CHAPTER/1 ')||!saved[5].texteAffiche.includes('Synthèse'))throw Error('Cours complet non sauvegardé')
+        if(machines){
+          if(saved.length!==5)throw Error('Nombre de scènes incorrect')
+          for(const [i,item] of saved.slice(1,4).entries()){
+            const m=JSON.parse(item.texteAffiche.slice(11))
+            if(m.id!==21+i||m.partMs?.length!==(i===0?4:3)||m.partMs.reduce((s,n)=>s+n,0)!==item.dureeMs)throw Error('Minutage atelier '+i)
+          }
+        }else if(saved.length!==6||!saved[0].texteAffiche.startsWith('SCPT-CHAPTER/1 ')||!saved[5].texteAffiche.includes('Synthèse'))throw Error('Cours complet non sauvegardé')
         const scene=saved[3]
         const lab=JSON.parse(scene.texteAffiche.slice(11))
-        if(!lab.worked||lab.partMs?.length!==5||lab.partMs.reduce((s,n)=>s+n,0)!==scene.dureeMs)throw Error('Repères non sauvegardés')
+        if(!machines&&(!lab.worked||lab.partMs?.length!==5||lab.partMs.reduce((s,n)=>s+n,0)!==scene.dureeMs))throw Error('Repères non sauvegardés')
         const format=read(await api.declinaisonsCreate({projectId,format:'HORIZONTAL_16_9',langue:'fr',profilExport:'MVP_PREMIUM'}),'create format')
         const key={projectId,declinaisonId:format.id}
         read(await api.declinaisonsValidate(key),'validate')
         read(await api.declinaisonsMarkReady(key),'ready')
         const job=read(await api.renderStart(key),'render start')
         return {projectId,id:job.id,partMs:lab.partMs,segments:saved.map(x=>x.dureeMs)}
-      })
+      },machines)
       console.log('PASS DIRECTION',JSON.stringify(info.partMs), 'SCENES',JSON.stringify(info.segments))
       await page.locator('#tab-rendering').click()
       const poll=async(final,id)=>{
