@@ -1,3 +1,4 @@
+import {CourseBuilder} from '../documents/CourseBuilder'
 import {Atelier} from './Atelier'
 import { useState } from 'react'
 import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
@@ -121,7 +122,7 @@ export function SceneList({initial,reduced}:{initial?:number;reduced?:boolean}={
         </div>
       </div>
 
-      <div>{!scenes.length&&<strong>Modèle animé</strong>}<Atelier initial={initial} reduceMotion={reduced}/>
+      <div>{!scenes.length&&<strong>Modèle animé</strong>}<Atelier initial={initial} reduceMotion={reduced}/><CourseBuilder/>
       <div className="scene-order-toolbar" aria-label="Réorganiser la scène sélectionnée">
         <button className="btn btn-sm" aria-label="Monter la scène" disabled={selectedIndex <= 0} onClick={() => moveSelected(-1)}><ArrowUp size={14}/> Monter</button>
         <button className="btn btn-sm" aria-label="Descendre la scène" disabled={selectedIndex < 0 || selectedIndex >= scenes.length - 1} onClick={() => moveSelected(1)}><ArrowDown size={14}/> Descendre</button>

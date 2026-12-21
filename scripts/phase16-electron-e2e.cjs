@@ -527,6 +527,35 @@ async function run() {
     assert.equal(sound.toString('ascii',0,4),'RIFF')
     console.log('PASS VOIX',JSON.stringify(sample.labs.map(l=>l.partMs)),sample.duration)
     require('node:fs').writeFileSync(join(proof,'atelier.wav'),sound)
+    await lab.getByRole('button',{name:'Fermer',exact:true}).click()
+    await button('Cours en scènes')
+    const builder=page.getByRole('dialog',{name:'Cours en scènes'})
+    await builder.getByLabel('Fichier du cours').setInputFiles(join(fixtures,'francais.docx'))
+    await builder.getByLabel('Au passage').fill('2')
+    await button('Préparer les scènes')
+    await builder.locator('nav button').nth(1).waitFor()
+    await shot('43-document')
+    await button('Ajouter au montage')
+    await button('Voir le montage')
+    await button('Cours en scènes')
+    await builder.locator('textarea').first().fill('Observation : une voiture roule à vitesse constante. Le temps est mesuré en secondes.\n\nDonnées : v = 18 m/s et t = 12 s\nInconnue : distance d\nFormule : d = v × t\n\nint v = 18;\nint t = 12;\nint d = v * t;\nSystem.out.println(d);\n\nRésultat : 216 m')
+    await shot('44-cours')
+    await button('Préparer les scènes')
+    await builder.locator('nav button').filter({hasText:'Java'}).click()
+    await builder.getByLabel('Explorer le visuel').fill('100')
+    assert.ok((await builder.locator('svg[role=img]').first().textContent()).includes('216'))
+    await shot('45-java')
+    await builder.getByLabel('Titre de la scène').fill('Calcul de la distance')
+    await button('Ajouter au montage')
+    await button('Voir le montage')
+    const checkCourse=await page.evaluate(async()=>{
+      const api=window.electronAPI
+      const id=(await api.projectsListRecent()).data.find(p=>p.titre==='Atelier voix').id
+      const items=(await api.scenesLoadSequence(id)).data
+      return [items.length,items[8].sources[0].file,items.at(-2).titre,items.at(-1).narrationTexte]
+    })
+    assert.deepEqual(checkCourse,[16,'francais.docx','Calcul de la distance','Résultat : 216 m'])
+    console.log('PASS COURSE DOCX + 6 scènes, Java 216, sources et narration')
     assert.deepEqual(errors, [])
     console.log('PASS Electron • DOCX, PPTX, PDF, page sans texte, erreur, réouverture')
   } catch (e) {
