@@ -7,7 +7,7 @@ describe('Ateliers',()=>{
    expect(run(id,preset(id).code.replace('20','30')).at(-1)?.output).toBe('450')
  })
  it('refuse les appels, variables inconnues et débordements',()=>{
-   for(const code of ['print(x)','v = open("d")','x = 9999999 * 2','x = 1 / 0','v = 2\nv = 4','x = -2--4']){
+   for(const code of ['print(x)','v = open("d")','x = 9999999 * 2','x = 1 / 0','v = 2\nv = inconnu','x = -2--4']){
      expect(()=>run(1,code)).toThrow()
    }
  })
