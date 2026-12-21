@@ -1,3 +1,4 @@
+import {canSolve,stages} from '../../../../remotion/scenes/exercise'
 import {clock,guide,topics} from '../../../../remotion/scenes/atelier'
 import {useEffect,useRef,useState} from 'react'
 import {BookOpen,ArrowRight,X} from 'lucide-react'
@@ -75,6 +76,13 @@ export function CourseBuilder(){
      set(plan);select(0);report('');skip(pages.filter(x=>!x.text.trim()).length);seek(90)
    }catch(e){report(e instanceof Error?e.message:'Découpage impossible.')}
  }
+ function toggleExercise(enabled:boolean){
+   if(!row.lab)return
+   if(row.voice!==guide(row.lab).join('\n')&&!window.confirm('Remplacer la narration modifiée par les étapes du nouveau mode ?'))return
+   const lab={...row.lab,worked:enabled,partMs:undefined}
+   change({lab,voice:guide(lab).join('\n')})
+   seek(0)
+ }
  function change(patch:Partial<Draft>){
    play(false)
    const item={...row,...patch}
@@ -145,7 +153,7 @@ export function CourseBuilder(){
  {row.animate&&<input aria-label="Explorer le visuel" type="range" value={p} step="0.01" onChange={e=>{play(false);seek(+e.target.value)}}/>}
  {row.animate&&<div className="course-rehearse">
  <button disabled={busy||!valid(row)} onClick={()=>{if(!playing)seek(0);play(!playing)}}>{playing?'Pause':'Lire depuis le début'}</button>
- {aligned&&cues.slice(0,-1).map((t,i)=><button aria-pressed={i===active} key={i} title={narration[i]} onClick={()=>{play(false);seek(Math.min(100,t*100+.01))}}>{i+1}</button>)}
+ {aligned&&cues.slice(0,-1).map((t,i)=><button aria-pressed={i===active} key={i} title={narration[i]} onClick={()=>{play(false);seek(Math.min(100,t*100+.01))}}>{row.lab?.worked?stages[i]:i+1}</button>)}
  {aligned&&<div aria-live="polite">{narration[active]}</div>}
  <small>Aperçu sans son · {aligned?'repères estimés. Pour les ajuster, générez la voix avec minutage.':row.lab?'Gardez une ligne de narration par étape pour synchroniser la voix.':'durée estimée'}</small>
  </div>}
@@ -156,6 +164,7 @@ export function CourseBuilder(){
  <fieldset disabled={busy}>
  <label>Titre de la scène<input maxLength={300} value={row.title} onChange={e=>change({title:e.target.value})}/></label>
  {(row.visual||row.lab)&&<label><input type="checkbox" checked={row.animate} onChange={e=>change({animate:e.target.checked})}/> Animation · {row.visual?.name??(row.lab?.directed?topics[row.lab.id][0]:'Programme pas à pas')}</label>}
+ {row.animate&&row.lab&&canSolve(row.lab.id)&&<label className="worked-switch"><input type="checkbox" checked={!!row.lab.worked} onChange={e=>toggleExercise(e.target.checked)}/> Exercice résolu en 5 étapes</label>}
  {row.animate?<p>{row.reason??row.visual?.reason??'Simulation locale du code fourni. Vérifiez les valeurs calculées.'}</p>:<label>Texte à l’écran<textarea rows={4} maxLength={20000} value={row.screen} onChange={e=>change({screen:e.target.value,lab:undefined,visual:undefined})}/></label>}
  {!row.lab&&row.reason&&<p role="status">{row.reason}</p>}
  <label>Narration proposée<textarea rows={5} maxLength={20000} value={row.voice} onChange={e=>change({voice:e.target.value})}/></label>

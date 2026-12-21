@@ -572,7 +572,13 @@ async function run() {
       await slider.fill('15')
       assert.ok((await builder.locator('svg[role=img]').first().textContent()).includes('Lire les données'))
       await shot('46-donnees')
-      await slider.fill('85')
+      await builder.getByLabel('Exercice résolu en 5 étapes').check()
+      await builder.getByRole('button',{name:'Formule',exact:true}).click()
+      const illustration=builder.locator('svg[role=img]').first()
+      assert.ok((await illustration.textContent()).includes('I = U / R'))
+      assert.ok(!(await illustration.textContent()).includes('3 A'))
+      await shot('51-formule')
+      await slider.fill('95')
       assert.ok((await builder.locator('svg[role=img]').first().textContent()).includes('3 A'))
       await shot('47-courant')
       await button('Ajouter au montage')
@@ -596,7 +602,7 @@ async function run() {
         const projectId=read(await api.projectsListRecent(),'list').find(x=>x.titre==='Électricité pratique').id
         const [scene]=read(await api.scenesLoadSequence(projectId),'scenes')
         const lab=JSON.parse(scene.texteAffiche.slice(11))
-        if(!lab.directed||lab.partMs?.length!==2||lab.partMs[0]+lab.partMs[1]!==scene.dureeMs)throw Error('Repères non sauvegardés')
+        if(!lab.worked||lab.partMs?.length!==5||lab.partMs.reduce((s,n)=>s+n,0)!==scene.dureeMs)throw Error('Repères non sauvegardés')
         const format=read(await api.declinaisonsCreate({projectId,format:'HORIZONTAL_16_9',langue:'fr',profilExport:'MVP_PREMIUM'}),'create format')
         const key={projectId,declinaisonId:format.id}
         read(await api.declinaisonsValidate(key),'validate')
