@@ -1,11 +1,15 @@
 import {useEffect,useRef,useState} from 'react'
-import {controls,decode,marker,guide,clock,phases,preset,run,suggest,topics,type Lab} from '../../../../remotion/scenes/atelier'
+import {standardLook,type Look,controls,decode,marker,guide,clock,phases,preset,run,suggest,topics,type Lab} from '../../../../remotion/scenes/atelier'
 import {AtelierSlide} from '../../../../remotion/scenes/AtelierSlide'
 import {useEditorStore} from '../../stores/editor-store'
 import {unwrapIpc} from '../../lib/ipc'
 import './atelier.css'
 
-export function Atelier(){
+function fresh(id:number){
+ return {...preset(id),look:{...standardLook,brand:(localStorage.getItem('scpt:signature')??standardLook.brand).slice(0,22)}}
+}
+export function Atelier({initial,reduceMotion}:{initial?:number;reduceMotion?:boolean}={}){
+ const started=useRef(false)
  const dialog=useRef<HTMLDialogElement>(null)
  const current=useEditorStore(s=>s.scenes.find(x=>x.id===s.selectedSceneId))
  const projectId=useEditorStore(s=>s.projectId)
@@ -26,7 +30,9 @@ export function Atelier(){
  const {id,code,seconds}=lab
  const recommended=suggest(q||[current?.titre,current?.narrationTexte,previous?'':current?.texteAffiche].join(' '))
  const task=topics[id]
- const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false
+ const reduced=!!reduceMotion||!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+ const look=lab.look??{...standardLook,cinema:false}
+ function style(patch:Partial<Look>){change({look:{...look,...patch}})}
  let problem=''
  try{if(id<3)run(id,code)}catch(e){problem=(e as Error).message}
  const lines=problem?[]:guide(lab)
@@ -48,7 +54,7 @@ export function Atelier(){
  function change(patch:Partial<Lab>){
    play(false);report('')
    const next={...lab,...patch}
-   if(patch.focus===undefined)next.partMs=undefined
+   if(patch.focus===undefined&&!patch.look)next.partMs=undefined
    if(!custom){
      try{setVoice(guide(next).join('\n'))}catch{setVoice('')}
    }
@@ -57,13 +63,16 @@ export function Atelier(){
  function pick(i:number){
    if(i===id)return
    setDrafts({...drafts,[id]:lab});setVoices(old=>{const next={...old};if(custom)next[id]=voice;else delete next[id];return next})
-   const next=drafts[i]??preset(i)
+   const next=drafts[i]??fresh(i)
    play(false);setLab(next);personal(voices[i]!==undefined)
    setVoice(voices[i]??guide(next).join('\n'));seek(i<3?.96:.56);report('')
  }
- function open(){
+ useEffect(()=>{
+   if(initial!==undefined&&!started.current){started.current=true;open(initial)}
+ },[initial]) // eslint-disable-line react-hooks/exhaustive-deps
+ function open(start?:number){
    show(true);setFamily('')
-   const model=previous?{...previous,seconds:Math.min(60,Math.max(6,Math.round((current?.dureeMs??15000)/1000)))}:preset(Math.max(0,suggest([current?.titre,current?.narrationTexte,current?.texteAffiche].join(' '))))
+   const model=previous?{...previous,seconds:Math.min(60,Math.max(6,Math.round((current?.dureeMs??15000)/1000)))}:fresh(start??Math.max(0,suggest([current?.titre,current?.narrationTexte,current?.texteAffiche].join(' '))))
    setLab(model);setDrafts({});setVoices({});personal(!!previous);setVoice(previous?current?.narrationTexte??'':guide(model).join('\n'))
    seek(model.id<3?.96:.56);report('');search('');dialog.current?.showModal()
  }
@@ -85,12 +94,12 @@ export function Atelier(){
      if(!scene)return
      const store=useEditorStore.getState()
      if(!edit)store.addScene(scene)
-     store.updateScene(scene.id,{texteAffiche,dureeMs:Math.round(1000*duration),titre:edit?scene.titre:task[0],narrationTexte:voice||null,transition:{type:'none',durationMs:0}})
+     store.updateScene(scene.id,{texteAffiche,dureeMs:Math.round(1000*duration),titre:look.heading.trim()||(edit?scene.titre:task[0]),narrationTexte:voice||null,transition:{type:'none',durationMs:0}})
      dialog.current?.close()
    }catch(e){report((e as Error).message)}finally{lock(false)}
  }
  return <>
- <button className="vt-open" type="button" onClick={open}>✦ Ateliers</button>
+ <button className="vt-open" type="button" onClick={()=>open()}>{current?"✦ Ateliers":"Explorer les ateliers →"}</button>
  <dialog ref={dialog} className="vt" aria-label="Ateliers Volcano Tech" onCancel={e=>{if(busy)e.preventDefault()}} onClose={()=>{play(false);show(false)}}>{visible&&<>
  <header><div><small>VOLCANO TECH   /   STUDIO</small><h2>Ateliers pédagogiques</h2></div>
  <button disabled={busy} onClick={()=>dialog.current?.close()}>Fermer</button></header>
@@ -130,6 +139,14 @@ export function Atelier(){
  {(controls[id]??[]).map(([name,min,max],i)=><label key={name}>{name} · {i?lab.b:lab.a}{id===17&&i===1?' = '+(lab.b/10).toLocaleString('fr')+' m':''}<input aria-label={name} type="range" min={min} max={max} value={i?lab.b:lab.a} onChange={e=>change(i?{b:+e.target.value}:{a:+e.target.value})}/></label>)}
  <label>{measured?'Durée manuelle · remplace le minutage':'Durée · '+seconds+' s'}<input type="range" min="6" max="60" value={seconds} onChange={e=>change({seconds:+e.target.value})}/></label>
  {id>=3&&<label><input type="checkbox" checked={lab.focus} onChange={e=>change({focus:e.target.checked})}/> Zoom progressif</label>}
+ <details className="vt-art"><summary>Habillage et animation</summary>
+ <label>Titre à l’écran<input maxLength={42} placeholder={task[0]} value={look.heading} onChange={e=>style({heading:e.target.value})}/></label>
+ <label>Signature<input maxLength={22} value={look.brand} onChange={e=>style({brand:e.target.value})}/></label>
+ <button onClick={()=>{localStorage.setItem('scpt:signature',look.brand);report('Signature mémorisée pour les prochains ateliers.')}}>Mémoriser la signature</button>
+ {id>=3&&<label>Question à la classe<input maxLength={46} placeholder="Question du modèle" value={look.question} onChange={e=>style({question:e.target.value})}/></label>}
+ <label>Couleur d’accent<select value={look.accent} onChange={e=>style({accent:e.target.value as Look['accent']})}><option value="lagon">Lagon</option><option value="iris">Iris</option><option value="ciel">Ciel</option></select></label>
+ <label><input type="checkbox" checked={look.cinema} onChange={e=>style({cinema:e.target.checked})}/> Mise en scène rythmée</label>
+ </details>
  <p>Vérifiez la durée après la génération de la voix. Le format d’export se règle dans Formats.</p>
  </aside></div>
  <footer>{error&&<span role="alert">{error}</span>}

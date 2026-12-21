@@ -35,7 +35,10 @@ export const controls:Record<number,[string,number,number,number][]> = {
   19:[['Entier A',0,15,13],['Entier B',0,15,7]],
   20:[['Force appliquée (N)',10,200,100],['Rapport des sections',2,9,4]]
 }
-export type Lab={id:number;a:number;b:number;code:string;seconds:number;focus:boolean;partMs?:number[]}
+export const accents={lagon:"#58efcf",iris:"#c7afff",ciel:"#8ddaff"}
+export type Look={heading:string;brand:string;question:string;accent:keyof typeof accents;cinema:boolean}
+export const standardLook:Look={heading:"",brand:"VOLCANO TECH",question:"",accent:"lagon",cinema:true}
+export type Lab={look?:Look;id:number;a:number;b:number;code:string;seconds:number;focus:boolean;partMs?:number[]}
 export function preset(id:number):Lab{
   const [a,b]=controls[id]??[]
   return {id,a:a?.[3]??0,b:b?.[3]??0,seconds:id===3?24:15,focus:true,
@@ -81,11 +84,18 @@ export const marker='SCPT-LAB/1 '
 export function decode(s?:string|null):Lab|null{
   if(!s?.startsWith(marker)||s.length>1500)return null
   try{
-    const {id,a,b,seconds,code,focus,partMs}=JSON.parse(s.slice(marker.length))
+    const {id,a,b,seconds,code,focus,partMs,look}=JSON.parse(s.slice(marker.length))
     if(!Number.isInteger(id)||!topics[id]||typeof code!=='string'||typeof focus!=='boolean'||!Number.isInteger(seconds)||seconds<6||seconds>60)return null
     if(![a,b].every(Number.isInteger)||(controls[id]??[]).some(([,lo,hi],i)=>[a,b][i]<lo||[a,b][i]>hi))return null
     if(id<3)run(id,code)
-    const model={id,a,b,seconds,code,focus}
+    const model:Lab={id,a,b,seconds,code,focus}
+    if(look!==undefined){
+      const {heading,brand,question,accent,cinema}=look
+      if(![heading,brand,question].every(t=>typeof t==='string'&&Array.from(t).every(c=>c.charCodeAt(0)>=32))||
+        heading.length>42||brand.length>22||question.length>46||typeof cinema!=='boolean'||
+        typeof accent!=='string'||!Object.prototype.hasOwnProperty.call(accents,accent))return null
+      model.look={heading,brand,question,accent,cinema}
+    }
     if(partMs!==undefined){
       if(!Array.isArray(partMs)||partMs.length!==guide(model).length||partMs.some(t=>!Number.isInteger(t)||t<100||t>300000)||partMs.reduce((x,y)=>x+y,0)>300000)return null
       return {...model,partMs}
@@ -193,7 +203,9 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
  const shapes:Shape[]=[]
  let dx=0,dy=0,z=1
  const X=(x:number)=>dx+x*z,Y=(y:number)=>dy+y*z
- const mint='#58efcf',gold='#ffbf69',blue='#6eb9ff',red='#ff796b',white='#f3f8ff',sub='#a3bbd2',grid='#294862',ink='#081828'
+ const style=lab.look
+ const cinema=!!style?.cinema
+ const mint=style?accents[style.accent]:'#58efcf',gold='#ffbf69',blue='#6eb9ff',red='#ff796b',white='#f3f8ff',sub='#a3bbd2',grid='#294862',ink='#081828'
  function add(tag:string,props:Shape['props'],content?:string){shapes.push({tag,props,content})}
  function box(x:number,y:number,w:number,h:number,fill:string,r=9){add('rect',{x:X(x),y:Y(y),width:w*z,height:h*z,rx:r*z,fill})}
  function dot(x:number,y:number,r:number,fill:string,stroke='none',sw=2){add('circle',{cx:X(x),cy:Y(y),r:r*z,fill,stroke,strokeWidth:sw*z})}
@@ -219,11 +231,18 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
  box(0,0,W,H,ink,24)
  box(28,25,8,55,mint,3)
  label(54,42,topic[1].toUpperCase(),18,mint)
- label(54,81,topic[0],35,white,'start',W-270)
- label(W-30,44,'VOLCANO TECH',19,gold,'end')
+ label(54,81,style?.heading.trim()||topic[0],35,white,'start',W-270)
+ label(W-30,44,style?.brand.trim()??'VOLCANO TECH',19,gold,'end',235)
  label(W-30,78,Math.floor(elapsed*lab.seconds)+' / '+Math.round(lab.seconds)+' s',21,sub,'end')
  box(24,110,712,465,'#102940',20)
- const zoom=lab.focus&&!reduced&&id>=3?0.045*Math.sin(Math.PI*p)**2:0
+ const marks=cinema?clock(lab):[0,1]
+ const segment=Math.max(0,marks.filter(t=>t<=elapsed).length-1)
+ const beat=(elapsed-marks[segment])/((marks[segment+1]??1)-marks[segment]||1)
+ const pulse=cinema&&!reduced?Math.sin(Math.PI*beat)**2:0
+ if(cinema){
+   for(let x=60;x<=710;x+=50)for(let y=138;y<560;y+=50)dot(x,y,1.3,'#20415b')
+ }
+ const zoom=lab.focus&&!reduced&&id>=3?(cinema?.026+.018*pulse:.045)*Math.sin(Math.PI*p)**2:0
  z=1+zoom;dx=30-350*zoom;dy=120-220*zoom
  const n=(v:number)=>String(Math.round(v*100)/100).replace('.',',')
  let title='',formula='',body='',question='',stage=''
@@ -567,10 +586,13 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
    title=events[i];formula='Congo · 1960';stage='REPÈRES CHRONOLOGIQUES';body=['La Table ronde politique se tient à Bruxelles.','Les élections législatives préparent la transition.','Le Congo accède à l’indépendance le 30 juin.'][i];question='Quels événements précèdent le 30 juin ?'
  }
  dx=portrait?160:760;dy=portrait?590:110;z=1
+ if(cinema&&!reduced)dy+=9*(1-Math.min(1,elapsed*lab.seconds/.42))**3
  box(0,0,436,465,'#132f49',20)
+ if(cinema)box(26,143,Math.max(4,384*(reduced?1:Math.min(1,beat*4))),4,mint,2)
  label(26,51,title,30,white,'start',384)
  label(26,117,formula,35,gold,'start',384,id<3)
- line(26,145,410,145,grid,2);label(26,185,stage,18,mint,'start',384)
+ if(!cinema)line(26,145,410,145,grid,2)
+ label(26,185,stage,18,mint,'start',384)
  if(id<3){
    const rows=body.split('   ')
    rows.forEach((t,i)=>label(26+i%2*195,218+Math.floor(i/2)*28,t,19,white,'start',184,true))
@@ -579,8 +601,9 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
  if(id<3){
    const outs=question.split('   ')
    outs.forEach((t,i)=>label(26+i%3*131,384+Math.floor(i/3)*29,t,22,white,'start',123,true))
- }else wrap(26,389,question,30)
+ }else wrap(26,389,style?.question.trim()||question,30)
  dx=0;dy=0
  box(26,H-23,W-52,6,grid);box(26,H-23,(W-52)*elapsed,6,mint)
+ if(cinema)for(const mark of marks.slice(1,-1))dot(26+(W-52)*mark,H-20,5,mark<=elapsed?mint:sub,ink,1)
  return {W,H,shapes}
 }

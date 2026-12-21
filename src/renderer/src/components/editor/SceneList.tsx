@@ -49,7 +49,7 @@ function SortableItem({ id, ordre, type, titre, dureeMs, selected, onSelect }: S
   )
 }
 
-export function SceneList(): JSX.Element {
+export function SceneList({initial,reduced}:{initial?:number;reduced?:boolean}={}): JSX.Element {
   const scenes = useEditorStore((state) => state.scenes)
   const selected = useEditorStore((state) => state.selectedSceneId)
   const projectId = useEditorStore((state) => state.projectId)
@@ -101,8 +101,9 @@ export function SceneList(): JSX.Element {
 
   return (
     <section className="scene-list-panel" aria-label="Liste des scènes">
+      {!scenes.length&&<div className="first-copy"><span>01 &nbsp; / &nbsp; CRÉATION</span><h2>Votre première scène</h2></div>}
       <div className="scene-list-header">
-        <span>Scènes ({scenes.length})</span>
+        <span>{scenes.length?'Scènes ('+scenes.length+')':'Composition libre'}</span>
         <div className="scene-create-controls">
           <select aria-label="Type de nouvelle scène" value={newType} onChange={(event) => setNewType(event.target.value as SceneTypeDto)}>
             {CREATE_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
@@ -115,12 +116,12 @@ export function SceneList(): JSX.Element {
             onClick={() => void handleCreate()}
             disabled={creating}
           >
-            <Plus size={16} />
+            <Plus size={16} />{!scenes.length&&" Créer la scène"}
           </button>
         </div>
       </div>
 
-      <div><Atelier/>
+      <div>{!scenes.length&&<strong>Modèle animé</strong>}<Atelier initial={initial} reduceMotion={reduced}/>
       <div className="scene-order-toolbar" aria-label="Réorganiser la scène sélectionnée">
         <button className="btn btn-sm" aria-label="Monter la scène" disabled={selectedIndex <= 0} onClick={() => moveSelected(-1)}><ArrowUp size={14}/> Monter</button>
         <button className="btn btn-sm" aria-label="Descendre la scène" disabled={selectedIndex < 0 || selectedIndex >= scenes.length - 1} onClick={() => moveSelected(1)}><ArrowDown size={14}/> Descendre</button>
