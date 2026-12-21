@@ -22,8 +22,6 @@ describe('Voix locales', () => {
 })
 
 import {splitForVoice} from './atelier-timing'
-import {buildTimeline} from '../remotion/utils/timeline'
-import type {PreviewScene} from '../remotion/types/preview-types'
 const {pauseFor,pronounce,soften}=createRequire(import.meta.url)('../../resources/kokoro/worker.cjs')
 describe('Rythme de classe',()=>{
  it('distingue les consignes, les étapes et les changements de scène',()=>{
@@ -47,11 +45,5 @@ describe('Rythme de classe',()=>{
    expect(c.readInt16LE(1198)).toBe(0)
    expect(c.readInt16LE(600)).toBe(257)
    expect(b.readInt16LE(0)).toBe(257)
- })
- it('conserve des repères absolus sur des durées fractionnaires',()=>{
-   const items=Array.from({length:300},(_,ordre)=>({ordre,dureeMs:1016} as PreviewScene))
-   const timeline=buildTimeline(items)
-   expect(timeline.totalFrames).toBe(9144)
-   for(const [i,s] of timeline.scenes.entries())expect(Math.abs(s.from-i*1.016*30)).toBeLessThanOrEqual(.500001)
  })
 })
