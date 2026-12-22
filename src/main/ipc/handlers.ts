@@ -16,6 +16,8 @@ import { IPC_CHANNELS } from '../../shared/ipc/channels'
 import { ipcSuccess, ipcFailure } from '../../shared/types/ipc'
 import { ErrorCodes } from '../../shared/errors/error-codes'
 import { logger } from '../logging/logger'
+import { SpokenVoiceAdapter } from '../../contexts/projects/infrastructure/narration/spoken-voice-adapter'
+import { defaultSpeech } from '../../shared/speech'
 import { getAllPreferences, setPreferences } from '../preferences/store'
 import {
   PreferenceKeySchema,
@@ -904,7 +906,7 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
     try {
       dir = await mkdtemp(join(app.getPath('temp'), 'scpt-voice-'))
       const resource = join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'resources', 'kokoro')
-      const audio = await new KokoroGenerationAdapter(dir, resource).generate({
+      const audio = await new SpokenVoiceAdapter(new KokoroGenerationAdapter(dir, resource), getAllPreferences().speech ?? defaultSpeech).generate({
         ...parsed.data, signal: AbortSignal.timeout(90000)
       })
       return ipcSuccess(new Uint8Array(await readFile(join(dir, audio.cheminRelatif))))
@@ -939,7 +941,7 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
         if (!scenes.length || scenes.some(scene => !scene.text) || scenes.map(scene => scene.text).join('\n\n') !== texte.trim()) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Toutes les scènes doivent avoir une narration enregistrée ; reprenez le texte des scènes.')
       }
       if(scenes)voicePlan=splitForVoice(scenes,parsed.data.rhythm)
-      const updated = await new GenerateNarrationUseCase(narrationRepo, isKokoroVoice(voixId) ? new KokoroGenerationAdapter(manifestService.getProjectDir(projectId), join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'resources', 'kokoro')) : getPiperAdapter(projectId)).execute({
+      const updated = await new GenerateNarrationUseCase(narrationRepo, new SpokenVoiceAdapter(isKokoroVoice(voixId) ? new KokoroGenerationAdapter(manifestService.getProjectDir(projectId), join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'resources', 'kokoro')) : getPiperAdapter(projectId), getAllPreferences().speech ?? defaultSpeech)).execute({
         track,
         texte,
         voixId,

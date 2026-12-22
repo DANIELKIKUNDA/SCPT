@@ -52,8 +52,8 @@ export function SceneShell({ scene, theme, declination, children, style }: Scene
           alignItems,
           textAlign,
           gap: metrics.gap,
-          marginLeft: scene.composition.layout === 'split-right' ? 'auto' : undefined,
-          marginRight: scene.composition.layout === 'split-left' ? 'auto' : undefined,
+          marginLeft: scene.composition.layout === 'split-left' ? undefined : 'auto',
+          marginRight: scene.composition.layout === 'split-right' ? undefined : 'auto',
           ...style
         }}
       >

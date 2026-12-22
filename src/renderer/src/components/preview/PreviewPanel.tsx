@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Player, type PlayerRef } from '@remotion/player'
 import { Maximize2, Pause, Play, RotateCcw, ShieldCheck } from 'lucide-react'
 import { ProjectComposition } from '../../../../remotion/compositions/ProjectComposition'
@@ -122,6 +122,17 @@ export function PreviewPanel({ medias, reduceMotion, subtitles, showSubtitles, d
   }, [mode, scenes, selectedSceneId, showSubtitles, subtitles])
 
   const timeline = useMemo(() => buildTimeline(previewScenes), [previewScenes])
+  const timelineRef = useRef(timeline)
+  timelineRef.current = timeline
+  const hasScenes = previewScenes.length > 0
+  // Montrer la scène choisie une fois son contenu apparu, au lieu d’une première image vide.
+  useEffect(() => {
+    const player = playerRef.current
+    if (!player || !hasScenes || player.isPlaying()) return
+    const items = timelineRef.current.scenes
+    const item = items.find(({ scene }) => scene.id === selectedSceneId) ?? items[0]
+    if (item) player.seekTo(item.from + Math.floor(item.durationInFrames * 0.6))
+  }, [selectedSceneId, mode, hasScenes])
   const durationInFrames = Math.max(
     1,
     timeline.totalFrames,

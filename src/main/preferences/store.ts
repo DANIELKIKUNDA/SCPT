@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { readFileSync, writeFileSync, renameSync, existsSync, mkdirSync, unlinkSync } from 'fs'
 import { join } from 'path'
 import {
+  PartialPreferencesSchema,
   PreferencesSchema,
   type Preferences,
   type PartialPreferences
@@ -46,7 +47,7 @@ function loadPrefs(): Preferences {
   const result = PreferencesSchema.safeParse(raw)
   if (!result.success) {
     logger.warn({ issues: result.error.issues }, 'Preferences validation failed, using defaults')
-    const defaults: Preferences = { theme: 'system', language: 'fr', reduceMotion: false }
+    const defaults: Preferences = PreferencesSchema.parse({})
     writePrefsAtomically(defaults)
     return defaults
   }
@@ -69,7 +70,7 @@ export function getPreference<K extends keyof Preferences>(key: K): Preferences[
 }
 
 export function setPreferences(partial: PartialPreferences): Preferences {
-  const validated = PreferencesSchema.partial().safeParse(partial)
+  const validated = PartialPreferencesSchema.safeParse(partial)
   if (!validated.success) {
     logger.warn({ issues: validated.error.issues, partial }, 'Invalid partial preferences')
     throw new Error(`Invalid preferences: ${validated.error.issues.map((i) => i.message).join(', ')}`)

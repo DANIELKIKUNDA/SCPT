@@ -388,7 +388,7 @@ function App(): JSX.Element {
               {(homeView==='home'?visibleProjects.slice(0,3):visibleProjects).map((project) => (
                 <li key={project.id} className={`project-item ${project.isArchived ? 'archived' : ''}`}>
                   <div className="project-thumbnail"><Film size={20} /></div>
-                  <div className="project-info"><strong>{project.titre}</strong><span className="project-meta">{project.type} · {project.statut}</span><span className="project-date">Modifié le {new Date(project.updatedAt).toLocaleDateString()}</span></div>
+                  <div className="project-info"><strong>{project.titre}</strong><span className="project-meta">{project.type} · {project.statut}</span><span className="project-date">Modifié le {new Date(project.updatedAt).toLocaleDateString('fr-FR')}</span></div>
                   <div className="project-actions">
                     {!project.isArchived ? <><button className="btn btn-sm btn-primary-soft" onClick={() => void openProject(project.id)}>Ouvrir <ArrowRight size={14} /></button><button className="topbar-icon" title="Archiver" onClick={() => void handleArchive(project.id)}><Archive size={15} /></button></> : <button className="btn btn-sm btn-restore" onClick={() => void handleRestore(project.id)}>Restaurer</button>}
                   </div>

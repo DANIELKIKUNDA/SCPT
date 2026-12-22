@@ -1,6 +1,7 @@
 import type {Rhythm} from '../../../../shared/atelier-timing'
 import {decode,marker,guide} from '../../../../remotion/scenes/atelier'
 import { VoiceSample } from './VoiceSample'
+import { ReadingSettings } from './ReadingSettings'
 import { voiceIds, isKokoroVoice, kokoroLabel } from '../../../../shared/narration-voices'
 import { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Import, Loader2, Mic2, Square } from 'lucide-react'
@@ -195,6 +196,7 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
           <button className="text-button" onClick={() => { setText(suggestedText); setTextTouched(false) }}>Reprendre le texte des scènes</button>
           {working && <span className="narration-working"><Loader2 size={13} className="spin" /> Génération en cours…</span>}
         </div>
+        <ReadingSettings text={text} disabled={working} />
         {isKokoroVoice(voiceId) && !working && <VoiceSample key={voiceId} voiceId={voiceId} text={text} />}
         {error && <p className="narration-error" role="alert">{error}</p>}
         {isKokoroVoice(voiceId) && text === suggestedText && scenes.length > 0 && scenes.every(scene => scene.narrationTexte?.trim()) && <div style={{display:'grid',gap:8}}>
@@ -203,7 +205,7 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
             <option value="classe">Classe · réflexion de 2,5 s</option>
             <option value="revision">Révision · réflexion de 0,85 s</option>
           </select></label>
-          {rhythm!=='original'&&<small>Après une question terminée par « ? », la voix laisse le temps de répondre. Les unités usuelles sont lues en toutes lettres.</small>}
+          {rhythm!=='original'&&<small>Après une question terminée par « ? », la voix laisse le temps de répondre.</small>}
           <button className="btn btn-sm" disabled={working} onClick={() => void generate(true)}>Générer avec minutage par scène</button></div>}
         {timing && selectedTakeId === timing.takeId && timing.source === suggestedText && text===suggestedText && timing.values.length===scenes.length && timing.values.every((value,index) => value.sceneId === scenes[index]?.id) && <div className="narration-sync-review"><strong>Durées mesurées sur la voix générée</strong><span>{timing.values.length} scènes · {formatDuration(timing.values.reduce((sum,item) => sum + item.dureeMs,0))}</span><span>{timing.values.filter((v,i)=>{const lab=decode(scenes[i].texteAffiche);return lab&&v.partMs?.length===guide(lab).length}).length} atelier(s) avec repères internes</span>
           <details style={{width:'100%'}}><summary>Voir le minutage de chaque scène</summary>

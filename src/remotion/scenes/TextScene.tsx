@@ -2,6 +2,7 @@ import { lineProgress, type Reveal } from './line-progress'
 import type { PreviewDeclination, PreviewScene } from '../types/preview-types'
 import type { PreviewTheme } from '../themes/themes'
 import { SceneShell } from '../components/SceneShell'
+import { bodySize } from '../utils/fit-text'
 import { metricsForDeclination } from '../utils/declination-layout'
 
 export function TextScene({ scene, theme, declination, reveal }: { reveal?: Reveal; scene: PreviewScene; theme: PreviewTheme; declination: PreviewDeclination }): JSX.Element {
@@ -16,7 +17,7 @@ export function TextScene({ scene, theme, declination, reveal }: { reveal?: Reve
       {scene.texteAffiche && (
         <p
           style={{
-            fontSize: metrics.bodyFontSize,
+            fontSize: bodySize(scene.texteAffiche, metrics, declination, scene.composition.layout.startsWith('split-')),
             lineHeight: 1.38,
             margin: 0,
             maxWidth: metrics.contentMaxWidth,

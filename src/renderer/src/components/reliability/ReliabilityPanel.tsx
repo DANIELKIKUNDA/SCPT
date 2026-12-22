@@ -117,7 +117,7 @@ export function ReliabilityPanel({ project, onRestored }: ReliabilityPanelProps)
   async function restoreBackup(backup: ReliabilityBackupDto): Promise<void> {
     if (!window.electronAPI) return
     const confirmed = window.confirm(
-      `Restaurer le point ${new Date(backup.createdAt).toLocaleString()} ?\n\n` +
+      `Restaurer le point ${new Date(backup.createdAt).toLocaleString('fr-FR')} ?\n\n` +
       'SCPT créera d’abord une sauvegarde de sécurité de l’état actuel. Le projet sera ensuite fermé et devra être rouvert.'
     )
     if (!confirmed) return
@@ -228,7 +228,7 @@ export function ReliabilityPanel({ project, onRestored }: ReliabilityPanelProps)
                   <div key={backup.id} className="reliability-backup-row">
                     <div>
                       <strong>{BACKUP_LABELS[backup.kind]}</strong>
-                      <span>{new Date(backup.createdAt).toLocaleString()} · {backup.fileCount} fichiers · {humanBytes(backup.totalBytes)}</span>
+                      <span>{new Date(backup.createdAt).toLocaleString('fr-FR')} · {backup.fileCount} fichiers · {humanBytes(backup.totalBytes)}</span>
                     </div>
                     <button className="btn ghost" onClick={() => void restoreBackup(backup)} disabled={busyAction !== null || activeTasks.length > 0}>
                       <ArchiveRestore size={13} /> {busyAction === `restore:${backup.id}` ? 'Restauration…' : 'Restaurer'}

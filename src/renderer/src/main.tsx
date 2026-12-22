@@ -5,6 +5,7 @@ import './styles.css'
 import './studio.css'
 import './intro.css'
 import './welcome.css'
+import './editor-polish.css'
 import {welcome} from './intro'
 
 welcome(true)

@@ -12,9 +12,10 @@ export function ChapterSlide({chapter,title,progress,portrait=false,reduced=fals
  const x=portrait?48:58,y=portrait?440:152
  const width=portrait?660:726
  const heading=linesOf(title,24)
- const lines=linesOf(body,36)
+ const short=body.length<=104
+ const lines=linesOf(body,short?26:36)
  const h=Math.min(58,148/Math.max(1,heading.length))
- const size=Math.min(36,(H-y-heading.length*h-106)/Math.max(lines.length,1))
+ const size=Math.min(short?50:36,(H-y-heading.length*h-106)/Math.max(lines.length,1))
  const max=(s:string,base:number)=>Math.min(base,width/(Math.max(1,s.length)*.59))
  const science=subject(title,body)
  const id=role==='Observation'?'observe':end?'end':ask?'ask':'book'

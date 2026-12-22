@@ -5,6 +5,7 @@ import { MotionEditor } from './MotionEditor'
 import { readMotion } from '../../../../remotion/scenes/mru'
 import { SourceHistory } from '../documents/SourceHistory'
 import { DocumentImport } from '../documents/DocumentImport'
+import { SecondsField } from './SecondsField'
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import Editor from '@monaco-editor/react'
 import { useForm } from 'react-hook-form'
@@ -41,8 +42,7 @@ export function SceneProperties({refreshMedia}: { refreshMedia?: () => Promise<v
   const {
     register,
     handleSubmit,
-    reset,
-    formState: { errors }
+    reset
   } = useForm<SceneFormData>({
     resolver: zodResolver(sceneSchema),
     defaultValues: {
@@ -165,8 +165,8 @@ export function SceneProperties({refreshMedia}: { refreshMedia?: () => Promise<v
       </select></label><small>{hasModel ? 'Retirez le modèle pour changer de type.' : 'Changez le type sans perdre le titre, la durée, la narration ou le contenu.'}</small></div>
       {selectedScene.type === 'texte' && !lab && !chapter && <MotionEditor key={'mru-'+selectedScene.id} text={selectedScene.texteAffiche ?? null}
         apply={(texteAffiche, dureeMs) => updateScene(selectedScene.id, { texteAffiche, dureeMs, transition: { type: 'none', durationMs: 0 } })}/>}
-      {chapter&&<label>Texte du carton<textarea maxLength={260} value={chapter.body} onChange={event=>updateScene(selectedScene.id,{texteAffiche:chapterPrefix+JSON.stringify({...chapter,body:event.target.value})})}/></label>}
-      {hasModel && <div><p>{chapter?chapter.role+' · '+chapter.brand:null}</p><p>{lab ? topics[lab.id][0]+' · Modifier dans Ateliers' : lesson ? lesson.format + ' · ' + lesson.lines[0] : chapter?null:selectedScene.texteAffiche}</p>
+      {chapter&&<label className="scene-model-field">Texte du carton<textarea maxLength={260} value={chapter.body} onChange={event=>updateScene(selectedScene.id,{texteAffiche:chapterPrefix+JSON.stringify({...chapter,body:event.target.value})})}/></label>}
+      {hasModel && <div className="scene-model-info"><p>{chapter?chapter.role+' · '+chapter.brand:null}</p><p>{lab ? topics[lab.id][0]+' · Modifier dans Ateliers' : lesson ? lesson.format + ' · ' + lesson.lines[0] : chapter?null:selectedScene.texteAffiche}</p>
         <button type="button" className="btn btn-ghost" onClick={() => updateScene(selectedScene.id, { texteAffiche: chapter?.body??null })}>Retirer le modèle</button>
       </div>}
       {selectedScene.type === 'texte' && !hasModel && <DocumentImport refreshMedia={refreshMedia} key={selectedScene.id} scene={selectedScene} append={(key, value, record) => updateScene(selectedScene.id, {
@@ -245,9 +245,9 @@ export function SceneProperties({refreshMedia}: { refreshMedia?: () => Promise<v
 
         <div className="form-grid-2">
           <label>
-            Durée (ms)
-             <input type="number" readOnly={hasModel} {...register('dureeMs', { valueAsNumber: true })} />
-            {errors.dureeMs && <span className="error">{errors.dureeMs.message}</span>}
+            Durée (secondes)
+            <SecondsField key={`${selectedScene.id}-${selectedScene.dureeMs}`} value={selectedScene.dureeMs} min={0.1} max={300} readOnly={hasModel}
+              commit={(dureeMs) => updateScene(selectedScene.id, { dureeMs })} />
           </label>
           <label>
             Fond
@@ -277,8 +277,9 @@ export function SceneProperties({refreshMedia}: { refreshMedia?: () => Promise<v
             </select>
           </label>
           <label>
-            Transition (ms)
-            <input type="number" {...register('transitionDurationMs', { valueAsNumber: true })} />
+            Durée de transition (s)
+            <SecondsField key={`${selectedScene.id}-t${selectedScene.transition.durationMs}`} value={selectedScene.transition.durationMs} min={0} max={5}
+              commit={(durationMs) => updateScene(selectedScene.id, { transition: { ...selectedScene.transition, durationMs } })} />
           </label>
         </div>
 

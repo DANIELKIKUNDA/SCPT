@@ -1,0 +1,24 @@
+/* Éditeur : tailles homogènes et contenu utile visible dès l’ouverture sur un écran de portable. */
+.editor-workspace :is(.scene-properties-panel,.narration-authoring){font-size:14px}
+.editor-workspace .scene-properties-panel{padding:0 14px 18px;box-sizing:border-box}
+.editor-workspace .scene-properties-panel .scene-props-header{margin-inline:-14px;padding-inline:14px}
+.scene-properties-panel .scene-type-picker{margin:12px 0;font-size:14px}
+.scene-properties-panel .scene-type-picker label{font-size:13px;font-weight:600}
+.scene-properties-panel .scene-type-picker select{font-size:14px}
+.scene-properties-panel .scene-form{padding-inline:0}
+.scene-model-field{display:grid;gap:6px;font-size:13px;font-weight:600;margin:12px 0}
+.scene-model-field textarea{font:inherit;font-size:14px;font-weight:400;width:100%;min-height:76px;box-sizing:border-box;padding:9px 11px;resize:vertical;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px}
+.scene-model-info{display:grid;gap:8px;justify-items:start;margin:10px 0;color:var(--muted)}
+.scene-model-info p{margin:0}
+.scene-model-info p:empty{display:none}
+.scene-properties-panel .btn{font-size:13px}
+
+/* Le bandeau de présentation ne sert qu’en vue agrandie. Le guide juste au-dessus donne déjà l’étape. */
+.editor-workspace:not(.tools-expanded) .studio-tool-panel .tool-stage-banner{display:none}
+.editor-workspace .narration-authoring{padding-top:12px}
+.editor-workspace .narration-authoring textarea{font-size:14px;line-height:1.5}
+.tools-expanded .narration-authoring textarea{min-height:min(260px,34vh)}
+.editor-workspace .narration-authoring :is(.voice-select,.voice-select select,.reading summary,details){font-size:13px}
+.editor-workspace .narration-authoring .text-button{color:var(--accent);font-size:13px;font-weight:600}
+.editor-workspace .narration-takes{align-self:start}
+.editor-workspace .save-status.saved{color:#0b7a4b}

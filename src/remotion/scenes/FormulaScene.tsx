@@ -3,6 +3,7 @@ import 'katex/dist/katex.min.css'
 import type { PreviewDeclination, PreviewScene } from '../types/preview-types'
 import type { PreviewTheme } from '../themes/themes'
 import { SceneShell } from '../components/SceneShell'
+import { formulaSize } from '../utils/fit-text'
 import { DEFAULT_PREVIEW_DECLINATION, metricsForDeclination } from '../utils/declination-layout'
 
 export function FormulaScene({ scene, theme, declination = DEFAULT_PREVIEW_DECLINATION }: { scene: PreviewScene; theme: PreviewTheme; declination?: PreviewDeclination }): JSX.Element {
@@ -14,7 +15,7 @@ export function FormulaScene({ scene, theme, declination = DEFAULT_PREVIEW_DECLI
       <div
         style={{
           width: '100%',
-          fontSize: metrics.formulaFontSize,
+          fontSize: formulaSize(formula, metrics, scene.composition.layout.startsWith('split-')),
           padding: declination.format === 'VERTICAL_9_16' ? '40px 28px' : '36px 44px',
           borderRadius: 22,
           background: theme.surface,
