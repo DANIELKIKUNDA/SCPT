@@ -26,7 +26,7 @@ async function main() {
   await new Promise(r => server.listen(0, '127.0.0.1', r))
   const original = fs.readFileSync(config, 'utf8'), data = fs.mkdtempSync(path.join(os.tmpdir(), 'scpt-maj-')), before = version()
   if (!/provider: github/.test(original) || !/repo: SCPT/.test(original)) throw Error('Adresse de mise à jour absente du paquet')
-  fs.writeFileSync(config, `provider: generic\nurl: http://127.0.0.1:${server.address().port}/\nchannel: alpha\nuseMultipleRangeRequest: false\nupdaterCacheDirName: ${/updaterCacheDirName: (.+)/.exec(original)[1].trim()}\n`)
+  fs.writeFileSync(config, `provider: generic\nurl: http://127.0.0.1:${server.address().port}/\nchannel: latest\nuseMultipleRangeRequest: false\nupdaterCacheDirName: ${/updaterCacheDirName: (.+)/.exec(original)[1].trim()}\n`)
   let { app, page } = await open(data)
   const id = await page.evaluate(async () => { const r = await window.electronAPI.projectsCreate({ titre: 'Projet gardé', type: 'Cours', objectif: 'Rester après la mise à jour', publicCible: '4e', langueSource: 'fr' }); if (!r.ok) throw Error(JSON.stringify(r)); return r.data.id })
   const button = page.locator('.update-notice .update-go')
