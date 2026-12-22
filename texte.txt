@@ -1,8 +1,10 @@
+Bonjour chers élèves. Aujourd’hui, nous allons résoudre une équation du premier degré.
 Prenons l’exemple suivant : deux ixe plusse cinq égale neuf.
-Prenons l’exemple suivant. Deux fois ixe, plus cinq, égale neuf.
-Nous avons deux ixe plus cinq égale neuf, donc deux ixe égale quatre.
-La fonction f de ixe égale ixe carré moins quatre ixe plusse trois.
-Trois ixe cube moins deux ixe carré égale zéro.
-i grec égale deux ixe plusse un.
-Delta égale b carré moins quatre a c.
-Le courant I égale U sur R, soit trois ampères.
+Nous soustrayons cinq dans les deux membres. Nous obtenons deux ixe égale quatre, donc ixe égale deux.
+Un marchand vend septante-deux mangues lundi, et nonante-cinq mangues mardi.
+La racine carrée de seize égale quatre.
+Le logarithme de trente-deux dans la base deux égale cinq.
+Les chromosomes homologues se rapprochent par paires et peuvent échanger des morceaux.
+Delta est positif. Il y a deux solutions réelles distinctes : moins b, plus ou moins racine carrée de delta, le tout divisé par deux a.
+L’énergie d’un système isolé n’augmente pas : c’est ce qu’on appelle la conservation.
+Avez-vous bien compris ? Alors, passons à l’exercice.

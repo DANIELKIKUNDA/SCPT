@@ -27,18 +27,12 @@ jobs:
       - name: Lecture
         run: |
           export LD_LIBRARY_PATH=$PWD/node_modules/sherpa-onnx-linux-x64
-          D=$(dirname $(find m/Duf-1 -name 'lm_main*.onnx' | head -1)); Z=$(dirname $(find m/zephxs -name 'lm_main*.onnx' | head -1)); H=m/haex-space/fr
-          cat $D/pocket.json || true
-          E=$(find $D -name 'estelle*.wav' | head -1); F=$(find $D -name 'fabien*.wav' | head -1)
-          for x in "duf-estelle $D $E" "duf-fabien $D $F" "z6-estelle $Z $E" "z6-fabien $Z $F"; do set -- $x; timeout 600 node probe.cjs $1 $2 $3 || echo "ECHEC $1"; done
+          node probe.cjs $(dirname $(find m/zephxs -name 'lm_main.onnx')) $(dirname $(find m/Duf-1 -name estelle.wav))
       - run: pip install -q faster-whisper requests && python check.py || echo 'ECOUTE impossible'
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: |
-          ls -la out
-          for f in out/*.wav; do ffmpeg -v error -y -i $f -b:a 96k ${f%.wav}.mp3 || true; done
+          for d in out/*_7; do for i in 0 1 2 3 4 5 6 7 8 9; do echo "file '$PWD/$d/$i.wav'"; done > l.txt; ffmpeg -v error -y -f concat -safe 0 -i l.txt -b:a 160k $d.mp3; done
           git checkout -q --orphan resultats
           git reset -q
-          mkdir -p ref
-          find m/zephxs m/Duf-1 -not -path '*cache*' \( -name 'README*' -o -name 'LICENSE*' \) | while read x; do cp "$x" ref/$(echo $x | tr / _); done
-          git add -f out/*.mp3 ref
+          git add -f out/*.mp3
           git -c user.name=essai -c user.email=essai@users.noreply.github.com commit -qm "essai des voix" && git push -qf origin HEAD:essai/voix-pocket-resultats
