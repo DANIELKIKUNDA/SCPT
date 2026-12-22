@@ -20,3 +20,5 @@ La V1 demeure sur sa ligne de livraison. La V2 se développe sur development/v2.
 | 20 | Contrôle qualité, performances, évaluation sur documents réels, licences, certification et livraison |
 
 Le critère de bout en bout est une première vidéo exploitable en 15 à 20 minutes, vérification humaine comprise. Mesurer séparément la préparation et l’export sur le matériel réel avec des documents de mathématiques, sciences, université et formation technique. Ce critère reste à démontrer.
+
+État de la phase 20 : [bilan au 22 décembre 2026](../phase20-validation.md).

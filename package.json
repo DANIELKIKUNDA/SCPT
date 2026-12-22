@@ -1,6 +1,6 @@
 {
   "name": "scpt-v2-preview",
-  "version": "2.0.0-alpha.21",
+  "version": "2.0.0-alpha.22",
   "author": "SCPT",
   "description": "SCPT — Studio de Création Pédagogique et Technique",
   "main": "./out/main/index.js",
@@ -117,7 +117,8 @@
       "tar@>=7 <8": "8.1.7",
       "minimatch@>=9 <11": "11.0.12",
       "@electron/asar": "4.3.4",
-      "node-gyp": "13.2.0"
+      "node-gyp": "13.2.0",
+      "@remotion/studio>semver": "7.8.6"
     }
   },
   "build": {

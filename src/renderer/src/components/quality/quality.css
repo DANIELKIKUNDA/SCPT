@@ -1,0 +1,23 @@
+.quality-open{cursor:pointer;display:inline-flex;align-items:center;gap:8px;border:1px solid #3b566f;background:#16304a;color:#e8f4ff;padding:7px 12px;border-radius:8px;font:600 13px/1.25 "Segoe UI",sans-serif;white-space:nowrap}
+.quality-open:hover{border-color:#62ebcf}
+.quality-body{padding:0 26px 10px}
+.quality .quality-body>p,.quality section p{margin:12px 0}
+.quality h3{font-size:17px;margin:20px 0 8px;color:#f1f8ff}
+.quality ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.quality li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;background:#10273c;border:1px solid #294761;border-radius:10px}
+.quality li.quality-bloquant{border-color:#ff8f86}
+.quality li.quality-verifier{border-color:#d9a24e}
+.quality li>div{min-width:0;overflow-wrap:anywhere}
+.quality li small{display:block;color:#bad0df;font-size:14px;margin-top:3px}
+.quality li button{flex:none}
+.quality-check{display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointer}
+.quality-check input{width:18px;height:18px;flex:none;margin-top:2px;accent-color:#62ebcf}
+.quality-field{display:grid;gap:5px;margin-top:12px}
+.quality-field input,.quality-field textarea{font:inherit;color:#f1f8ff;background:#0d2135;border:1px solid #4d6a84;border-radius:8px;padding:9px;width:100%;box-sizing:border-box}
+.quality-actions{display:flex;gap:8px;flex-wrap:wrap}
+.route.quality button:disabled{opacity:.5;cursor:default}
+.quality .quality-error{color:#ffb4ad}
+@media(max-width:760px){.quality-body{padding:0 14px 10px}}
+dialog.quality{color-scheme:dark}
+.route.quality .quality-actions button:last-child{background:#16304a;border-color:#3b566f;color:#e8f4ff}
+.route.quality .quality-actions button:hover{border-color:#62ebcf}

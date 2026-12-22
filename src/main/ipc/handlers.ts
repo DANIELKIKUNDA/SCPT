@@ -1,4 +1,5 @@
 import { classroomHtml } from '../classroom'
+import { QualityStore, qualityHtml, qualityReviewSchema } from '../quality/quality-store'
 import { constants } from 'node:fs'
 import {splitForVoice, type CueTiming} from '../../shared/atelier-timing'
 import { sourceList } from '../../shared/types/document-source'
@@ -1832,6 +1833,53 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
     }
   })
 
+
+  const QualityInputSchema = z.object({ projectId: z.string().min(1), review: qualityReviewSchema })
+  const qualityStore = (projectId: string): QualityStore => {
+    if (!openProjectIds.has(projectId) || restoringProjects.has(projectId)) throw new Error('Ouvrez le projet avant ce contrôle.')
+    return new QualityStore(getProjectManifestService().getProjectDir(projectId))
+  }
+
+  handle(IPC_CHANNELS.QUALITY_GET, async (_event, projectId: unknown) => {
+    try {
+      const parsed = z.string().min(1).safeParse(projectId)
+      if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Projet invalide')
+      return ipcSuccess(await qualityStore(parsed.data).read())
+    } catch (error) {
+      return ipcFailure(ErrorCodes.IPC_ERROR, error instanceof Error ? error.message : 'Validation illisible')
+    }
+  })
+
+  handle(IPC_CHANNELS.QUALITY_VALIDATE, async (_event, input: unknown) => {
+    try {
+      const parsed = QualityInputSchema.safeParse(input)
+      if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Relecture invalide')
+      return ipcSuccess(await qualityStore(parsed.data.projectId).validate(parsed.data.review, app.getVersion()))
+    } catch (error) {
+      return ipcFailure(ErrorCodes.IPC_ERROR, error instanceof Error ? error.message : 'Validation impossible')
+    }
+  })
+
+  handle(IPC_CHANNELS.QUALITY_REPORT, async (_event, input: unknown) => {
+    try {
+      const parsed = QualityInputSchema.safeParse(input)
+      if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Relecture invalide')
+      const { projectId, review } = parsed.data
+      const record = await qualityStore(projectId).read()
+      const title = getProjectManifestService().readManifest(projectId)?.titre ?? 'Projet SCPT'
+      const name = title.replace(/[^\p{L}\p{N} _-]/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, 80) || 'Projet'
+      const choice = await dialog.showSaveDialog({
+        title: 'Enregistrer le rapport qualité',
+        defaultPath: join(app.getPath('documents'), `Controle qualite - ${name}.html`),
+        filters: [{ name: 'Page web', extensions: ['html'] }]
+      })
+      if (choice.canceled || !choice.filePath) return ipcSuccess({ saved: false })
+      await writeFile(choice.filePath, qualityHtml({ title, review, record, appVersion: app.getVersion(), createdAt: new Date() }), 'utf8')
+      return ipcSuccess({ saved: true })
+    } catch (error) {
+      return ipcFailure(ErrorCodes.IPC_ERROR, error instanceof Error ? error.message : 'Rapport impossible')
+    }
+  })
 
   async function quiesceProjectRuntime(projectId: string, options: {
     cleanCloseSnapshot: boolean

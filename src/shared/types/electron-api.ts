@@ -1,5 +1,6 @@
 import type { LessonAdvice, LessonRequest } from './ai'
 import type { DocumentSource } from './document-source'
+import type { QualityRecord, QualityReview } from './quality'
 import type { IpcResult } from './ipc'
 import type { AiStatus, AiAnswer, AiConnection, AiLocalModels, AiRemoteProvider, AiLocalProvider, AiLoadedModel, AiPreferences, AiOllamaInstall } from './ai'
 
@@ -477,6 +478,9 @@ export interface ElectronAPI {
   finalExportOpenFile: (input: { projectId: string; exportId: string }) => Promise<IpcResult<{ opened: boolean }>>
   classroomSave: (input:{projectId:string;exportId:string;title:string;chapters:{ms:number;name:string;question:string;answer:string;steps?:{ms:number;label:string}[]}[]}) => Promise<IpcResult<{folder:string}>>
   finalExportShowInFolder: (input: { projectId: string; exportId: string }) => Promise<IpcResult<{ shown: boolean }>>
+  qualityGet: (projectId: string) => Promise<IpcResult<QualityRecord | null>>
+  qualityValidate: (input: { projectId: string; review: QualityReview }) => Promise<IpcResult<QualityRecord>>
+  qualityReport: (input: { projectId: string; review: QualityReview }) => Promise<IpcResult<{ saved: boolean }>>
   reliabilityOverview: (projectId: string) => Promise<IpcResult<ReliabilityOverviewDto>>
   reliabilityRunAudit: (projectId: string) => Promise<IpcResult<ReliabilityOverviewDto>>
   reliabilityCreateBackup: (projectId: string) => Promise<IpcResult<ReliabilityBackupDto>>

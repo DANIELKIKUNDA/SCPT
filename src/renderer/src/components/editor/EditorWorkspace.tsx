@@ -4,6 +4,7 @@ import type { DeclinaisonDto, MediaDto, ProjectDto, SubtitleTrackDto } from '../
 import { unwrapIpc } from '../../lib/ipc'
 import { useEditorStore } from '../../stores/editor-store'
 import {ProductionGuide} from './ProductionGuide'
+import {QualityReviewDialog} from '../quality/QualityReviewDialog'
 import type {Destination} from './production'
 import { AutoSave } from './AutoSave'
 import { MediaLibrary } from './MediaLibrary'
@@ -217,7 +218,7 @@ export function EditorWorkspace({ courseStart, initial, project, reduceMotion, o
         <aside className="editor-right"><SceneProperties refreshMedia={loadMedias} /></aside>
         <section className="editor-bottom">
           <div className="production-tools-heading">
-            <ProductionGuide project={project} go={go}/>
+            <div style={{display:'flex',gap:8}}><ProductionGuide project={project} go={go}/><QualityReviewDialog project={project} go={go}/></div>
             <div>
               <button className="btn btn-sm" onClick={() => {setGuideVisible(!guideVisible);localStorage.setItem('scpt:guide',guideVisible?'off':'on')}} aria-pressed={guideVisible}>Assistant</button>
               {!toolsExpanded&&<button className="btn btn-sm" aria-pressed={editing} onClick={()=>setEditing(!editing)}>{editing?'Vue partagée':'Agrandir le montage'}</button>}

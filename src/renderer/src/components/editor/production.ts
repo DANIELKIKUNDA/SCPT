@@ -1,6 +1,6 @@
 import type { DeclinaisonDto, RenderJobDto, FinalExportDto, MediaDto, NarrationTrackDto, SceneDto } from '../../../../shared/types/electron-api'
 
-export type Destination = 'scenes'|'narration'|'media'|'declinaisons'|'rendering'|'final-export'
+export type Destination = 'scenes'|'narration'|'subtitles'|'media'|'declinaisons'|'rendering'|'final-export'
 export interface Snapshot {
   scenes: Pick<SceneDto,'id'|'texteAffiche'|'mediaId'>[]
   media: Pick<MediaDto,'droits'|'nomOriginal'>[]
