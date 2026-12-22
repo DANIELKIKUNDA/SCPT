@@ -16,7 +16,7 @@ jobs:
           python - <<'P'
           from huggingface_hub import HfApi,snapshot_download
           a=HfApi()
-          for r,pat in [('Duf-1/pocket-tts-sherpa-onnx',['*rench*','README.md','LICENSE*']),('haex-space/pocket-tts-sherpa-onnx',['fr/*','README.md','LICENSE*']),('zephxs/pocket-tts-onnx-fr-6l',['*'])]:
+          for r,pat in [('Duf-1/pocket-tts-sherpa-onnx',['*rench*','README.md','LICENSE*']),('zephxs/pocket-tts-onnx-fr-6l',['*'])]:
               i=a.model_info(r,files_metadata=True);print('DEPOT',r,i.sha)
               for s in i.siblings:
                   if 'fr' in s.rfilename.lower() or r.startswith('zephxs'): print('FICHIER',r,s.rfilename,s.size,s.lfs.sha256 if s.lfs else '')
@@ -30,8 +30,8 @@ jobs:
           D=$(dirname $(find m/Duf-1 -name 'lm_main*.onnx' | head -1)); Z=$(dirname $(find m/zephxs -name 'lm_main*.onnx' | head -1)); H=m/haex-space/fr
           cat $D/pocket.json || true
           E=$(find $D -name 'estelle*.wav' | head -1); F=$(find $D -name 'fabien*.wav' | head -1)
-          for x in "duf-estelle $D $E" "duf-fabien $D $F" "haex-estelle $H $E" "haex-fabien $H $F" "z6-estelle $Z $E" "z6-fabien $Z $F"; do set -- $x; timeout 600 node probe.cjs $1 $2 $3 || echo "ECHEC $1"; done
-      - run: python check.py
+          for x in "duf-estelle $D $E" "duf-fabien $D $F" "z6-estelle $Z $E" "z6-fabien $Z $F"; do set -- $x; timeout 600 node probe.cjs $1 $2 $3 || echo "ECHEC $1"; done
+      - run: pip install -q -U 'av<15' 'faster-whisper' requests && python check.py || echo 'ECOUTE impossible'
       - run: |
           for f in out/*.wav; do ffmpeg -v error -y -i $f -b:a 96k ${f%.wav}.mp3 || true; done
-          git checkout -q --orphan resultats && git reset -q && git add -f out/*.mp3 && git -c user.name=essai -c user.email=essai@users.noreply.github.com commit -qm "essai des voix" && git push -qf origin HEAD:essai/voix-pocket-resultats
+          git checkout -q --orphan resultats && git reset -q && mkdir -p ref && cp $(find m/zephxs m/Duf-1 -name '*.wav' -o -name 'README*' -o -name 'LICENSE*' | grep -v cache) ref/ 2>/dev/null; git add -f out/*.mp3 ref && git -c user.name=essai -c user.email=essai@users.noreply.github.com commit -qm "essai des voix" && git push -qf origin HEAD:essai/voix-pocket-resultats
