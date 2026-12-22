@@ -54,7 +54,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node node_modules/electron-vite/bin/electron-vite.js build
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          node node_modules/electron-builder/cli.js --win --publish never -c.directories.output=dist-next
+          node node_modules/electron-builder/cli.js --win --publish never '--config.directories.output=dist-next'
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node scripts/swap-sqlite-binary.mjs node
           Move-Item package.keep.json package.json -Force
