@@ -56,7 +56,9 @@ export function SubtitleOverlay({ segments, declination = DEFAULT_PREVIEW_DECLIN
           fontWeight: style?.fontWeight ?? 'bold',
           lineHeight: 1.2,
           textAlign: 'center',
-          whiteSpace: 'pre-line',
+          // Les coupures prévues pour l’horizontal donneraient trois lignes en vertical.
+          whiteSpace: 'normal',
+          textWrap: 'balance',
           textShadow: '0 2px 4px rgba(0,0,0,0.85)',
           boxShadow: '0 4px 16px rgba(0,0,0,0.28)'
         }}

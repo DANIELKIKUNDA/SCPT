@@ -1,6 +1,6 @@
 import {guide,standardLook} from '../../../../remotion/scenes/atelier'
 import {canSolve,solution} from '../../../../remotion/scenes/exercise'
-import {duration,type Draft} from './course'
+import {courseLimit,duration,type Draft} from './course'
 import type {Chapter} from '../../../../remotion/scenes/chapter'
 
 export type CourseInfo={name:string;goal:string;brand:string;summary:string;solve:boolean}
@@ -22,6 +22,7 @@ export function completeCourse(rows:Draft[],info:CourseInfo,pace:number):Draft[]
      next.seconds=duration(next,pace)
      return next
    }
+   if(row.visuel)return {...row,visuel:{...row.visuel,brand}}
    if(row.visual||row.screen.length>260||row.title.length>80)return row
    const role:Chapter['role']=/^(synthèse|à retenir|conclusion)$/iu.test(row.title)?'Synthèse':
      /^(observation|expérience)$/iu.test(row.title)?'Observation':
@@ -41,7 +42,7 @@ export function completeCourse(rows:Draft[],info:CourseInfo,pace:number):Draft[]
    const notes:string[]=[]
    for(const row of body){
      if(row.lab?.worked)notes.push(solution(row.lab).values[2])
-     else if(!row.lab&&!row.visual&&!row.reason&&!row.screen.endsWith('?')&&row.screen.length<=155&&
+     else if(!row.lab&&!row.visuel&&!row.visual&&!row.reason&&!row.screen.endsWith('?')&&row.screen.length<=155&&
        /^(définition|loi|principe|formule|résultat|explication|introduction)$/iu.test(row.title))notes.push(row.screen)
    }
    let summary=''
@@ -52,6 +53,6 @@ export function completeCourse(rows:Draft[],info:CourseInfo,pace:number):Draft[]
    if(summary)result.push(card('À retenir',summary,summary.split('\n').map(x=>/[.!?]$/u.test(x)?x:x+'.').join(' '),'Synthèse'))
    else result.push(card('Bilan',goal,'Revenons à notre objectif. '+goal,'Synthèse'))
  }
- if(result.length>30)throw Error('Le cours complet dépasse 30 scènes. Réduisez la plage ou séparez les chapitres.')
+ if(result.length>courseLimit+2)throw Error('Le cours complet dépasse '+courseLimit+' scènes. Réduisez la plage ou séparez les chapitres.')
  return result
 }

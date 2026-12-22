@@ -1,3 +1,4 @@
+import type { PictureAiInput, PictureAiStatus, PictureCandidate, PictureSaved } from './pictures'
 import type { LessonAdvice, LessonRequest } from './ai'
 import type { DocumentSource } from './document-source'
 import type { QualityRecord, QualityReview } from './quality'
@@ -394,6 +395,12 @@ export interface ElectronAPI {
   scenesDuplicate: (input: { sceneId: string; projetId: string }) => Promise<IpcResult<SceneDto>>
   scenesReorder: (input: { projetId: string; orderedIds: string[] }) => Promise<IpcResult<{ reordered: boolean }>>
   documentImage: (input: {projetId:string; action:'ocr'|'save'; source:string; image:Uint8Array}) => Promise<IpcResult<string>>
+  picturesSearch: (query: string) => Promise<IpcResult<PictureCandidate[]>>
+  picturesSave: (input: { projetId: string; id: string }) => Promise<IpcResult<PictureSaved>>
+  picturesAiStatus: () => Promise<IpcResult<PictureAiStatus>>
+  picturesAiKey: (input: { account: string; token: string; remember: boolean } | null) => Promise<IpcResult<PictureAiStatus>>
+  picturesAiCreate: (input: PictureAiInput) => Promise<IpcResult<PictureCandidate>>
+  picturesCancel: () => Promise<IpcResult<boolean>>
   mediaImport: (input: { projetId: string }) => Promise<IpcResult<(MediaDto & { thumbnailPath: string | null }) | null>>
   mediaList: (projetId: string) => Promise<IpcResult<MediaDto[]>>
   mediaAssociate: (input: { sceneId: string; mediaId: string; projetId: string }) => Promise<IpcResult<{ associated: boolean }>>
@@ -405,6 +412,10 @@ export interface ElectronAPI {
     thumbnailPath: string | null
   } | null>>
   mediaUpdateRights: (input: { mediaId: string; projetId: string; droits: MediaDto['droits'] }) => Promise<IpcResult<MediaDto>>
+  voiceStatus: () => Promise<IpcResult<{ recorded: boolean; seconds: number }>>
+  voiceSave: (input: { wav: Uint8Array; own: true }) => Promise<IpcResult<{ recorded: boolean; seconds: number }>>
+  voiceDelete: () => Promise<IpcResult<{ recorded: boolean; seconds: number }>>
+  voiceMicrophone: (open: boolean) => Promise<IpcResult<boolean>>
   narrationGet: (input: { projectId: string; langue: string }) => Promise<IpcResult<NarrationTrackDto>>
   narrationSample: (input: { voixId: string; texte: string }) => Promise<IpcResult<Uint8Array>>
   narrationGenerate: (input: {

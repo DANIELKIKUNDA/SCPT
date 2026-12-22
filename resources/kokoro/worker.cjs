@@ -8,6 +8,9 @@ function profile(id = 'fr_FR-kokoro-siwis') {
     case 'fr_FR-kokoro-siwis': return { sid: 30, speed: 0.94, classic: true }
     case 'fr_FR-kokoro-studio': return { sid: 30, speed: 0.99, classic: false }
     case 'fr_FR-kokoro-michael': return { sid: 16, speed: 0.99, classic: false }
+    case 'fr_FR-pocket-estelle': return { pocket: 'estelle.wav', speed: 1, classic: false }
+    case 'fr_FR-pocket-fabien': return { pocket: 'fabien.wav', speed: 1, classic: false }
+    case 'fr_FR-pocket-moi': return { pocket: 'personal', speed: 1, classic: false }
     default: throw Error('Unknown voice')
   }
 }
@@ -41,16 +44,31 @@ function soften(pcm,sr) {
   }
   return copy
 }
+// Pocket TTS n’a pas de dictionnaire phonétique : une lettre isolée se lit mieux écrite comme elle se dit.
+const LETTERS = { b:'bé', c:'cé', d:'dé', f:'effe', g:'gé', h:'hache', k:'ka', l:'elle', m:'emme', n:'enne', p:'pé', q:'cu', r:'erre', s:'esse', t:'té', u:'u', v:'vé', x:'ixe', z:'zède' }
+function spellLetters(text) {
+  return text.replace(/(?<![\p{L}\p{N}'’-])([bcdfghklmnpqrstuvxz])(?![\p{L}\p{N}'’-])/giu, (_, letter) => LETTERS[letter.toLowerCase()])
+}
+function pocketHandle(addon, dir) {
+  const f = name => join(dir, name)
+  return addon.createOfflineTts({ model: { pocket: {
+    lmFlow: f('lm_flow.int8.onnx'), lmMain: f('lm_main.int8.onnx'), encoder: f('encoder.onnx'), decoder: f('decoder.int8.onnx'),
+    textConditioner: f('text_conditioner.onnx'), vocabJson: f('vocab.json'), tokenScoresJson: f('token_scores.json')
+  }, numThreads: process.env.SCPT_ECO_8GB==='1'?1:2, provider: 'cpu' }, maxNumSentences: 1 })
+}
 async function run() {
   const chunks = []
   for await (const chunk of stdin) chunks.push(chunk)
   const request = JSON.parse(Buffer.concat(chunks).toString('utf8'))
   if (typeof request.text !== 'string' || !request.text.trim() || request.text.length > 100000) throw Error('Invalid narration')
-  const { sid, speed, classic } = profile(request.voiceId)
+  const { sid, speed, classic, pocket } = profile(request.voiceId)
   const root = __dirname
   const modelDir = join(root, 'model')
   const addon = require(join(root, 'runtime', 'sherpa-onnx.node'))
-  const handle = addon.createOfflineTts({ model: { kokoro: {
+  const referencePath = pocket === 'personal' ? request.reference : pocket && join(root, 'pocket-voices', pocket)
+  if (pocket && (typeof referencePath !== 'string' || !fs.existsSync(referencePath))) throw Error('Missing reference voice')
+  const reference = pocket ? addon.readWave(referencePath, false) : null
+  const handle = pocket ? pocketHandle(addon, join(root, 'pocket')) : addon.createOfflineTts({ model: { kokoro: {
     model: join(modelDir, 'model.int8.onnx'), voices: join(modelDir, 'voices.bin'),
     tokens: join(modelDir, 'tokens.txt'), dataDir: join(modelDir, 'espeak-ng-data'), lang: 'fr'
   }, numThreads: process.env.SCPT_ECO_8GB==='1'?1:2, provider: 'cpu' }, maxNumSentences: 1 })
@@ -60,10 +78,11 @@ async function run() {
   function splitParts(text) { return text.trim().split(/\n\s*\n/u).flatMap(paragraph => {
     const sentences = [...new Intl.Segmenter('fr', { granularity: 'sentence' }).segment(paragraph)].map(s => s.segment.trim()).filter(Boolean)
     return sentences.flatMap(sentence => {
-      if (sentence.length <= 450) return [sentence]
+      const longest = pocket ? 240 : 450
+      if (sentence.length <= longest) return [sentence]
       const words = sentence.split(/\s+/u); const groups = []; let current = ''
       for (const word of words) {
-        if (current.length + word.length > 420 && current) { groups.push(current); current = '' }
+        if (current.length + word.length > longest - 30 && current) { groups.push(current); current = '' }
         current += (current ? ' ' : '') + word
       }
       if (current) groups.push(current)
@@ -75,6 +94,18 @@ async function run() {
   const cacheDir = join(dirname(request.output), 'kokoro-cache-v1')
   fs.mkdirSync(cacheDir, {recursive:true})
   const digest = value => createHash('sha256').update(value).digest('hex')
+  const identity = pocket ? `pocket-fr-6l-int8|${digest(fs.readFileSync(referencePath))}|pcm-v1|` : `kokoro-v1.0-int8|sid${sid}|speed${speed}|pcm-v1|`
+  function speakPart(text) {
+    if (!pocket) return addon.offlineTtsGenerate(handle, { text, sid, speed, enableExternalBuffer: false })
+    // Le modèle peut s’arrêter trop tôt. Une prise trop courte pour son texte est refaite.
+    let best
+    for (const seed of [7, 19, 42]) {
+      const audio = addon.offlineTtsGenerateWithConfig(handle, { text: spellLetters(text), sid: 0, speed, enableExternalBuffer: false, generationConfig: { speed, referenceAudio: reference.samples, referenceSampleRate: reference.sampleRate, numSteps: 1, extra: { max_reference_audio_len: 15, seed } } })
+      if (!best || audio.samples.length > best.samples.length) best = audio
+      if (audio.samples.length / audio.sampleRate >= text.length * 0.035) return audio
+    }
+    return best
+  }
   // Write the PCM as it arrives. A long lesson must not require several copies of the full WAV.
   const fd=fs.openSync(request.output,'wx')
   function writeAt(bytes,position){
@@ -92,7 +123,7 @@ async function run() {
     const parts = splitParts(group.rhythm ? pronounce(group.text) : group.text)
     if (!parts.length) throw Error('Empty scene narration')
     for (const [index, text] of parts.entries()) {
-    const cacheKey = digest(`kokoro-v1.0-int8|sid${sid}|speed${speed}|pcm-v1|` + text)
+    const cacheKey = digest(identity + text)
     const cacheFile = join(cacheDir, cacheKey + '.pcm')
     let pcm
     try {
@@ -101,7 +132,7 @@ async function run() {
       if (candidate.length > 0 && candidate.length % 2 === 0 && digest(candidate) === checksum) pcm = candidate
     } catch { /* Cache is optional; always regenerate on missing/corrupt entry. */ }
     if (!pcm) {
-    const audio = addon.offlineTtsGenerate(handle, { text, sid, speed, enableExternalBuffer: false })
+    const audio = speakPart(text)
     if (!audio.samples?.length || audio.sampleRate !== sr) throw Error('Empty or invalid audio segment')
     const samples = audio.samples
     pcm = Buffer.alloc(samples.length * 2)
@@ -132,5 +163,5 @@ async function run() {
   }finally{fs.closeSync(fd)}
   process.stdout.write(JSON.stringify(timings))
 }
-module.exports = { profile, pauseSeconds, pauseFor, pronounce, soften }
+module.exports = { profile, pauseSeconds, pauseFor, pronounce, soften, spellLetters }
 if (require.main === module) run().catch(error => { console.error('Kokoro worker:', error.message); process.exitCode = 1 })

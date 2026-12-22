@@ -87,3 +87,40 @@ export function synchronizeTextToDuration(
     return segment
   })
 }
+
+export interface SpokenScene { texte: string; dureeMs: number; partMs?: number[] }
+/** Repères enregistrés dans une scène animée, quelle que soit sa forme. */
+export function storedPartMs(texteAffiche: string | null | undefined): number[] | undefined {
+  const json = /^SCPT-[A-Z]+\/1 (\{.*\})$/su.exec(texteAffiche ?? '')?.[1]
+  if (!json) return undefined
+  try {
+    const { partMs } = JSON.parse(json) as { partMs?: unknown }
+    return Array.isArray(partMs) && partMs.every(n => Number.isInteger(n) && n > 0) ? partMs as number[] : undefined
+  } catch { return undefined }
+}
+/**
+ * Place les sous-titres dans la durée réelle de chaque scène et de chaque étape.
+ * Répartir tout le texte sur la durée totale décale les sous-titres dès que les pauses sont inégales.
+ * Rend null si les scènes ne correspondent pas à la voix : l’appelant garde alors la répartition globale.
+ */
+export function synchronizeScenes(scenes: SpokenScene[], text: string, durationMs: number): Omit<SegmentSousTitre, 'id' | 'ordre'>[] | null {
+  const compact = (value: string): string => value.replace(/\s+/gu, ' ').trim()
+  if (!scenes.length || scenes.some(s => !s.texte.trim()) || compact(scenes.map(s => s.texte).join(' ')) !== compact(text)) return null
+  if (Math.abs(scenes.reduce((n, s) => n + s.dureeMs, 0) - durationMs) > 50 + scenes.length * 2) return null
+  const result: Omit<SegmentSousTitre, 'id' | 'ordre'>[] = []
+  let start = 0
+  for (const scene of scenes) {
+    const lines = scene.texte.split(/\r?\n/u).map(l => l.trim()).filter(Boolean)
+    const measured = scene.partMs?.length === lines.length && Math.abs(scene.partMs.reduce((a, b) => a + b, 0) - scene.dureeMs) <= 50
+    let cursor = start
+    for (const window of measured ? lines.map((texte, i) => ({ texte, ms: scene.partMs![i] })) : [{ texte: scene.texte, ms: scene.dureeMs }]) {
+      const from = cursor
+      result.push(...synchronizeTextToDuration(window.texte, window.ms).map(s => ({ ...s, debutMs: s.debutMs + from, finMs: s.finMs + from })))
+      cursor += window.ms
+    }
+    start += scene.dureeMs
+  }
+  const last = result.at(-1)!
+  if (last.finMs > durationMs) last.finMs = Math.round(durationMs)
+  return last.finMs > last.debutMs ? result : null
+}

@@ -1,3 +1,4 @@
+import {decodeVisuel,encodeVisuel} from '../../../remotion/scenes/visuel'
 import {decode,marker} from '../../../remotion/scenes/atelier'
 /**
  * Editor Store — transient UI state only.
@@ -60,6 +61,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         const merged={...scene,...data}
         if(scene.texteAffiche===merged.texteAffiche && (scene.narrationTexte!==merged.narrationTexte||scene.dureeMs!==merged.dureeMs)){
           const lab=decode(scene.texteAffiche)
+          const visuel=lab?null:decodeVisuel(scene.texteAffiche)
+          if(visuel?.partMs)merged.texteAffiche=encodeVisuel({...visuel,partMs:undefined})
           if(lab?.partMs)merged.texteAffiche=marker+JSON.stringify({...lab,partMs:undefined})
         }
         return merged

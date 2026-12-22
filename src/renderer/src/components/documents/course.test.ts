@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest'
-import {compose,output,valid} from './course'
+import {compose,courseLimit,output,valid} from './course'
 import {decode} from '../../../../remotion/scenes/atelier'
 import {readLesson} from '../../../../remotion/scenes/lesson'
 
@@ -40,7 +40,7 @@ describe('Cours en scènes',()=>{
  })
  it('signale les limites au lieu de tronquer',()=>{
    expect(()=>plan('  ')).toThrow()
-   expect(()=>plan('Cours\n\n'.repeat(31))).toThrow()
+   expect(()=>plan('Cours\n\n'.repeat(courseLimit+1))).toThrow()
    expect(()=>plan('SCPT-LAB/1 {}')).toThrow()
  })
 })

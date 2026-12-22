@@ -22,3 +22,23 @@
 .editor-workspace .narration-authoring .text-button{color:var(--accent);font-size:13px;font-weight:600}
 .editor-workspace .narration-takes{align-self:start}
 .editor-workspace .save-status.saved{color:#0b7a4b}
+
+/* Un bouton principal garde sa couleur au survol, y compris hors de l’éditeur. */
+.btn-primary:hover:not(:disabled){background:var(--accent-strong,#245bc9);color:#fff}
+.launchpad .btn-primary:hover:not(:disabled){background:#a1ffe8;color:#052735}
+/* Contrastes relevés par le robot de contrôle. */
+.editor-workspace :is(.scene-ord,.scene-dur){color:var(--muted-strong)}
+.editor-workspace .save-status.dirty{color:light-dark(#8a5300,#f0be61)}
+.editor-workspace :is(.subtitle-error,.declination-message){color:var(--danger)}
+.editor-workspace .safe-zone-chip{color:light-dark(#0b6b45,#77d1ad)!important}
+.editor-workspace .declination-status{color:var(--text);background:var(--surface-soft);border-color:var(--border-strong)}
+.editor-workspace :is(.status-valide,.status-pret_pour_rendu){color:light-dark(#0b6b45,#72d6ac)}
+.editor-workspace .status-obsolete{color:light-dark(#8a5300,#f2bf79)}
+.editor-workspace .narration-authoring .text-button{min-height:28px}
+/* Quatre outils de création sur deux lignes : la liste des scènes garde sa place. */
+.scene-tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px 8px 0}
+.scene-tools>:is(.vt-open,.course-open){width:100%;margin:0;min-height:38px;padding:5px 6px;font-size:12.5px;line-height:1.2}
+.scene-list-header select{color:var(--text);background:var(--surface-strong);border-color:var(--border)}
+:root{--danger:light-dark(#b42332,#ff7f8a)}
+.segmented-control button:not(.active){color:var(--muted-strong)}
+.error-msg{color:var(--danger)}

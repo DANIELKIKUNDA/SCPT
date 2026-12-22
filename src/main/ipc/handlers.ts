@@ -4,7 +4,10 @@ import { constants } from 'node:fs'
 import {splitForVoice, type CueTiming} from '../../shared/atelier-timing'
 import { sourceList } from '../../shared/types/document-source'
 import { createHash } from 'node:crypto'
-import { imageRequest, normalizePicture, recognizeFrench, sourceName } from './document-image'
+import { imageRequest, normalizePicture, pictureName, recognizeFrench, sourceName } from './document-image'
+import { storedPartMs } from '../../contexts/projects/application/services/subtitle-synchronizer'
+import { registerPictureHandlers } from '../pictures/handlers'
+import { personalVoicePath, registerPersonalVoiceHandlers } from '../voice/personal-voice'
 import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { kokoroIds, voiceIds, isKokoroVoice } from '../../shared/narration-voices'
 import { registerAiHandlers } from '../ai/handlers'
@@ -292,8 +295,13 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
         return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Invalid project ID')
       }
       ensureRepo()
-      if (openProjectIds.has(projectId) || restoringProjects.has(projectId)) {
-        return ipcFailure(ErrorCodes.IPC_ERROR, 'Ce projet est déjà ouvert ou en cours de restauration.')
+      if (restoringProjects.has(projectId)) {
+        return ipcFailure(ErrorCodes.IPC_ERROR, 'Ce projet est en cours de restauration.')
+      }
+      if (openProjectIds.has(projectId)) {
+        // Une seule fenêtre existe : si elle s’est rechargée, elle retrouve son projet au lieu de rester bloquée.
+        const known = await new OpenProjectUseCase(getProjectRepo()).execute(projectId)
+        return ipcSuccess({ id: known.id.value, titre: known.titre, type: known.type, objectif: known.objectif, publicCible: known.publicCible, langueSource: known.langueSource, statut: known.statut, version: known.version, createdAt: known.createdAt.toISOString(), updatedAt: known.updatedAt.toISOString(), isArchived: known.isArchived })
       }
       const projet = await _openProject.execute(projectId)
       acquired = true
@@ -600,6 +608,29 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
   })
 
 
+  class MissingPicture extends Error {}
+  /** Range une image déjà contrôlée. Une image identique n’est pas enregistrée deux fois. */
+  async function storePicture(projetId: string, normalized: Uint8Array, name: string, rights?: 'libre' | 'autorisee'): Promise<{ mediaId: string; name: string }> {
+    if (!openProjectIds.has(projetId)) throw Error('Projet fermé')
+    const repo = getMediaRepo(projetId)
+    const known = await repo.findByChecksum(ProjetAudiovisuelId.from(projetId), createHash('sha256').update(normalized).digest('hex'))
+    if (known && !known.isDisponible) throw new MissingPicture('Cette image figure déjà dans Médias. Rétablissez son fichier manquant.')
+    if (known) return { mediaId: known.id.value, name: known.nomOriginal }
+    const temp = await mkdtemp(join(app.getPath('temp'), 'scpt-image-'))
+    try {
+      const file = join(temp, name)
+      await writeFile(file, normalized, {flag:'wx'})
+      const result = await executeMediaImport(file, projetId)
+      const media = await new ImportMediaUseCase(repo).execute({ ...result, type:'image', projetId })
+      if (rights) await repo.save(media.withDroits(rights))
+      return { mediaId: media.id.value, name: media.nomOriginal }
+    } finally {
+      await rm(temp, {recursive:true,force:true}).catch(() => logger.warn('Image cleanup failed'))
+    }
+  }
+  registerPersonalVoiceHandlers(handle)
+  registerPictureHandlers(handle, async (projetId, bytes, name, rights) =>
+    storePicture(projetId, await normalizePicture(bytes), pictureName(name), rights))
   let processingImage = false
   handle(IPC_CHANNELS.DOCUMENT_IMAGE, async (_event, input: unknown) => {
     const parsed = imageRequest.safeParse(input)
@@ -608,7 +639,6 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
     if (processingImage) return ipcFailure(ErrorCodes.IPC_ERROR, 'Une image est déjà en cours de traitement.')
     const { projetId, image, action, source } = parsed.data
     processingImage = true
-    let temp: string | undefined
     try {
       const normalized = await normalizePicture(image)
       if (action === 'ocr') {
@@ -616,23 +646,12 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
         if (text === null) return ipcFailure(ErrorCodes.IPC_ERROR, 'Lecture impossible. Vérifiez Tesseract et son module français sur cet ordinateur.')
         return text ? ipcSuccess(text) : ipcFailure(ErrorCodes.IPC_ERROR, 'Aucun texte reconnu sur cette image.')
       }
-      if (!openProjectIds.has(projetId)) throw Error()
-      const checksum = createHash('sha256').update(normalized).digest('hex')
-      const known = await getMediaRepo(projetId).findByChecksum(ProjetAudiovisuelId.from(projetId), checksum)
-      if (known) return known.isDisponible ? ipcSuccess(known.nomOriginal) : ipcFailure(ErrorCodes.IPC_ERROR, 'Cette image figure déjà dans Médias. Rétablissez son fichier manquant.')
-      temp = await mkdtemp(join(app.getPath('temp'), 'scpt-image-'))
-      const file = join(temp, sourceName(source))
-      await writeFile(file, normalized, {flag:'wx'})
-      const result = await executeMediaImport(file, projetId)
-      const media = await new ImportMediaUseCase(getMediaRepo(projetId)).execute({
-        ...result, type:'image', projetId
-      })
-      return ipcSuccess(media.nomOriginal)
-    } catch {
+      return ipcSuccess((await storePicture(projetId, normalized, sourceName(source))).name)
+    } catch (error) {
+      if (error instanceof MissingPicture) return ipcFailure(ErrorCodes.IPC_ERROR, error.message)
       return ipcFailure(ErrorCodes.IPC_ERROR, 'Image illisible ou trop grande. Limite de 16 mégapixels.')
     } finally {
       processingImage = false
-      if (temp) await rm(temp, {recursive:true,force:true}).catch(() => logger.warn('Image cleanup failed'))
     }
   })
 
@@ -906,8 +925,8 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
     try {
       dir = await mkdtemp(join(app.getPath('temp'), 'scpt-voice-'))
       const resource = join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'resources', 'kokoro')
-      const audio = await new SpokenVoiceAdapter(new KokoroGenerationAdapter(dir, resource), getAllPreferences().speech ?? defaultSpeech).generate({
-        ...parsed.data, signal: AbortSignal.timeout(90000)
+      const audio = await new SpokenVoiceAdapter(new KokoroGenerationAdapter(dir, resource, personalVoicePath()), getAllPreferences().speech ?? defaultSpeech).generate({
+        ...parsed.data, signal: AbortSignal.timeout(180000)
       })
       return ipcSuccess(new Uint8Array(await readFile(join(dir, audio.cheminRelatif))))
     } catch {
@@ -937,11 +956,11 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
       if (parsed.data.synchronizeScenes) {
         if (!isKokoroVoice(voixId)) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'La synchronisation par scène utilise Kokoro.')
         const sequence = await getSceneRepo(projectId).loadSequence(ProjetAudiovisuelId.from(projectId))
-        scenes = sequence.map(scene => ({id:scene.id.value,text:scene.narrationTexte?.trim() ?? '',atelier:scene.type==='texte' && !!scene.texteAffiche?.startsWith('SCPT-LAB/1 ')}))
+        scenes = sequence.map(scene => ({id:scene.id.value,text:scene.narrationTexte?.trim() ?? '',atelier:scene.type==='texte' && /^SCPT-(?:LAB|VISUEL)\/1 /u.test(scene.texteAffiche ?? '')}))
         if (!scenes.length || scenes.some(scene => !scene.text) || scenes.map(scene => scene.text).join('\n\n') !== texte.trim()) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Toutes les scènes doivent avoir une narration enregistrée ; reprenez le texte des scènes.')
       }
       if(scenes)voicePlan=splitForVoice(scenes,parsed.data.rhythm)
-      const updated = await new GenerateNarrationUseCase(narrationRepo, new SpokenVoiceAdapter(isKokoroVoice(voixId) ? new KokoroGenerationAdapter(manifestService.getProjectDir(projectId), join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'resources', 'kokoro')) : getPiperAdapter(projectId), getAllPreferences().speech ?? defaultSpeech)).execute({
+      const updated = await new GenerateNarrationUseCase(narrationRepo, new SpokenVoiceAdapter(isKokoroVoice(voixId) ? new KokoroGenerationAdapter(manifestService.getProjectDir(projectId), join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'resources', 'kokoro'), personalVoicePath()) : getPiperAdapter(projectId), getAllPreferences().speech ?? defaultSpeech)).execute({
         track,
         texte,
         voixId,
@@ -955,6 +974,7 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Échec de génération de narration'
       const controlled: Record<string, string> = {
+        VOICE_NOT_RECORDED: 'Enregistrez d’abord votre voix avec « Créer ma voix ».',
         KOKORO_NOT_FOUND: 'Le modèle vocal Kokoro est absent. Réinstallez SCPT ou choisissez une autre voix.',
         KOKORO_GENERATION_ERROR: 'La voix Kokoro n’a pas pu être générée. Réessayez avec un texte plus court ou une autre voix.',
         EMPTY_TEXT: 'Le texte de narration est vide.',
@@ -1115,7 +1135,10 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
       if (!parsed.success) return ipcFailure(ErrorCodes.VALIDATION_ERROR, 'Paramètres de synchronisation invalides')
       const updated = await new SynchronizeSubtitlesUseCase(
         getSubtitleRepo(parsed.data.projectId),
-        getNarrationRepo(parsed.data.projectId)
+        getNarrationRepo(parsed.data.projectId),
+        async () => (await getSceneRepo(parsed.data.projectId).loadSequence(ProjetAudiovisuelId.from(parsed.data.projectId))).map(scene => ({
+          texte: scene.narrationTexte ?? '', dureeMs: scene.dureeMs, partMs: storedPartMs(scene.texteAffiche)
+        }))
       ).execute(parsed.data.projectId, parsed.data.langue)
       return ipcSuccess(serializeSubtitles(updated))
     } catch (error) {

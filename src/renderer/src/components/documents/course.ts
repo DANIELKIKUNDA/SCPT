@@ -1,4 +1,5 @@
 import {chapterPrefix,type Chapter} from '../../../../remotion/scenes/chapter'
+import {detect,encodeVisuel,model,suggestFor,visuelNarration,type Visuel} from '../../../../remotion/scenes/visuel'
 import {direct} from './direction'
 import {analyse,type Visual} from './insights'
 import {estimate,heading} from './storyboard'
@@ -8,15 +9,16 @@ import {equation,encodeLesson} from '../../../../remotion/scenes/lesson'
 export type Draft={
   chapter?:Omit<Chapter,'body'>;synthetic?:boolean
   origin:string;source:string;title:string;screen:string;voice:string;seconds:number
-  visual?:Visual;lab?:Lab;animate:boolean;reason?:string
+  visual?:Visual;lab?:Lab;visuel?:Visuel;animate:boolean;reason?:string
 }
 export function duration(item:Draft,pace:number){
-  return Math.max(estimate(item.voice,pace),item.animate?(item.visual?.duration??(item.lab?12:4)):4)
+  return Math.max(estimate(item.voice,pace),item.animate?(item.visual?.duration??(item.lab?12:item.visuel?8:4)):4)
 }
 export function output(row:Draft){
   if(row.chapter)return chapterPrefix+JSON.stringify({...row.chapter,body:row.screen.trim()})
   if(!row.animate)return row.screen.trim()
   if(row.lab)return marker+JSON.stringify({...row.lab,seconds:row.seconds})
+  if(row.visuel)return encodeVisuel(row.visuel)
   if(row.visual?.lesson){
     return encodeLesson({...row.visual.lesson,seconds:row.seconds})
   }
@@ -44,10 +46,10 @@ function program(text:string,issue?:(why:string)=>void){
 }
 function blocks(text:string){
   const result:string[]=[]
-  for(const raw of text.replace(/\r\n?/gu,'\n').split(/\n\s*\n/gu)){
+  for(const raw of text.replace(/\r\n?/gu,'\n').replace(/\n(?=\d{1,3}\s*[.)]\s[^\n]+(?:\n(?![A-F]\s*[.)]\s)[^\n]*){0,6}\nA\s*[.)]\s)/gu,'\n\n').split(/\n\s*\n/gu)){
     const part=raw.trim()
     if(!part)continue
-    if(part.length<=1600&&(program(part)||direct(part)?.lab||analyse(part).visual||/^(?:int |let |const |java(?:script)?\b|python\b)|\bprint\(/imu.test(part))){
+    if(part.length<=4000&&(detect(part)?.visuel||part.length<=1600&&program(part)||part.length<=1600&&direct(part)?.lab||part.length<=1600&&analyse(part).visual)||part.length<=1600&&(program(part)||direct(part)?.lab||analyse(part).visual||/^(?:int |let |const |java(?:script)?\b|python\b)|\bprint\(/imu.test(part))){
       result.push(part)
       continue
     }
@@ -69,22 +71,34 @@ function blocks(text:string){
   }
   return result
 }
+/** Un chapitre entier. Le rendu calcule ensuite la vidéo par petits blocs, quelle que soit sa longueur. */
+export const courseLimit=80
 export function compose(pages:{origin:string;text:string}[],pace:number,short:boolean){
-  if(pages.length>30||pages.reduce((n,p)=>n+p.text.length,0)>60000)throw Error('Choisissez au maximum 30 passages et 60 000 caractères.')
+  if(pages.length>courseLimit||pages.reduce((n,p)=>n+p.text.length,0)>150000)throw Error('Choisissez au maximum '+courseLimit+' passages et 150 000 caractères.')
   const rows:Draft[]=[]
+  const drawn=new Set<string>()
   for(const page of pages){
     for(const source of blocks(page.text)){
-      if(rows.length>=30)throw Error('Plus de 30 scènes. Sélectionnez une partie du cours.')
+      if(rows.length>=courseLimit)throw Error('Plus de '+courseLimit+' scènes. Sélectionnez une partie du chapitre.')
       if(source.length>20000||/^SCPT-/u.test(source))throw Error('Vérifiez le texte source ou divisez le passage.')
+      const found=detect(source)
+      if(found?.visuel){
+        const {visuel}=found
+        drawn.add(visuel.kind+'|'+model(visuel.kind,visuel.source).title)
+        const item:Draft={origin:page.origin,source,title:model(visuel.kind,visuel.source).title.slice(0,80),screen:source,voice:visuelNarration(visuel),visuel,animate:true,seconds:8}
+        item.seconds=duration(item,pace)
+        rows.push(item)
+        continue
+      }
       const label=rubric.exec(source)
       const body=source.slice(label?.[0].length??0).trim()||source
       const option=direct(source)??(label?direct(body):undefined)
-      let issue=''
+      let issue=found?.issue??''
       const lab=program(source,why=>{issue=why})??option?.lab
       const reading=analyse(source)
       const visual=lab?undefined:reading.visual??(label?analyse(body).visual:undefined)
       const sentences=body.split(/(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ])/u)
-      const screen=short&&!lab&&!visual&&sentences.length>1&&!/[=<>]/u.test(body)&&!body.includes('\n')?sentences[0]:source
+      const screen=short&&!lab&&!visual&&sentences.length>1&&!/[=<>]/u.test(body)&&!body.includes('\n')?sentences[0]:label&&!lab&&!visual&&body!==source?(/^(?!(?:log|ln|sin|cos|tan|lim)\b)(?:\p{Ll}{2,}\s|\p{Ll}['’])/u.test(body)?body.charAt(0).toUpperCase()+body.slice(1):body):source // Le titre affiche déjà « Définition ».
       const title=lab?topics[lab.id][0]:label?.[1]??(visual?visual.name:heading(source,rows.length===0))
       let voice=source
       if(lab)voice=guide(lab).join('\n')
@@ -95,6 +109,15 @@ export function compose(pages:{origin:string;text:string}[],pace:number,short:bo
       const row:Draft={reason:issue||option?.reason,origin:page.origin,source,title,screen,voice,lab,visual,animate:!!(visual||lab),seconds:4}
       row.seconds=duration(row,pace)
       rows.push(row)
+      const idea=lab||visual?null:suggestFor(source)
+      const name=idea?model(idea.kind,idea.source).title:''
+      if(idea&&!drawn.has(idea.kind+'|'+name)&&rows.length<courseLimit){
+        drawn.add(idea.kind+'|'+name)
+        const extra:Draft={origin:page.origin,source,synthetic:true,title:name.slice(0,80),screen:idea.source,voice:visuelNarration(idea),visuel:idea,animate:true,seconds:8,
+          reason:'Schéma ajouté d’après une notion citée dans le texte. Vérifiez qu’il convient ou retirez la scène.'}
+        extra.seconds=duration(extra,pace)
+        rows.push(extra)
+      }
     }
   }
   if(!rows.length)throw Error('Aucun texte lisible. Pour un document scanné, utilisez la reconnaissance de texte dans une scène.')

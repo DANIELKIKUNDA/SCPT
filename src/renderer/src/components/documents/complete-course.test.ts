@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest'
 import {readChapter,chapterPrefix,linesOf} from '../../../../remotion/scenes/chapter'
-import {compose,output,valid} from './course'
+import {compose,courseLimit,output,valid} from './course'
 import {completeCourse} from './complete-course'
 
 const info={name:'Électricité',goal:'Calculer le courant.',brand:'École A',summary:'',solve:true}
@@ -29,7 +29,7 @@ describe('Cours complet',()=>{
    expect(rows.at(-1)?.screen).toBe('d = v × t')
  })
  it('refuse les lots trop grands et un titre vide',()=>{
-   expect(()=>completeCourse(plan('Sujet\n\n'.repeat(29)),info,130)).toThrow()
+   expect(()=>completeCourse(plan('Sujet\n\n'.repeat(courseLimit+1)),info,130)).toThrow()
    expect(()=>completeCourse(plan('Sujet'),{...info,name:' '},130)).toThrow()
  })
  it('écarte une structure non valide et préserve les mots longs',()=>{

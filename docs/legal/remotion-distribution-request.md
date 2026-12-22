@@ -1,6 +1,8 @@
 # Demande de clarification — Remotion 4 dans SCPT
 
-**État : BLOCKED** pour la diffusion publique ; demande envoyée le 12 décembre 2026, en attente de réponse.
+**État : BLOCKED** pour la diffusion publique ; demande envoyée le 12 décembre 2026, réponse reçue le 14 décembre 2026.
+
+> Mise à jour : Remotion a confirmé la licence gratuite pour l’usage personnel de Remotion 4.x par Daniel, en tant que particulier. La réponse ne traite pas la distribution du studio compilé à d’autres personnes. Ce point reste ouvert.
 L'éditeur a confirmé le 11 décembre 2026 qu'il porte SCPT à titre personnel.
 La condition d'éligibilité « individual » de la licence gratuite est donc remplie
 pour son propre usage. Le point restant est la distribution du studio compilé.

@@ -343,7 +343,7 @@ describe('IPC Handlers (Phase 1 + Phase 2)', () => {
       if (result.ok) expect(result.data.titre).toBe('To Open')
     })
 
-    it('refuses a duplicate open without closing the first session', async () => {
+    it('gives the open project back to a reloaded window without a second session', async () => {
       const create = getHandler(IPC_CHANNELS.PROJECTS_CREATE)
       const created = await create!(null as never, {
         titre: 'Session', type: 'cours', objectif: 'Test', publicCible: 'Tous', langueSource: 'fr'
@@ -352,8 +352,7 @@ describe('IPC Handlers (Phase 1 + Phase 2)', () => {
       const open = getHandler(IPC_CHANNELS.PROJECTS_OPEN)
       const openOnce = () => open!(null as never, created.data.id)
       expect(await openOnce()).toMatchObject({ ok: true })
-      expect(await openOnce()).toMatchObject({ ok: false })
-      expect(await openOnce()).toMatchObject({ ok: false })
+      expect(await openOnce()).toMatchObject({ ok: true, data: { id: created.data.id, titre: 'Session' } })
     })
 
     it('returns error for missing project', async () => {

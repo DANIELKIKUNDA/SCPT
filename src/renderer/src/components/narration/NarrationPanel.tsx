@@ -1,13 +1,15 @@
 import type {Rhythm} from '../../../../shared/atelier-timing'
-import {decode,marker,guide} from '../../../../remotion/scenes/atelier'
+import { applySceneTiming } from '../../lib/scene-timing'
+import { decode, guide } from '../../../../remotion/scenes/atelier'
+import { decodeVisuel, model } from '../../../../remotion/scenes/visuel'
 import { VoiceSample } from './VoiceSample'
+import { MyVoice } from './MyVoice'
 import { ReadingSettings } from './ReadingSettings'
-import { voiceIds, isKokoroVoice, kokoroLabel } from '../../../../shared/narration-voices'
+import { voiceIds, isKokoroVoice, kokoroLabel, personalVoice } from '../../../../shared/narration-voices'
 import { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Import, Loader2, Mic2, Square } from 'lucide-react'
 import type { NarrationTrackDto, ProjectDto, SceneDto } from '../../../../shared/types/electron-api'
 import { saveEditor } from '../../stores/save-editor'
-import { useEditorStore } from '../../stores/editor-store'
 import { unwrapIpc } from '../../lib/ipc'
 import { NarrationWaveform } from './NarrationWaveform'
 
@@ -40,6 +42,7 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
     const saved = localStorage.getItem('scpt.voice')
     return voiceIds.find(id => id === saved) ?? 'fr_FR-kokoro-studio'
   })
+  const [recorded, setRecorded] = useState(false)
   const [rhythm,setRhythm]=useState<Rhythm>('original')
   const [fade,setFade]=useState(false)
   const [timing, setTiming] = useState<{ rhythm: Rhythm; takeId: string; source: string; values: NonNullable<NarrationTrackDto['sceneTimings']> } | null>(null)
@@ -101,15 +104,7 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
   }
 
   function applyTiming(){
-    if(!timing||timing.values.length!==scenes.length||timing.values.some((v,i)=>v.sceneId!==scenes[i].id))return
-    const store=useEditorStore.getState()
-    for(const [i,value] of timing.values.entries()){
-      const scene=scenes[i]
-      const lab=scene.type==='texte'?decode(scene.texteAffiche):null
-      const partMs=lab&&value.partMs?.length===guide(lab).length?value.partMs:undefined
-      const transition=fade?{type:'progressive' as const,durationMs:Math.min(timing.rhythm==='revision'?180:300,Math.floor(value.dureeMs/3))}:scene.transition
-      store.updateScene(scene.id,{transition,dureeMs:value.dureeMs,...(lab?{texteAffiche:marker+JSON.stringify({...lab,partMs})}:{})})
-    }
+    if(!timing||!applySceneTiming(scenes,timing.values,fade?timing.rhythm==='revision'?180:300:undefined))return
     setTiming(null)
     void saveEditor().catch(e=>setError(e instanceof Error?e.message:'Sauvegarde impossible'))
   }
@@ -191,11 +186,19 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
             localStorage.setItem('scpt.voice', event.target.value)
           }}>
             <option value="fr_FR-kokoro-studio">Siwis Studio — féminine, pauses pédagogiques</option>
+            {recorded && <option value={personalVoice}>Ma voix — enregistrée une fois</option>}
+            <option value="fr_FR-pocket-estelle">Estelle — féminine, naturelle (essai)</option>
+            <option value="fr_FR-pocket-fabien">Fabien — masculine, naturelle (essai)</option>
             <option value="fr_FR-kokoro-michael">Michael — masculine, accent anglais possible (essai)</option>
             <option value="fr_FR-kokoro-siwis">Kokoro — voix française douce</option><option value="fr_FR-siwis-medium">SIWIS — féminine (Piper)</option><option value="fr_FR-mls-claire">Voix claire — français</option><option value="fr_FR-mls-grave">Voix grave — français</option></select></label>
           <button className="text-button" onClick={() => { setText(suggestedText); setTextTouched(false) }}>Reprendre le texte des scènes</button>
           {working && <span className="narration-working"><Loader2 size={13} className="spin" /> Génération en cours…</span>}
         </div>
+        <MyVoice disabled={working} changed={(ready, select) => {
+          setRecorded(ready)
+          const next = ready ? select ? personalVoice : voiceId : voiceId === personalVoice ? 'fr_FR-kokoro-studio' : voiceId
+          if (next !== voiceId) { setVoiceId(next); localStorage.setItem('scpt.voice', next) }
+        }} />
         <ReadingSettings text={text} disabled={working} />
         {isKokoroVoice(voiceId) && !working && <VoiceSample key={voiceId} voiceId={voiceId} text={text} />}
         {error && <p className="narration-error" role="alert">{error}</p>}
@@ -207,7 +210,7 @@ export function NarrationPanel({ project, scenes, onTrackChange }: NarrationPane
           </select></label>
           {rhythm!=='original'&&<small>Après une question terminée par « ? », la voix laisse le temps de répondre.</small>}
           <button className="btn btn-sm" disabled={working} onClick={() => void generate(true)}>Générer avec minutage par scène</button></div>}
-        {timing && selectedTakeId === timing.takeId && timing.source === suggestedText && text===suggestedText && timing.values.length===scenes.length && timing.values.every((value,index) => value.sceneId === scenes[index]?.id) && <div className="narration-sync-review"><strong>Durées mesurées sur la voix générée</strong><span>{timing.values.length} scènes · {formatDuration(timing.values.reduce((sum,item) => sum + item.dureeMs,0))}</span><span>{timing.values.filter((v,i)=>{const lab=decode(scenes[i].texteAffiche);return lab&&v.partMs?.length===guide(lab).length}).length} atelier(s) avec repères internes</span>
+        {timing && selectedTakeId === timing.takeId && timing.source === suggestedText && text===suggestedText && timing.values.length===scenes.length && timing.values.every((value,index) => value.sceneId === scenes[index]?.id) && <div className="narration-sync-review"><strong>Durées mesurées sur la voix générée</strong><span>{timing.values.length} scènes · {formatDuration(timing.values.reduce((sum,item) => sum + item.dureeMs,0))}</span><span>{timing.values.filter((v,i)=>{const text=scenes[i].texteAffiche,lab=decode(text),visuel=lab?null:decodeVisuel(text);const count=lab?guide(lab).length:visuel?model(visuel.kind,visuel.source).steps.length:0;return count>0&&v.partMs?.length===count}).length} atelier(s) avec repères internes</span>
           <details style={{width:'100%'}}><summary>Voir le minutage de chaque scène</summary>
             <ol style={{maxHeight:180,overflow:'auto'}}>{timing.values.map((v,i)=><li key={v.sceneId}>{scenes[i].titre||'Scène '+(i+1)} · {formatDuration(v.dureeMs)} {v.partMs?.length?' · '+v.partMs.length+' étapes':''}</li>)}</ol>
           </details>

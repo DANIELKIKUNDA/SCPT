@@ -296,7 +296,7 @@ export function SubtitlePanel({
 
         <aside className="subtitle-add-card">
           <strong><Plus size={14} /> Nouveau segment</strong>
-          <textarea value={newText} onChange={(event) => setNewText(event.target.value)} rows={3} maxLength={85} placeholder="Texte du sous-titre" />
+          <textarea aria-label="Texte du nouveau sous-titre" value={newText} onChange={(event) => setNewText(event.target.value)} rows={3} maxLength={85} placeholder="Texte du sous-titre" />
           <div className="subtitle-add-times">
             <label>Début (s)<input value={newStart} onChange={(event) => setNewStart(event.target.value)} /></label>
             <label>Fin (s)<input value={newEnd} onChange={(event) => setNewEnd(event.target.value)} /></label>

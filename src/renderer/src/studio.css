@@ -58,3 +58,10 @@ dialog.route{width:min(840px,95vw);max-height:94vh;overflow:auto;background:radi
 .editor-workspace .route :focus-visible{outline:2px solid #ffe2ac}
 .editor-bottom .final-export-empty button,.editor-bottom .render-message button{margin-left:12px}
 @media(max-width:760px){.route-grid{grid-template-columns:1fr}.route-grid button{min-height:84px}.route footer,.route header{padding:14px}}
+.auto-produce{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 26px 16px;padding:14px 16px;border:1px solid #3a6f7d;border-radius:12px;background:#10384a}
+.auto-produce>div{flex:1 1 260px}.auto-produce strong{display:block;font-size:16px;color:#fff}.auto-produce small{color:#c6dbe8;font-size:13px}
+.auto-produce :is(select,button){font:inherit;font-size:14px;font-weight:600;color:#f1f8ff;background:#0d2135;border:1px solid #4d6a84;border-radius:8px;padding:9px 12px;display:inline-flex;align-items:center;gap:7px}
+.auto-produce button{cursor:pointer}.auto-produce button:disabled{opacity:.5;cursor:default}
+.auto-produce .auto-start{background:#62ebcf;border-color:transparent;color:#032e38}
+.route .auto-produce p{flex:1 1 100%;margin:0;padding:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:#fff}
+.auto-produce progress{flex:1;min-width:140px;accent-color:#62ebcf}

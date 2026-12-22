@@ -2,6 +2,8 @@ import {readChapter} from './chapter'
 import {ChapterSlide} from './ChapterSlide'
 import {decode} from './atelier'
 import {AtelierSlide} from './AtelierSlide'
+import {decodeVisuel} from './visuel'
+import {VisuelSlide} from './VisuelSlide'
 import { LessonSlide } from './LessonSlide'
 import { readLesson } from './lesson'
 import { readMotion } from './mru'
@@ -41,6 +43,16 @@ export function SceneRenderer({ scene, theme, durationInFrames, reduceMotion, de
         content=<div style={{position:'absolute',inset:0,background:'#081b2e'}}>
           <div style={{position:'absolute',top:safe?.top??'4%',left:safe?.left??'4%',right:safe?.right??'4%',bottom:'16%'}}>
             <ChapterSlide chapter={chapter} title={scene.titre||chapter.role} progress={frame/Math.max(1,durationInFrames-1)} portrait={declination.format!=='HORIZONTAL_16_9'} reduced={reduceMotion}/>
+          </div>
+        </div>
+        break
+      }
+      const visuel=decodeVisuel(scene.texteAffiche)
+      if(visuel){
+        const safe=declination.safeZone
+        content=<div style={{position:'absolute',inset:0,background:'#071827'}}>
+          <div style={{position:'absolute',top:safe?.top??'4%',left:safe?.left??'4%',right:safe?.right??'4%',bottom:'13%'}}>
+            <VisuelSlide visuel={visuel} p={durationInFrames<=1?1:frame/(durationInFrames-1)} reduced={reduceMotion} portrait={declination.format!=='HORIZONTAL_16_9'}/>
           </div>
         </div>
         break

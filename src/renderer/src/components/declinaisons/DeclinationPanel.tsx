@@ -287,6 +287,7 @@ export function DeclinationPanel({
                 <span>La source reste intacte ; cette adaptation ne vaut que pour ce format.</span>
               </div>
               <select
+                aria-label="Disposition de la scène pour ce format"
                 value={layoutOverride}
                 onChange={(event) => setLayoutOverride(event.target.value as 'auto' | SceneLayoutDto)}
                 disabled={selected.pretPourRendu}
@@ -298,6 +299,7 @@ export function DeclinationPanel({
                 <option value="split-right">Partagée droite</option>
               </select>
               <input
+                aria-label="Couleur de fond pour ce format"
                 value={backgroundOverride}
                 onChange={(event) => setBackgroundOverride(event.target.value)}
                 placeholder="Fond optionnel, ex. #0b1020"

@@ -182,7 +182,7 @@ export function EditorWorkspace({ courseStart, initial, project, reduceMotion, o
             <ChevronLeft size={16} /> Projets
           </button>
           <div className="project-heading">
-            <strong>{project.titre}</strong>
+            <strong title={project.titre}>{project.titre}</strong>
             <span>{project.type} · {project.langueSource.toUpperCase()}</span>
           </div>
         </div>
@@ -213,12 +213,12 @@ export function EditorWorkspace({ courseStart, initial, project, reduceMotion, o
       {error && <div className="editor-error" role="alert">{error}</div>}
 
       <main className={scenes.length?'editor-layout':'editor-layout starting'}>
-        <aside className="editor-left"><SceneList courseStart={courseStart} name={project.titre} goal={project.objectif} initial={initial} reduced={reduceMotion} /></aside>
+        <aside className="editor-left"><SceneList refreshMedia={loadMedias} courseStart={courseStart} name={project.titre} goal={project.objectif} initial={initial} reduced={reduceMotion} /></aside>
         <section className="editor-center"><PreviewPanel medias={medias} reduceMotion={reduceMotion} subtitles={subtitleTrack} showSubtitles={showSubtitles} declination={selectedDeclinaison} /></section>
         <aside className="editor-right"><SceneProperties refreshMedia={loadMedias} /></aside>
         <section className="editor-bottom">
           <div className="production-tools-heading">
-            <div style={{display:'flex',gap:8}}><ProductionGuide project={project} go={go}/><QualityReviewDialog project={project} go={go}/></div>
+            <div style={{display:'flex',gap:8}}><ProductionGuide project={project} go={go} refreshed={() => { void loadMedias(); void loadSubtitles(); void loadDeclinaisons(); setSourceRevision(value => value + 1) }}/><QualityReviewDialog project={project} go={go}/></div>
             <div>
               <button className="btn btn-sm" onClick={() => {setGuideVisible(!guideVisible);localStorage.setItem('scpt:guide',guideVisible?'off':'on')}} aria-pressed={guideVisible}>Assistant</button>
               {!toolsExpanded&&<button className="btn btn-sm" aria-pressed={editing} onClick={()=>setEditing(!editing)}>{editing?'Vue partagée':'Agrandir le montage'}</button>}

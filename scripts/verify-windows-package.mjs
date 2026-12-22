@@ -48,6 +48,8 @@ if (!process.argv.includes('--config-only')) {
     'resources/kokoro/worker.cjs', 'resources/kokoro/model/model.int8.onnx', 'resources/kokoro/model/voices.bin',
     'resources/kokoro/model/tokens.txt', 'resources/kokoro/model/LICENSE', 'resources/kokoro/runtime/sherpa-onnx.node',
     'resources/kokoro/runtime/onnxruntime.dll', 'resources/kokoro/runtime/sherpa-onnx-c-api.dll',
+    ...['lm_main.int8.onnx','lm_flow.int8.onnx','encoder.onnx','decoder.int8.onnx','text_conditioner.onnx','vocab.json','token_scores.json'].map(file => 'resources/kokoro/pocket/' + file),
+    'resources/kokoro/pocket-voices/estelle.wav', 'resources/kokoro/pocket-voices/fabien.wav', 'resources/kokoro/POCKET-SOURCES.md',
     'resources/voices/fr/fr_FR-mls-medium/LICENSE-CC-BY-4.0.txt',
     'app.asar.unpacked/node_modules/ffmpeg-static/ffmpeg.exe',
     'app.asar.unpacked/node_modules/@remotion/compositor-win32-x64-msvc/remotion.exe',

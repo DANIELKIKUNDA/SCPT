@@ -1,5 +1,5 @@
 import {productionLane,economy} from '../rendering/eco'
-import { isKokoroVoice } from '../../../../shared/narration-voices'
+import { isKokoroVoice, personalVoice } from '../../../../shared/narration-voices'
 import { createHash } from 'node:crypto'
 import { createReadStream, existsSync } from 'node:fs'
 import { mkdir, rename, rm } from 'node:fs/promises'
@@ -12,11 +12,13 @@ import type { GenerateVoiceInput, GeneratedVoiceFile, GenerationVoixPort } from 
 
 const queue = economy().compact?productionLane:new PQueue({ concurrency: 1 })
 export class KokoroGenerationAdapter implements GenerationVoixPort {
-  constructor(private readonly projectDir: string, private readonly resourceDir: string) {}
+  constructor(private readonly projectDir: string, private readonly resourceDir: string, private readonly personalPath?: string) {}
   async generate(input: GenerateVoiceInput): Promise<GeneratedVoiceFile> {
     if (!input.texte.trim()) throw new Error('EMPTY_TEXT')
     const worker = join(this.resourceDir, 'worker.cjs')
     if (!isKokoroVoice(input.voixId) || !existsSync(worker) || !existsSync(join(this.resourceDir,'runtime','sherpa-onnx.node'))) throw new Error('KOKORO_NOT_FOUND')
+    if (input.voixId === personalVoice && !(this.personalPath && existsSync(this.personalPath))) throw new Error('VOICE_NOT_RECORDED')
+    if (input.voixId.includes('-pocket-') && !existsSync(join(this.resourceDir,'pocket','lm_main.int8.onnx'))) throw new Error('KOKORO_NOT_FOUND')
     const result = await queue.add(async () => {
       if (input.signal?.aborted) throw new Error('NARRATION_CANCELLED')
       const temporaryDir = join(this.projectDir, 'audio', 'temp')
@@ -27,7 +29,7 @@ export class KokoroGenerationAdapter implements GenerationVoixPort {
       try {
         const generated = await execa(process.execPath,[worker], {
           env:{ ELECTRON_RUN_AS_NODE:'1', SCPT_ECO_8GB:economy().compact?'1':'0' }, shell:false, cwd:this.resourceDir,
-          input:JSON.stringify({voiceId:input.voixId,text:input.texte,output,scenes:input.scenes}), cancelSignal:input.signal, timeout: 30*60*1000,
+          input:JSON.stringify({voiceId:input.voixId,text:input.texte,output,scenes:input.scenes,...(input.voixId===personalVoice?{reference:this.personalPath}:{})}), cancelSignal:input.signal, timeout: Math.min(4*3600_000,30*60_000+input.texte.length*150), // Un chapitre entier peut demander plus d’une heure sur un poste lent. Le cache permet de reprendre.
           windowsHide:true, stdout:'pipe', stderr:'ignore'
         })
         const metadata=await parseFile(output)

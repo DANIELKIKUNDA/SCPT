@@ -1,13 +1,16 @@
-name: SCPT V2 Phase 20.2 personal Windows build
+name: SCPT V2 Phase 20.3 personal Windows build
 on:
   push:
-    branches: [delivery/v2-phase20-qualite-9a237f11]
+    branches: [delivery/v2-phase20-3-lecture]
     paths:
       - .github/workflows/v2-phase16-validation.yml
       - scripts/phase16-electron-e2e.cjs
       - scripts/phase16-fixtures.py
       - scripts/phase20-memory.ps1
       - resources/kokoro/worker.cjs
+      - scripts/robot-parcours.cjs
+      - scripts/voice-check.cjs
+      - scripts/prepare-kokoro-resources.mjs
       - package.json
       - src/**
 permissions:
@@ -15,7 +18,7 @@ permissions:
 jobs:
   installed:
     runs-on: windows-latest
-    timeout-minutes: 130
+    timeout-minutes: 200
     permissions:
       contents: write # Draft release only.
     steps:
@@ -38,14 +41,15 @@ jobs:
       - run: pnpm test
       - run: pnpm package:win
       - run: pnpm verify:win-package
+      - run: node scripts/voice-check.cjs dist/win-unpacked/resources/resources/kokoro dist/phase16/voix
       - run: python -m pip install python-docx==1.2.0 python-pptx==1.0.2 reportlab==4.4.3 Pillow==11.3.0
       - run: python scripts/phase16-fixtures.py dist/phase16/cours
       - uses: actions/checkout@v4
         with:
-          ref: 9a237f111436522e4aedc73065d28984a30d9eea
+          ref: 23cf4f829c01f4a73358c2da03d174d36b59d120
           path: baseline16
           persist-credentials: false
-      - name: Rebuild phase 20.1 from frozen source
+      - name: Rebuild phase 20.2 from frozen source
         working-directory: baseline16
         shell: pwsh
         run: |
@@ -53,13 +57,13 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           pnpm package:win
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Install phase 20.1, update in place and reopen the project
+      - name: Install phase 20.2, update in place and reopen the project
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $setup = Get-Item "dist/SCPT V2 Preview Setup $version.exe"
-          $previous = Get-Item "baseline16/dist/SCPT V2 Preview Setup 2.0.0-alpha.21.exe"
+          $previous = Get-Item "baseline16/dist/SCPT V2 Preview Setup 2.0.0-alpha.22.exe"
           function Install-ScptPreview($installer) {
             $process = Start-Process $installer.FullName -ArgumentList '/S /currentuser' -Wait -PassThru
             if ($process.ExitCode) { throw "Installation failed $($process.ExitCode)" }
@@ -73,14 +77,14 @@ jobs:
           }
           Install-ScptPreview $previous
           $before = Read-ScptPreview
-          node scripts/preview-upgrade.cjs before $before.Path '2.0.0-alpha.21' dist/phase16/proof
-          if ($LASTEXITCODE) { throw 'Project creation on phase 20.1 failed' }
+          node scripts/preview-upgrade.cjs before $before.Path '2.0.0-alpha.22' dist/phase16/proof
+          if ($LASTEXITCODE) { throw 'Project creation on phase 20.2 failed' }
           Install-ScptPreview $setup
           $after = Read-ScptPreview
           if ($after.Id -ne $before.Id -or $after.Path -ne $before.Path) { throw 'Registration or path changed' }
           Write-Host "PASS same NSIS key $($after.Id) and one V2 installation at $($after.Path)"
           node scripts/preview-upgrade.cjs after $after.Path $version dist/phase16/proof
-          if ($LASTEXITCODE) { throw 'Project reopen on phase 20.2 failed' }
+          if ($LASTEXITCODE) { throw 'Project reopen on phase 20.3 failed' }
           $env:SCPT_E2E_EXECUTABLE = $after.Path
           $install = Split-Path $after.Path
           $env:SCPT_PROGRAMS = '0'
@@ -90,6 +94,10 @@ jobs:
           try {
             pwsh -NoProfile -File scripts/phase20-memory.ps1
             if ($LASTEXITCODE) { throw "Parcours Electron en échec" }
+            $env:SCPT_EXE = $after.Path
+            $env:ROBOT_TAILLES = '1366x768'
+            node scripts/robot-parcours.cjs dist/phase16/robot
+            if ($LASTEXITCODE) { throw "Robot de contrôle interrompu" }
           } finally {
             $uninstaller = Get-ChildItem $install -Filter 'Uninstall*.exe' | Select-Object -First 1
             if (!$uninstaller) { throw "Désinstalleur introuvable" }
@@ -103,6 +111,7 @@ jobs:
           path: |
             dist/phase16/proof/*.png
             dist/phase16/proof/controle-qualite.html
+            dist/phase16/robot
           retention-days: 5
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
@@ -125,7 +134,7 @@ jobs:
           $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
           Write-Host "SETUP-SHA256 $hash BYTES $((Get-Item $setup).Length)"
           Set-Content dist/notes.md "Brouillon prive. Ne pas publier. SHA-256 de l'installateur : $hash"
-          gh release create "v$version" $setup dist/Cours-de-test.mp4 dist/phase16/proof/controle-qualite.html --draft --prerelease --target $env:GITHUB_SHA --title "SCPT V2 Preview $version" --notes-file dist/notes.md
+          gh release create "v$version" $setup dist/Cours-de-test.mp4 dist/phase16/proof/controle-qualite.html dist/phase16/voix/voix-estelle.wav dist/phase16/voix/voix-fabien.wav --draft --prerelease --target $env:GITHUB_SHA --title "SCPT V2 Preview $version" --notes-file dist/notes.md
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:

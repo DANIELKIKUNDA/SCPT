@@ -26,8 +26,11 @@ export async function normalizePicture(bytes: Uint8Array) {
     .png()
     .toBuffer()
 }
+export function pictureName(source: string) {
+  return source.replace(/[^\p{L}\p{N} ._-]/gu, '_').slice(0, 112).trim() + '.png'
+}
 export function sourceName(source: string) {
-  return 'Extrait-' + source.replace(/[^\p{L}\p{N} ._-]/gu, '_').slice(0, 112) + '.png'
+  return pictureName('Extrait-' + source.slice(0, 112))
 }
 // Preprocess a copy only. Keep the colour illustration intact for the lesson.
 export async function prepareScan(image: Buffer) {

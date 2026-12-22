@@ -97,7 +97,7 @@ export class RemotionRenderAdapter implements MoteurRenduPort {
         await renderCheckpointed({
           directory: request.checkpointDir,
           seconds:profile.compact?10:20,
-          fingerprint: JSON.stringify(['v2-20.3-texte',profile.seconds,Array.from(request.images??[],([id,item])=>[id,item.digest]), request.compositionId, composition, request.inputProps]),
+          fingerprint: JSON.stringify(['v2-20.3-visuels',profile.seconds,Array.from(request.images??[],([id,item])=>[id,item.digest]), request.compositionId, composition, request.inputProps]),
           frames: composition.durationInFrames,
           spec: { width: composition.width, height: composition.height, fps: composition.fps },
           output: request.outputPath,

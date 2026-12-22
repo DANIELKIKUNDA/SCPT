@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatSrt, formatVtt } from '../subtitle-format'
-import { splitSubtitleText, synchronizeTextToDuration } from '../subtitle-synchronizer'
+import { splitSubtitleText, synchronizeTextToDuration, synchronizeScenes, storedPartMs } from '../subtitle-synchronizer'
 import type { SegmentSousTitre } from '../../../domain/aggregates/piste-sous-titres'
 
 const segments: SegmentSousTitre[] = [
@@ -61,5 +61,21 @@ describe('subtitle export formatting', () => {
   it('escapes VTT cue markup characters without losing accents', () => {
     const vtt = formatVtt(segments)
     expect(vtt).toContain('Énergie &amp; sécurité &lt;priorité&gt;')
+  })
+})
+
+describe('sous-titres calés sur les scènes', () => {
+  const scenes = [{ texte: 'Combien vaut deux plus deux ?', dureeMs: 5000 }, { texte: 'Calculons.\nLe résultat est quatre.', dureeMs: 9000, partMs: [2000, 7000] }]
+  const text = scenes.map(s => s.texte).join('\n\n')
+  it('garde chaque phrase dans sa scène et dans son étape malgré des pauses inégales', () => {
+    expect(synchronizeScenes(scenes, text, 14000)!.map(s => [s.debutMs, s.finMs, s.texte])).toEqual([[0, 5000, 'Combien vaut deux plus deux ?'], [5000, 7000, 'Calculons.'], [7000, 14000, 'Le résultat est quatre.']])
+  })
+  it('laisse la répartition globale si la voix ne correspond pas aux scènes', () => {
+    expect(synchronizeScenes(scenes, text + ' Fin.', 14000)).toBeNull()
+    expect(synchronizeScenes(scenes, text, 20000)).toBeNull()
+  })
+  it('lit les repères des scènes animées', () => {
+    expect(storedPartMs('SCPT-VISUEL/1 {"kind":"atome","partMs":[100,200]}')).toEqual([100, 200])
+    expect(storedPartMs('SCPT-LAB/1 {cassé}')).toBeUndefined(); expect(storedPartMs('Texte')).toBeUndefined()
   })
 })

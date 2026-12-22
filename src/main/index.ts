@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url'
 import { join } from 'path'
 import { logger } from './logging/logger'
 import { configureCSP } from './security/csp'
+import { configurePermissions } from './security/permissions'
 import { registerIpcHandlers } from './ipc/handlers'
 import { registerMediaProtocol, registerMediaScheme } from './protocols/media-protocol'
 
@@ -88,10 +89,13 @@ function createWindow(): void {
   logger.info({ isDev: !app.isPackaged }, 'Window created')
 }
 
+// Les messages du navigateur intégré (champ à remplir, par exemple) suivent la langue de l’application.
+app.commandLine.appendSwitch('lang', 'fr')
 app.whenReady().then(() => {
   if (process.platform === 'win32') app.setAppUserModelId(WINDOWS_APP_USER_MODEL_ID)
   logger.info('Electron app ready')
   configureCSP(!app.isPackaged)
+  configurePermissions()
   registerMediaProtocol()
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'Fichier', submenu: [

@@ -467,7 +467,7 @@ async function run() {
     await shot('22-derniere-scene')
     console.log('PASS recommandations, correction, modèle et texte conservés après réouverture')
     console.log('PASS scénario, ordre, réouverture, sources')
-    await page.locator('.vt-open').click()
+    await page.getByRole('button',{name:/^(✦ Ateliers|Explorer les ateliers)/}).click()
     const lab=page.getByRole('dialog',{name:'Ateliers Volcano Tech'})
     await lab.locator('nav button').filter({hasText:/Programmation\s*Java/}).first().click()
     const codeField=lab.getByLabel('Extrait à exécuter')
@@ -504,7 +504,7 @@ async function run() {
     await page.locator('#projects .project-list').getByText('Cours interdisciplinaire',{exact:true}).waitFor()
     await page.getByRole('button',{name:/Ouvrir/}).first().click()
     await scenes.nth(5).click()
-    await page.locator('.vt-open').click()
+    await page.getByRole('button',{name:/^(✦ Ateliers|Explorer les ateliers)/}).click()
     await lab.getByRole('button',{name:'Modifier cette scène'}).waitFor()
     await lab.getByRole('img',{name:'Cycle à quatre temps'}).waitFor()
     assert.ok((await lab.locator('svg').textContent()).includes('Du carburant au mouvement'))
@@ -535,7 +535,7 @@ async function run() {
     await page.getByRole('button', { name: /Créer et ouvrir/ }).click()
 
     for(const [idx,subject] of ['Cycle à quatre temps','Java','Cylindrée unitaire','Engrenages','Charge décentrée','Transformateur','Addition binaire','Presse hydraulique'].entries()){
-      if(idx)await page.locator('.vt-open').click()
+      if(idx)await page.getByRole('button',{name:/^(✦ Ateliers|Explorer les ateliers)/}).click()
       else await lab.getByRole('img',{name:'Cycle à quatre temps'}).waitFor()
       await lab.locator('nav button').filter({hasText:subject==='Java'?/Programmation\s*Java$/:subject}).first().click()
       if(idx===3){
@@ -561,7 +561,7 @@ async function run() {
     await applyTimes.click()
     await page.locator('.save-status.saved').waitFor()
     await scenes.first().click()
-    await page.locator('.vt-open').click()
+    await page.getByRole('button',{name:/^(✦ Ateliers|Explorer les ateliers)/}).click()
     await lab.getByText(/Repères mesurés/).waitFor()
     await lab.getByRole('button',{name:/^Compression ·/}).click()
     assert.ok((await lab.locator('svg').textContent()).includes('Temps 2 / 4'))

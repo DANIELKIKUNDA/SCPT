@@ -15,3 +15,11 @@ dialog.reading-dialog{color-scheme:dark}
 .reading-body .reading-text{background:#10273c;border:1px solid #294761;border-radius:8px;padding:10px 12px}
 .reading-dialog button:disabled{opacity:.5;cursor:default}
 @media(max-width:760px){.reading-grid{grid-template-columns:1fr}.reading-body{padding:0 14px 12px}}
+
+.voice-record{display:flex;align-items:center;gap:14px;margin:14px 0}
+.voice-record meter{flex:1;height:14px}
+.voice-record span{min-width:48px}
+dialog.reading-dialog .btn:hover:not(:disabled){background:#22496a;border-color:#62ebcf;color:#fff}
+dialog.reading-dialog .btn-primary,dialog.reading-dialog .btn-primary:hover:not(:disabled){background:#62ebcf;border-color:#62ebcf;color:#052735}
+dialog.reading-dialog .btn-warn,dialog.reading-dialog .btn-warn:hover:not(:disabled){background:#ffb454;border-color:#ffb454;color:#2b1700}
+.reading-body>.btn{margin:8px 0}

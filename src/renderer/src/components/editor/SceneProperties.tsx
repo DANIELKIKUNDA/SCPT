@@ -1,5 +1,6 @@
 import {readChapter,chapterPrefix} from '../../../../remotion/scenes/chapter'
 import {decode,topics} from '../../../../remotion/scenes/atelier'
+import {decodeVisuel,model} from '../../../../remotion/scenes/visuel'
 import { readLesson } from '../../../../remotion/scenes/lesson'
 import { MotionEditor } from './MotionEditor'
 import { readMotion } from '../../../../remotion/scenes/mru'
@@ -139,7 +140,8 @@ export function SceneProperties({refreshMedia}: { refreshMedia?: () => Promise<v
   const lesson = selectedScene.type === 'texte' ? readLesson(selectedScene.texteAffiche) : null
   const lab=selectedScene.type==='texte'?decode(selectedScene.texteAffiche):null
   const chapter=selectedScene.type==='texte'?readChapter(selectedScene.texteAffiche):null
-  const hasModel = !!chapter || !!lab || !!lesson || (selectedScene.type === 'texte' && !!readMotion(selectedScene.texteAffiche))
+  const visuel=selectedScene.type==='texte'?decodeVisuel(selectedScene.texteAffiche):null
+  const hasModel = !!visuel || !!chapter || !!lab || !!lesson || (selectedScene.type === 'texte' && !!readMotion(selectedScene.texteAffiche))
   const visibleTextLabel = selectedScene.type === 'formule'
     ? 'Formule mathématique'
     : selectedScene.type === 'diagramme'
@@ -163,11 +165,11 @@ export function SceneProperties({refreshMedia}: { refreshMedia?: () => Promise<v
       <div className="scene-type-picker"><label>Type de scène<select aria-label="Type de scène" disabled={hasModel} value={selectedScene.type} onChange={(event) => updateScene(selectedScene.id, { type: event.target.value as SceneTypeDto })}>
         <option value="texte">Texte</option><option value="formule">Formule mathématique</option><option value="image">Image</option><option value="diagramme">Diagramme</option><option value="code">Code</option>
       </select></label><small>{hasModel ? 'Retirez le modèle pour changer de type.' : 'Changez le type sans perdre le titre, la durée, la narration ou le contenu.'}</small></div>
-      {selectedScene.type === 'texte' && !lab && !chapter && <MotionEditor key={'mru-'+selectedScene.id} text={selectedScene.texteAffiche ?? null}
+      {selectedScene.type === 'texte' && !lab && !chapter && !visuel && <MotionEditor key={'mru-'+selectedScene.id} text={selectedScene.texteAffiche ?? null}
         apply={(texteAffiche, dureeMs) => updateScene(selectedScene.id, { texteAffiche, dureeMs, transition: { type: 'none', durationMs: 0 } })}/>}
       {chapter&&<label className="scene-model-field">Texte du carton<textarea maxLength={260} value={chapter.body} onChange={event=>updateScene(selectedScene.id,{texteAffiche:chapterPrefix+JSON.stringify({...chapter,body:event.target.value})})}/></label>}
-      {hasModel && <div className="scene-model-info"><p>{chapter?chapter.role+' · '+chapter.brand:null}</p><p>{lab ? topics[lab.id][0]+' · Modifier dans Ateliers' : lesson ? lesson.format + ' · ' + lesson.lines[0] : chapter?null:selectedScene.texteAffiche}</p>
-        <button type="button" className="btn btn-ghost" onClick={() => updateScene(selectedScene.id, { texteAffiche: chapter?.body??null })}>Retirer le modèle</button>
+      {hasModel && <div className="scene-model-info"><p>{chapter?chapter.role+' · '+chapter.brand:null}</p><p>{visuel ? model(visuel.kind,visuel.source).title+' · Modifier dans Visuels par matière' : lab ? topics[lab.id][0]+' · Modifier dans Ateliers' : lesson ? lesson.format + ' · ' + lesson.lines[0] : chapter?null:selectedScene.texteAffiche}</p>
+        <button type="button" className="btn btn-ghost" onClick={() => updateScene(selectedScene.id, { texteAffiche: visuel?.source??chapter?.body??null })}>Retirer le modèle</button>
       </div>}
       {selectedScene.type === 'texte' && !hasModel && <DocumentImport refreshMedia={refreshMedia} key={selectedScene.id} scene={selectedScene} append={(key, value, record) => updateScene(selectedScene.id, {
         [key]: value, sources:[...(selectedScene.sources??[]),record]

@@ -1,5 +1,7 @@
 import {CourseBuilder} from '../documents/CourseBuilder'
 import {Atelier} from './Atelier'
+import {VisuelGallery} from './VisuelGallery'
+import {PictureStudio} from '../pictures/PictureStudio'
 import { useState } from 'react'
 import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable'
@@ -41,16 +43,16 @@ function SortableItem({ id, ordre, type, titre, dureeMs, selected, onSelect }: S
       className={`scene-item ${selected ? 'selected' : ''}`}
       onClick={() => onSelect(id)}
     >
-      <span className="scene-grip" {...attributes} {...listeners}><GripVertical size={14} /></span>
+      <span className="scene-grip" aria-label="Déplacer la scène" {...attributes} {...listeners}><GripVertical size={14} /></span>
       <span className="scene-ord">{ordre}</span>
       <span className="scene-type-badge">{type.slice(0, 3).toUpperCase()}</span>
-      <span className="scene-title">{titre ?? '(sans titre)'}</span>
+      <span className="scene-title" title={titre ?? undefined}>{titre ?? '(sans titre)'}</span>
       <span className="scene-dur">{(dureeMs / 1000).toFixed(dureeMs % 1000 === 0 ? 0 : 1)}s</span>
     </button>
   )
 }
 
-export function SceneList({courseStart,initial,reduced,name,goal}:{courseStart?:boolean;initial?:number;reduced?:boolean;name?:string;goal?:string}={}): JSX.Element {
+export function SceneList({courseStart,initial,reduced,name,goal,refreshMedia}:{refreshMedia?:()=>Promise<void>;courseStart?:boolean;initial?:number;reduced?:boolean;name?:string;goal?:string}={}): JSX.Element {
   const scenes = useEditorStore((state) => state.scenes)
   const selected = useEditorStore((state) => state.selectedSceneId)
   const projectId = useEditorStore((state) => state.projectId)
@@ -122,7 +124,7 @@ export function SceneList({courseStart,initial,reduced,name,goal}:{courseStart?:
         </div>
       </div>
 
-      <div>{!scenes.length&&<strong>Création guidée</strong>}<Atelier initial={initial} reduceMotion={reduced}/><CourseBuilder start={courseStart} name={name} goal={goal}/>
+      <div>{!scenes.length&&<strong>Création guidée</strong>}<div className={scenes.length?'scene-tools':undefined}><Atelier initial={initial} reduceMotion={reduced}/><VisuelGallery reduced={reduced}/><PictureStudio refreshMedia={refreshMedia}/><CourseBuilder start={courseStart} name={name} goal={goal}/></div>
       <div className="scene-order-toolbar" aria-label="Réorganiser la scène sélectionnée">
         <button className="btn btn-sm" aria-label="Monter la scène" disabled={selectedIndex <= 0} onClick={() => moveSelected(-1)}><ArrowUp size={14}/> Monter</button>
         <button className="btn btn-sm" aria-label="Descendre la scène" disabled={selectedIndex < 0 || selectedIndex >= scenes.length - 1} onClick={() => moveSelected(1)}><ArrowDown size={14}/> Descendre</button>

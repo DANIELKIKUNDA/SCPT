@@ -4,6 +4,7 @@ import { decode, guide } from '../../../../remotion/scenes/atelier'
 import { canSolve, solution } from '../../../../remotion/scenes/exercise'
 import { readChapter } from '../../../../remotion/scenes/chapter'
 import { readLesson } from '../../../../remotion/scenes/lesson'
+import { decodeVisuel } from '../../../../remotion/scenes/visuel'
 import { readMotion } from '../../../../remotion/scenes/mru'
 import { PREVIEW_THEMES, resolveThemeForBackground } from '../../../../remotion/themes/themes'
 import { readNumber, wrongSums } from './arithmetic'
@@ -48,10 +49,10 @@ function numbers(text: string): Set<number> {
 
 function readable(scene: QualityInput['scenes'][number]) {
   const text = scene.texteAffiche ?? ''
-  const lab = decode(text), chapter = readChapter(text), lesson = readLesson(text), motion = readMotion(text)
-  const screen = chapter ? chapter.body : lesson ? lesson.lines.join('\n') : lab || motion ? '' : text
-  return { lab, chapter, lesson, motion, screen, model: !!(lab || chapter || lesson || motion),
-    broken: /^SCPT-/u.test(text) && !(lab || chapter || lesson) }
+  const lab = decode(text), chapter = readChapter(text), lesson = readLesson(text), motion = readMotion(text), visuel = decodeVisuel(text)
+  const screen = chapter ? chapter.body : lesson ? lesson.lines.join('\n') : lab || motion || visuel ? '' : text
+  return { lab, chapter, lesson, motion, screen, visuel, model: !!(lab || chapter || lesson || motion || visuel),
+    broken: /^SCPT-/u.test(text) && !(lab || chapter || lesson || visuel) }
 }
 
 export function inspect(input: QualityInput): QualityFinding[] {
@@ -69,8 +70,8 @@ export function inspect(input: QualityInput): QualityFinding[] {
 
   scenes.forEach((scene, i) => {
     const text = scene.texteAffiche?.trim() ?? '', spoken = scene.narrationTexte?.trim() ?? ''
-    const { lab, chapter, lesson, model, screen, broken } = readable(scene)
-    if (chapter?.role === 'Question' || lesson?.format === 'Question' || lab?.worked || lab?.look?.question || screen.trimEnd().endsWith('?')) question = true
+    const { lab, chapter, lesson, visuel, model, screen, broken } = readable(scene)
+    if (chapter?.role === 'Question' || lesson?.format === 'Question' || lab?.worked || lab?.look?.question || visuel?.kind === 'qcm' || visuel?.kind === 'quadratique' || screen.trimEnd().endsWith('?')) question = true
     if (chapter?.role === 'Synthèse' || lesson?.format === 'Synthèse' || /synthèse|retenir|conclusion|bilan|résumé/iu.test(scene.titre ?? '')) summary = true
 
     if (!text && !scene.mediaId) add(i, { code: 'scene-vide', level: 'bloquant', theme: 'Contenu', title: 'Scène vide', detail: 'Ajoutez un texte ou un média, ou supprimez la scène.' })
