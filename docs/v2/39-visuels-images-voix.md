@@ -24,3 +24,10 @@ Seize modèles : courbe, logarithme, second degré, QCM d’examen, SQL, modèle
 `node scripts/robot-parcours.cjs` active les commandes sans risque de chaque fenêtre et relève erreurs, débordements, textes coupés ou trop petits, contrastes faibles, commandes sans nom ou recouvertes. Il n’active ni suppression, ni export, ni long calcul. Il ne juge ni la beauté ni l’exactitude d’un cours.
 
 Premier passage : 69 défauts distincts, 265 écrans, 249 commandes. Corrigés notamment : boutons principaux invisibles au survol hors de l’éditeur, projet impossible à rouvrir après un rechargement, contrastes et textes trop petits. Reste signalé : le bouton plein écran du lecteur Remotion.
+
+## Version 2.0.0-alpha.24
+- Les fractions et les racines écrites sur une ligne (`(−b ± √Δ) / 2a`, `3/4`) sont dessinées avec une vraie barre dans les textes, les cartons, les modèles, les ateliers et les visuels. Les unités (`km/h`), les dates et les années scolaires restent sur la ligne.
+- Second degré : x₁ et x₂ réunis devant la même fraction, puis valeurs remplacées, puis ensemble des solutions en valeurs exactes.
+- Voix naturelles : apostrophes courbes, guillemets et points-virgules sont adaptés avant la lecture. Le modèle bégayait sur ces signes.
+- Mise à jour automatique (`src/main/update/updater.ts`) : recherche à l’ouverture puis toutes les quatre heures, téléchargement des seuls blocs modifiés, bandeau « Mettre à jour ». Au-delà de 90 Mo, un accord est demandé. Aucune installation pendant une voix ou un rendu. Les versions viennent des publications GitHub du dépôt : un brouillon n’est pas visible.
+- `scripts/update-check.cjs` installe réellement la version suivante sous Windows et vérifie la réouverture et la conservation d’un projet.

@@ -1,3 +1,5 @@
+import { MathText } from '../components/MathText'
+import { hasMath, markMath } from '../utils/math-text'
 import { lineProgress, type Reveal } from './line-progress'
 import type { PreviewDeclination, PreviewScene } from '../types/preview-types'
 import type { PreviewTheme } from '../themes/themes'
@@ -17,7 +19,7 @@ export function TextScene({ scene, theme, declination, reveal }: { reveal?: Reve
       {scene.texteAffiche && (
         <p
           style={{
-            fontSize: bodySize(scene.texteAffiche, metrics, declination, scene.composition.layout.startsWith('split-')),
+            fontSize: bodySize(scene.texteAffiche, metrics, declination, scene.composition.layout.startsWith('split-')) * (hasMath(markMath(scene.texteAffiche)) ? 0.88 : 1),
             lineHeight: 1.38,
             margin: 0,
             maxWidth: metrics.contentMaxWidth,
@@ -29,8 +31,8 @@ export function TextScene({ scene, theme, declination, reveal }: { reveal?: Reve
             const progress = lineProgress(reveal, index, lines.length, scene.transition.durationMs)
             return <span key={index} style={{
               display: 'block', opacity: progress, transform: 'translateY(' + (1 - progress) * 18 + 'px)'
-            }}>{line || '\u00a0'}</span>
-          }) : scene.texteAffiche}
+            }}>{line ? <MathText text={line} /> : '\u00a0'}</span>
+          }) : <MathText text={scene.texteAffiche} />}
         </p>
       )}
       {!scene.titre && !scene.texteAffiche && (

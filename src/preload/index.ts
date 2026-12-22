@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC_CHANNELS } from '../shared/ipc/channels'
+import type { UpdateState } from '../shared/types/update'
 import type { ElectronAPI } from '../shared/types/electron-api'
 
 const electronAPI: ElectronAPI = {
@@ -15,6 +16,15 @@ const electronAPI: ElectronAPI = {
   aiLesson: (input) => ipcRenderer.invoke(IPC_CHANNELS.AI_LESSON, input),
   aiTest: (input) => ipcRenderer.invoke(IPC_CHANNELS.AI_TEST, input),
   aiCancel: () => ipcRenderer.invoke(IPC_CHANNELS.AI_CANCEL),
+  updateGet: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATE_GET),
+  updateCheck: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATE_CHECK),
+  updateDownload: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATE_DOWNLOAD),
+  updateInstall: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATE_INSTALL),
+  onUpdate: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, state: UpdateState): void => callback(state)
+    ipcRenderer.on('scpt:update', listener)
+    return () => ipcRenderer.removeListener('scpt:update', listener)
+  },
   systemPing: () => ipcRenderer.invoke(IPC_CHANNELS.SYSTEM_PING),
   onMenuCommand: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, command: unknown): void => {

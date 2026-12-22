@@ -6,6 +6,7 @@ import { sourceList } from '../../shared/types/document-source'
 import { createHash } from 'node:crypto'
 import { imageRequest, normalizePicture, pictureName, recognizeFrench, sourceName } from './document-image'
 import { storedPartMs } from '../../contexts/projects/application/services/subtitle-synchronizer'
+import { finishUpdate, registerUpdateHandlers } from '../update/updater'
 import { registerPictureHandlers } from '../pictures/handlers'
 import { personalVoicePath, registerPersonalVoiceHandlers } from '../voice/personal-voice'
 import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -2053,6 +2054,8 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
   }, 60_000)
   reliabilityTimer.unref()
 
+  registerUpdateHandlers(handle, () => narrationControllers.size > 0 || Boolean(renderCoordinator?.busy) || Boolean(finalExportCoordinator?.busy))
+
   let phase11QuitInProgress = false
   app.on('before-quit', (event) => {
     if (phase11QuitInProgress) return
@@ -2092,7 +2095,8 @@ export function registerIpcHandlers(isTrusted: (event: IpcMainInvokeEvent) => bo
       } catch (error) {
         logger.warn({ err: error }, 'Graceful Phase 11 shutdown encountered an error')
       } finally {
-        app.quit()
+        // La mise à jour demandée s’installe quand tout est enregistré et fermé, puis rouvre SCPT.
+        if (!finishUpdate()) app.quit()
       }
     })()
   })

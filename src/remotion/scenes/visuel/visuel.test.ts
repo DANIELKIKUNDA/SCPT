@@ -35,7 +35,7 @@ describe('exactitude', () => {
     for (const bad of ['process.exit()', 'x;1', 'constructor', '(x', 'x+']) expect(() => compile(bad), bad).toThrow()
   })
   it('résout le second degré dans les trois cas', () => {
-    expect(visuelNarration({ kind: 'quadratique', source: 'x² − 5x + 6 = 0' })).toMatch(/2[\s\S]*3/u)
+    expect(visuelNarration({ kind: 'quadratique', source: 'x² − 5x + 6 = 0' })).toMatch(/solutions sont 3 et 2/u)
     expect(visuelNarration({ kind: 'quadratique', source: 'x² − 4x + 4 = 0' })).toMatch(/double/iu)
     expect(visuelNarration({ kind: 'quadratique', source: 'x² + x + 1 = 0' })).toMatch(/aucune|pas de/iu)
   })

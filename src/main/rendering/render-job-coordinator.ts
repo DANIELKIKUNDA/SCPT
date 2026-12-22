@@ -54,6 +54,8 @@ export class RenderJobCoordinator {
 
   constructor(private readonly options: RenderJobCoordinatorOptions) {}
 
+  get busy(): boolean { return this.scheduled.size > 0 }
+
   schedule(projectId: string, jobId: string): void {
     if (this.shuttingDown || this.pausedProjects.has(projectId) || this.scheduled.has(jobId)) return
     this.scheduled.add(jobId)

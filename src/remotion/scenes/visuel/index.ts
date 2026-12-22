@@ -71,8 +71,8 @@ export function progressAt(v: Visuel, p: number): { step: number; u: number; mar
 export function drawVisuel(v: Visuel, p: number, portrait = false, reduced = false): { W: number; H: number; shapes: Shape[] } {
   const m = model(v.kind, v.source), { step, u, marks } = progressAt(v, p), c = new Canvas(portrait), { W, H } = c
   c.rect(0, 0, W, H, ink, 22); c.rect(32, 26, 7, 58, mint, 3)
-  c.text(54, 44, m.subject, 18, mint, W - 330); c.text(54, 84, m.title, 36, white, W - 230)
-  c.text(W - 32, 44, v.brand ?? 'VOLCANO TECH', 19, gold, 220, 'end'); c.text(W - 32, 82, `${step + 1} / ${m.steps.length}`, 24, sub, 120, 'end')
+  c.text(54, 44, m.subject, 18, mint, W - 330); c.text(54, 84, m.title, 36, white, W - 230, 'start', false, 50)
+  c.text(W - 32, 44, v.brand ?? 'VOLCANO TECH', 19, gold, 220, 'end'); c.text(W - 32, 82, `${step + 1} sur ${m.steps.length}`, 24, sub, 120, 'end')
   m.draw(c, step, reduced ? 1 : u)
   c.text(W / 2, H - 46, m.steps[step].label, 28, gold, W - 90, 'middle')
   c.rect(32, H - 24, W - 64, 6, grid, 3); c.rect(32, H - 24, (W - 64) * Math.max(0, Math.min(1, p)), 6, mint, 3)

@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
 import { isKokoroVoice, kokoroIds, voiceIds } from './narration-voices'
 
-const { profile, pauseSeconds, spellLetters } = createRequire(import.meta.url)('../../resources/kokoro/worker.cjs')
+const { profile, pauseSeconds, spellLetters, cleanForPocket } = createRequire(import.meta.url)('../../resources/kokoro/worker.cjs')
 describe('Voix locales', () => {
   it('conserve la prise classique et son débit', () => {
     expect(profile()).toEqual({ sid: 30, speed: 0.94, classic: true })
@@ -17,6 +17,9 @@ describe('Voix locales', () => {
   it('réserve trois voix Pocket et lit les lettres isolées', () => {
     expect(kokoroIds.slice(3).map(id => profile(id).pocket)).toEqual(['estelle.wav', 'fabien.wav', 'personal'])
     expect(spellLetters('deux x plusse cinq, f de x, l’eau, n’est, c’est, a-t-il')).toBe('deux ixe plusse cinq, effe de ixe, l’eau, n’est, c’est, a-t-il')
+  })
+  it('retire les signes que la voix naturelle ne sait pas lire', () => {
+    expect(cleanForPocket('L’élève : « Aujourd’hui ; c’est l’heure ! » (suite)…')).toBe("L'élève, Aujourd'hui, c'est l'heure! suite.")
   })
   it('laisse davantage de temps après une question ou une scène', () => {
     expect(pauseSeconds(false, 'Observons.', false)).toBe(0.25)

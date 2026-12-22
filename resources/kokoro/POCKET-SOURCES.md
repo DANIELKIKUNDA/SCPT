@@ -7,4 +7,6 @@
 
 « Ma voix » utilise un enregistrement fait dans SCPT par la personne elle-même. Le fichier reste dans le dossier privé de l’application, n’entre dans aucun projet et peut être supprimé à tout moment. Utiliser la voix d’une autre personne demande son accord explicite.
 
-Mesures sur une machine Linux à deux fils : environ 0,4 seconde de calcul par seconde de voix et 580 Mio de mémoire.
+Réglage retenu le 22 décembre 2026 : réseau principal int8, réseau de flux et décodeur en précision complète, quatre pas, température 0,5. Sur 60 phrases par réglage relues par Whisper medium, l’ancien réglage donnait 13 phrases fautives et le nouveau 1. La cause principale était l’apostrophe courbe, inconnue du modèle. Une réécoute humaine reste nécessaire.
+
+Mesure sur une machine Linux à deux fils : environ 0,35 seconde de calcul par seconde de voix.

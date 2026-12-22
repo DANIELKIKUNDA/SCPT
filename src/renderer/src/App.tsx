@@ -1,3 +1,4 @@
+import {UpdateSettings} from './components/UpdateNotice'
 import emblem from './emblem.svg'
 import {welcome} from './intro'
 import {BookOpen, Play, Pause, RotateCcw} from 'lucide-react'
@@ -407,6 +408,7 @@ function App(): JSX.Element {
             <label className="setting-toggle"><span><strong>Réduire les animations</strong><small>Améliore le confort visuel.</small></span><input type="checkbox" checked={reduceMotion} onChange={(event) => void handleReduceMotionChange(event.target.checked)} /></label>
             <label className="setting-toggle"><span><strong>Afficher l’ouverture au démarrage</strong><small>From Volcano Tech</small></span><input type="checkbox" checked={intro} onChange={e=>{setIntro(e.target.checked);localStorage.setItem('scpt:intro',e.target.checked?'on':'off')}}/></label>
             <button className="btn" onClick={()=>welcome()}>Revoir l’ouverture</button>
+            <UpdateSettings />
             <AiSettings />
             <div className="system-card"><span className="system-card-icon"><MonitorPlay size={18} /></span><div><strong>{pingStatus === 'connecté' ? 'SCPT est prêt' : 'État du studio'}</strong><small>{appInfo}</small></div><span className={`health-dot ${pingStatus === 'connecté' ? 'ok' : ''}`} /></div>
           </aside>}

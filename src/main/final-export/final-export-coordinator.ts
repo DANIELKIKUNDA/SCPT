@@ -52,6 +52,8 @@ export class FinalExportCoordinator {
 
   constructor(private readonly options: FinalExportCoordinatorOptions) {}
 
+  get busy(): boolean { return this.scheduled.size > 0 }
+
   schedule(projectId: string, exportId: string): void {
     if (this.shuttingDown || this.pausedProjects.has(projectId) || this.scheduled.has(exportId)) return
     this.scheduled.add(exportId)

@@ -1,3 +1,5 @@
+import {SvgMath} from '../components/MathText'
+import {hasMath,markMath} from '../utils/math-text'
 import {ScienceFigure,subject} from './ScienceFigure'
 import {linesOf,type Chapter} from './chapter'
 
@@ -13,7 +15,7 @@ export function ChapterSlide({chapter,title,progress,portrait=false,reduced=fals
  const width=portrait?660:726
  const heading=linesOf(title,24)
  const short=body.length<=104
- const lines=linesOf(body,short?26:36)
+ const lines=linesOf(markMath(body),short?26:36)
  const h=Math.min(58,148/Math.max(1,heading.length))
  const size=Math.min(short?50:36,(H-y-heading.length*h-106)/Math.max(lines.length,1))
  const max=(s:string,base:number)=>Math.min(base,width/(Math.max(1,s.length)*.59))
@@ -52,7 +54,7 @@ export function ChapterSlide({chapter,title,progress,portrait=false,reduced=fals
    <g transform={'translate('+x+' '+(y+(1-enter)*18)+')'}>
      {heading.map((s,i)=><text key={i} y={i*h} fill="#f5f9ff" fontWeight="700" fontSize={max(s,h*.9)}>{s}</text>)}
      <rect y={(heading.length-1)*h+28} width={48+enter*90} height="6" rx="3" fill={mint}/>
-     {lines.map((s,i)=><text key={i} y={(heading.length-1)*h+85+i*size} fontWeight="500" fontSize={max(s,size*.86)} fill="#d0e6f7">{s}</text>)}
+     {lines.map((s,i)=>hasMath(s)?<SvgMath key={i} x={0} y={(heading.length-1)*h+85+i*size} text={s} size={size*.86} fill="#d0e6f7" width={width} height={size*1.25} weight="500"/>:<text key={i} y={(heading.length-1)*h+85+i*size} fontWeight="500" fontSize={max(s,size*.86)} fill="#d0e6f7">{s}</text>)}
    </g>
    <text x={x} y={H-49} fontSize="18" fill={mint} letterSpacing="2" fontWeight="600">{intro?'OBJECTIF DU COURS':end?'BILAN':ask?'À VOUS DE JOUER':'REPÈRE DU COURS'}</text>
    <rect x="32" y={H-25} width={W-64} height="5" fill="#284861" rx="3"/>

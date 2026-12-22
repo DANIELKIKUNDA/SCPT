@@ -188,31 +188,52 @@ export function quadratique(source: string): Model {
   const signed = (v: number): string => (v < 0 ? ' − ' : ' + ') + Math.abs(v), par = (v: number): string => v < 0 ? `(${fmt(v)})` : fmt(v)
   const term = (v: number, x: string, lead = false): string => v === 0 ? '' : (lead ? (v < 0 ? '−' : '') : v < 0 ? ' − ' : ' + ') + (Math.abs(v) === 1 && x ? '' : Math.abs(v)) + x
   const equation = term(a, 'x²', true) + term(b, 'x') + term(c0, '') + ' = 0'
-  const roots = delta < 0 ? [] : delta === 0 ? [-b / (2 * a)] : [(-b - root) / (2 * a), (-b + root) / (2 * a)]
-  const names = delta < 0 ? [] : delta === 0 ? [fraction(-b, 2 * a)] : whole ? [fraction(-b - root, 2 * a), fraction(-b + root, 2 * a)] : roots.map(r => '≈ ' + fmt(r))
+  const roots = delta < 0 ? [] : delta === 0 ? [-b / (2 * a)] : [(-b + root) / (2 * a), (-b - root) / (2 * a)]
+  const names = delta < 0 ? [] : delta === 0 ? [fraction(-b, 2 * a)] : whole ? [fraction(-b + root, 2 * a), fraction(-b - root, 2 * a)] : roots.map(r => fmt(r))
+  const same = delta === 0 || whole ? '=' : '≈', bottom = fmt(2 * a), radical = whole ? String(root) : `√${delta}`
+  // Valeurs remplacées dans la formule, puis résultat. Une fraction déjà simple n’est pas répétée.
+  const worked = (sign: string, i: number): string => `x${delta === 0 ? '₀' : i ? '₂' : '₁'} = (${b === 0 ? (sign === '−' ? '−' : '') + radical : fmt(-b) + (sign ? ` ${sign} ${radical}` : '')}) / ${2 * a < 0 ? `(${bottom})` : bottom} ${same} ${names[i]}`
   const lines: [string, string][] = [
     [`a = ${fmt(a)}     b = ${fmt(b)}     c = ${fmt(c0)}`, `Repérons les coefficients : a égale ${fmt(a)}, b égale ${fmt(b)} et c égale ${fmt(c0)}.`],
     [`Δ = b² − 4ac = ${par(b)}² − 4 × ${par(a)} × ${par(c0)} = ${fmt(delta)}`, `Calculons le discriminant, b carré moins quatre a c. Delta égale ${fmt(delta)}.`],
     delta < 0 ? ['Δ < 0 : pas de solution réelle', 'Delta est négatif. L’équation n’a pas de solution réelle.']
-      : delta === 0 ? ['Δ = 0 : une solution double, x = −b / 2a', 'Delta est nul. L’équation admet une solution double, égale à moins b sur deux a.']
-        : [`Δ > 0 : x = (−b ± √Δ) / 2a${whole ? `,  √Δ = ${root}` : ''}`, 'Delta est positif. Il y a deux solutions réelles distinctes : moins b, plus ou moins racine carrée de delta, le tout divisé par deux a.']
+      : delta === 0 ? ['x₀ = (−b) / 2a', 'Delta est nul. L’équation admet une solution double, égale à moins b sur deux a.']
+        : ['(−b ± √Δ) / 2a', 'Delta est positif. Il y a deux solutions réelles distinctes : moins b, plus ou moins racine carrée de delta, le tout divisé par deux a.']
   ]
-  if (delta >= 0) lines.push([delta === 0 ? `x₀ = ${names[0]}` : `x₁ ${names[0].startsWith('≈') ? '' : '= '}${names[0]}     x₂ ${names[1].startsWith('≈') ? '' : '= '}${names[1]}`, delta === 0 ? `La solution est x égale ${names[0]}.` : `Les solutions sont ${whole ? '' : 'environ '}${names.map(v => v.replace('≈ ', '')).join(' et ')}.`])
-  lines.push(delta < 0 ? ['S = ∅', 'La parabole ne coupe pas l’axe horizontal. L’ensemble des solutions est vide.'] : [`S = { ${names.join(' ; ')} }`, 'Sur le graphique, les solutions sont les points où la parabole rencontre l’axe horizontal.'])
+  if (delta >= 0) lines.push([delta === 0 ? worked('', 0) : worked('+', 0) + '     ' + worked('−', 1), delta === 0 ? `La solution est x égale ${names[0]}.` : `Les solutions sont ${whole ? '' : 'environ '}${names.join(' et ')}.`])
+  const ordered = names.map((name, i) => ({ name: same === '≈' ? `(${b === 0 ? (i ? '−' : '') + radical : fmt(-b) + (i ? ' − ' : ' + ') + radical})/${2 * a < 0 ? `(${bottom})` : bottom}` : name, value: roots[i] })).sort((p, q) => p.value - q.value).map(p => p.name)
+  lines.push(delta < 0 ? ['S = ∅', 'La parabole ne coupe pas l’axe horizontal. L’ensemble des solutions est vide.'] : [`S = { ${ordered.join(' ; ')} }`, 'Sur le graphique, les solutions sont les points où la parabole rencontre l’axe horizontal.'])
   const labels = ['Coefficients', 'Discriminant', 'Signe de Δ', ...(delta < 0 ? [] : ['Solutions']), 'Conclusion']
+  const signs = delta < 0 ? '' : delta === 0 ? 'Δ = 0 : une solution double' : `Δ > 0 : deux solutions${whole ? `, √Δ = ${root}` : ''}`
   const f = (x: number): number => a * x * x + b * x + c0, top = -b / (2 * a), spread = Math.max(3, delta > 0 ? root / Math.abs(2 * a) * 1.7 : 3)
   const s = study(f, top - spread, top + spread)
   void signed
   return { title: equation, subject: 'ÉQUATION DU SECOND DEGRÉ', steps: lines.map(([, say], i) => ({ label: labels[i], say })), draw(c, step, u) {
     const { x, y, w, h } = c.area, left = c.portrait ? w : w * 0.57
-    const height = c.portrait ? 92 : Math.min(92, h / lines.length)
+    // Les lignes qui portent une fraction sont plus hautes.
+    const tall = (i: number): boolean => delta >= 0 && (i === 2 || i === 3 || i === 4 && ordered.some(v => v.includes('/'))), unit = Math.min(1, (c.portrait ? h * 0.56 : h) / lines.reduce((n, _, i) => n + (tall(i) ? 126 : 82), 0))
+    let at = y
     lines.forEach(([text], i) => {
-      const at = y + i * height, active = i === step
-      c.rect(x, at, left, height - 12, active ? '#19435a' : i < step ? panel : '#0d2337', 12)
-      c.text(x + 20, at + 27, labels[i].toUpperCase(), 16, i <= step ? mint : grid)
-      if (i <= step) c.fade(active ? ease(u * 5) : 1, () => c.text(x + 20, at + 62, text, active ? 30 : 26, active && i === lines.length - 1 ? gold : white, left - 40))
+      const active = i === step, row = (tall(i) ? 126 : 82) * unit, color = active && i === lines.length - 1 ? gold : white, size = active ? 31 : 28, from = at
+      c.rect(x, from, left, row - 9, active ? '#19435a' : i < step ? panel : '#0d2337', 12)
+      c.text(x + 18, from + 23, labels[i].toUpperCase(), 15, i <= step ? mint : grid)
+      if (i <= step) c.fade(active ? ease(u * 5) : 1, () => {
+        const middle = from + 24 + (row - 33) / 2
+        if (i === 2 && delta > 0) {
+          // Écriture de classe : x₁ et x₂ réunis par une accolade devant la même fraction.
+          const fx = x + 34, half = Math.min(27, row * 0.2), axis = middle + 2
+          c.text(fx, axis - half + 9, 'x₁', 28, color, 50); c.text(fx, axis + half + 9, 'x₂', 28, color, 50)
+          c.path(`M${fx + 44} ${axis - half} L${fx + 72} ${axis} L${fx + 44} ${axis + half}`, color, 3)
+          c.text(fx + 84, axis + 10, '=', 30, color, 40)
+          const m = c.formula(fx + 114, axis + 10, text, 32, color, left * 0.42, 'start', row - 30)
+          c.text(fx + 114 + m.width + 26, axis + 8, signs, 22, sub, Math.max(60, left - (fx - x) - 114 - m.width - 44))
+        } else if (i === 2 && delta === 0) {
+          const m = c.formula(x + 34, middle + 11, text, 32, color, left * 0.4, 'start', row - 30); c.text(x + 34 + m.width + 30, middle + 9, signs, 22, sub, left - m.width - 90)
+        } else c.text(x + 20, middle + 10, text, size, color, left - 40, 'start', false, row - 32)
+      })
+      at += row
     })
-    const box = c.portrait ? { x, y: y + lines.length * height + 6, w, h: h - lines.length * height - 6 } : { x: x + w * 0.6, y, w: w * 0.4, h: h - 4 }
+    const used = at - y, box = c.portrait ? { x, y: y + used + 6, w, h: h - used - 6 } : { x: x + w * 0.6, y, w: w * 0.4, h: h - 4 }
     const { X, Y } = plot(c, box, [{ f, color: mint }], top - spread, top + spread, s.low, s.high, step === 0 ? Math.max(0.02, u) : 1)
     if (step >= lines.length - 2) roots.forEach(r => c.dot(X(r), Y(0), 10, gold, white))
   } }

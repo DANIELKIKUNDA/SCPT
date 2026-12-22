@@ -1,3 +1,4 @@
+import {fitMath,hasMath,markMath} from '../utils/math-text'
 import {run,type Step} from './program'
 export {run,type Step}
 import {canSolve,solution,exerciseFrame} from './exercise'
@@ -213,6 +214,17 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
  function line(x:number,y:number,x2:number,y2:number,stroke=grid,w=4){add('line',{x1:X(x),y1:Y(y),x2:X(x2),y2:Y(y2),stroke,strokeWidth:w*z,strokeLinecap:'round'})}
  function poly(points:number[][],fill:string,stroke='none'){add('polygon',{points:points.map(([x,y])=>X(x)+','+Y(y)).join(' '),fill,stroke,strokeWidth:1.8*z})}
  function label(x:number,y:number,content:string,size=25,fill=white,anchor='start',limit=660,mono=false){
+   const marked=mono||/^ÉTAPE|\d s$/u.test(content)?content:markMath(content)
+   if(hasMath(marked)){
+     // La hauteur reste proche d’une ligne : les autres repères du dessin ne bougent pas.
+     const m=fitMath(marked,size,limit,size*2.1),left=x-(anchor==='middle'?m.width/2:anchor==='end'?m.width:0)
+     for(const p of m.marks){
+       if(p.kind==='text'){if(p.value.trim())add('text',{x:X(left+p.x),y:Y(y+p.y),fontSize:z*p.size,fill,fontWeight:600,fontFamily:'Segoe UI, Arial, sans-serif',textLength:z*p.width,lengthAdjust:'spacing'},p.value.replace(/ /gu,'\u00a0'))}
+       else if(p.kind==='line')line(left+p.x1,y+p.y1,left+p.x2,y+p.y2,fill,p.width)
+       else add('path',{d:p.d.replace(/(-?[\d.]+) (-?[\d.]+)/gu,(_,a:string,b:string)=>X(+a+left).toFixed(1)+' '+Y(+b+y).toFixed(1)),fill:'none',stroke:fill,strokeWidth:p.width*z,strokeLinejoin:'round',strokeLinecap:'round'})
+     }
+     return
+   }
    add('text',{x:X(x),y:Y(y),fontSize:z*Math.min(size,limit/(Math.max(1,content.length)*(mono?.62:.59))),fill,textAnchor:anchor,fontWeight:600,fontFamily:mono?'Consolas, monospace':'Segoe UI, Arial, sans-serif'},content)
  }
  function arrow(x:number,y:number,end:number,ey:number,c:string){
@@ -222,7 +234,7 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
  }
  function wrap(x:number,y:number,s:string,max=30,colour=white){
    let row=''
-   for(const word of s.split(' ')){
+   for(const word of markMath(s).split(' ')){
      if(word!=='?'&&row.length+word.length>max){label(x,y,row,24,colour,'start',380);y+=31;row=''}
      row+=word+' '
    }
@@ -234,7 +246,7 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
  label(54,42,topic[1].toUpperCase(),18,mint)
  label(54,81,style?.heading.trim()||topic[0],35,white,'start',W-270)
  label(W-30,44,style?.brand.trim()??'VOLCANO TECH',19,gold,'end',235)
- label(W-30,78,Math.floor(elapsed*lab.seconds)+' / '+Math.round(lab.seconds)+' s',21,sub,'end')
+ label(W-30,78,Math.floor(elapsed*lab.seconds)+' sur '+Math.round(lab.seconds)+' s',21,sub,'end')
  box(24,110,712,465,'#102940',20)
  const marks=cinema||lab.directed?clock(lab):[0,1]
  const segment=Math.max(0,marks.filter(t=>t<=elapsed).length-1)
@@ -684,7 +696,7 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
  const lines=directed?guide(lab):[]
  const cue=Math.min(segment,lines.length-1)
  if(directed){
-   stage='ÉTAPE '+(cue+1)+' / '+lines.length
+   stage='ÉTAPE '+(cue+1)+' sur '+lines.length
    body=lines[cue]
    if(id===7){
      title=cue===0?'Lire les données':'Calculer l’intensité'

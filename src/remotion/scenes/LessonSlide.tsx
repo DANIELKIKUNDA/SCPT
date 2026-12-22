@@ -1,3 +1,5 @@
+import {SvgMath} from '../components/MathText'
+import {hasMath,markMath} from '../utils/math-text'
 import { numeric, points, interpolatePoint, equation, cuboid, stageAt, wrap, type Lesson } from './lesson'
 
 interface Props {
@@ -27,7 +29,7 @@ export function LessonSlide({ lesson, elapsed, portrait }: Props) {
   }
   if (['Équation','Graphique','Optique','Solide 3D'].includes(format)) {
     const values=lines.map(numeric)
-    const label=(x:number,y:number,s:string,size=32,color=ink,anchor:'middle'|'start'|'end'='middle')=>
+    const label=(x:number,y:number,s:string,size=32,color=ink,anchor:'middle'|'start'|'end'='middle')=> hasMath(markMath(s)) ? <SvgMath x={x} y={y} text={s} size={size} fill={color} anchor={anchor}/> :
       <text x={x} y={y} textAnchor={anchor} fontSize={size} fill={color}>{s}</text>
     const number=(n:number)=>String(Number(n.toFixed(3))).replace('.',',')
     const title=format==='Équation'?'Résoudre une équation':format==='Optique'?'Réflexion sur un miroir plan':

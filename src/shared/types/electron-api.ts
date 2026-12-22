@@ -1,3 +1,4 @@
+import type { UpdateState } from './update'
 import type { PictureAiInput, PictureAiStatus, PictureCandidate, PictureSaved } from './pictures'
 import type { LessonAdvice, LessonRequest } from './ai'
 import type { DocumentSource } from './document-source'
@@ -342,6 +343,11 @@ export interface ElectronAPI {
   aiLesson?: (input: LessonRequest) => Promise<IpcResult<LessonAdvice>>
   aiTest?: (input: AiConnection) => Promise<IpcResult<AiAnswer>>
   aiCancel?: () => Promise<IpcResult<{ cancelled: boolean }>>
+  updateGet: () => Promise<IpcResult<UpdateState>>
+  updateCheck: () => Promise<IpcResult<UpdateState>>
+  updateDownload: () => Promise<IpcResult<UpdateState>>
+  updateInstall: () => Promise<IpcResult<UpdateState>>
+  onUpdate: (callback: (state: UpdateState) => void) => () => void
   systemPing: () => Promise<IpcResult<{ message: 'pong'; timestamp: number }>>
   onMenuCommand?: (callback: (command: 'new-project' | 'projects' | 'save') => void) => () => void
   systemResetView?: () => Promise<IpcResult<{ reset: boolean }>>

@@ -33,7 +33,7 @@ async function showVersion(): Promise<void> {
     message: 'SCPT V2 Preview · ' + app.getVersion(),
     detail: [
       'Cette préversion conserve son propre catalogue, séparé de SCPT V1.',
-      'Pour mettre à jour la V2, sauvegardez vos projets, fermez SCPT puis lancez le nouvel installateur V2 Preview sous le même compte Windows. La recherche en ligne est désactivée.',
+      'SCPT cherche les nouvelles versions quand Internet est disponible et télécharge seulement ce qui change. Un bandeau propose ensuite « Mettre à jour ». Vous pouvez aussi lancer la recherche dans Préférences.',
       'Dossier des données de la V2 : ' + folder
     ].join('\n\n'),
     buttons: ['Fermer', 'Ouvrir le dossier des données'],

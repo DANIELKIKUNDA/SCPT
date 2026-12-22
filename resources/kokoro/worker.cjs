@@ -49,10 +49,14 @@ const LETTERS = { b:'bé', c:'cé', d:'dé', f:'effe', g:'gé', h:'hache', k:'ka
 function spellLetters(text) {
   return text.replace(/(?<![\p{L}\p{N}'’-])([bcdfghklmnpqrstuvxz])(?![\p{L}\p{N}'’-])/giu, (_, letter) => LETTERS[letter.toLowerCase()])
 }
+// Le modèle ne connaît pas l’apostrophe courbe, les guillemets ni le point-virgule : il bégaie ou ajoute des bruits quand il les rencontre.
+function cleanForPocket(text) {
+  return text.replace(/[’‘ʼ]/gu, "'").replace(/[«»“”„"()[\]{}*_]/gu, ' ').replace(/\s*[:;–—]\s*/gu, ', ').replace(/…/gu, '.').replace(/\s+([,.?!])/gu, '$1').replace(/,(?=[,.?!])/gu, '').replace(/^[\s,]+/u, '').replace(/\s+/gu, ' ').trim()
+}
 function pocketHandle(addon, dir) {
   const f = name => join(dir, name)
   return addon.createOfflineTts({ model: { pocket: {
-    lmFlow: f('lm_flow.int8.onnx'), lmMain: f('lm_main.int8.onnx'), encoder: f('encoder.onnx'), decoder: f('decoder.int8.onnx'),
+    lmFlow: f('lm_flow.onnx'), lmMain: f('lm_main.int8.onnx'), encoder: f('encoder.onnx'), decoder: f('decoder.onnx'),
     textConditioner: f('text_conditioner.onnx'), vocabJson: f('vocab.json'), tokenScoresJson: f('token_scores.json')
   }, numThreads: process.env.SCPT_ECO_8GB==='1'?1:2, provider: 'cpu' }, maxNumSentences: 1 })
 }
@@ -94,13 +98,13 @@ async function run() {
   const cacheDir = join(dirname(request.output), 'kokoro-cache-v1')
   fs.mkdirSync(cacheDir, {recursive:true})
   const digest = value => createHash('sha256').update(value).digest('hex')
-  const identity = pocket ? `pocket-fr-6l-int8|${digest(fs.readFileSync(referencePath))}|pcm-v1|` : `kokoro-v1.0-int8|sid${sid}|speed${speed}|pcm-v1|`
+  const identity = pocket ? `pocket-fr-6l-mixte-4p-t05|${digest(fs.readFileSync(referencePath))}|pcm-v2|` : `kokoro-v1.0-int8|sid${sid}|speed${speed}|pcm-v1|`
   function speakPart(text) {
     if (!pocket) return addon.offlineTtsGenerate(handle, { text, sid, speed, enableExternalBuffer: false })
     // Le modèle peut s’arrêter trop tôt. Une prise trop courte pour son texte est refaite.
     let best
     for (const seed of [7, 19, 42]) {
-      const audio = addon.offlineTtsGenerateWithConfig(handle, { text: spellLetters(text), sid: 0, speed, enableExternalBuffer: false, generationConfig: { speed, referenceAudio: reference.samples, referenceSampleRate: reference.sampleRate, numSteps: 1, extra: { max_reference_audio_len: 15, seed } } })
+      const audio = addon.offlineTtsGenerateWithConfig(handle, { text: cleanForPocket(spellLetters(text)), sid: 0, speed, enableExternalBuffer: false, generationConfig: { speed, referenceAudio: reference.samples, referenceSampleRate: reference.sampleRate, numSteps: 4, extra: { max_reference_audio_len: 15, seed, temperature: 0.5 } } })
       if (!best || audio.samples.length > best.samples.length) best = audio
       if (audio.samples.length / audio.sampleRate >= text.length * 0.035) return audio
     }
@@ -163,5 +167,5 @@ async function run() {
   }finally{fs.closeSync(fd)}
   process.stdout.write(JSON.stringify(timings))
 }
-module.exports = { profile, pauseSeconds, pauseFor, pronounce, soften, spellLetters }
+module.exports = { profile, pauseSeconds, pauseFor, pronounce, soften, spellLetters, cleanForPocket }
 if (require.main === module) run().catch(error => { console.error('Kokoro worker:', error.message); process.exitCode = 1 })
