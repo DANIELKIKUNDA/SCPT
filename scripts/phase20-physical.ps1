@@ -19,9 +19,10 @@ try {
   $env:SCPT_ECO_8GB = '1'
   # Child processes inherit the processor affinity.
   [Diagnostics.Process]::GetCurrentProcess().ProcessorAffinity = [IntPtr]((1 -shl $Processors) - 1)
+  $holder = $ballast.Id
   $samples = Start-ThreadJob {
     $min = [int]::MaxValue; $page = 0; $count = 0
-    while (!$using:ballast.HasExited) {
+    while (Get-Process -Id $using:holder -ErrorAction SilentlyContinue) {
       $os = Get-CimInstance Win32_OperatingSystem
       $min = [math]::Min($min, [math]::Floor($os.FreePhysicalMemory / 1024))
       $used = (Get-CimInstance Win32_PageFileUsage | Measure-Object CurrentUsage -Sum).Sum
