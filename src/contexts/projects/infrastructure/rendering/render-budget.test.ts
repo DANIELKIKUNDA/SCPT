@@ -9,7 +9,7 @@ import {productionLane} from '../../../../main/production-lane'
 
 describe('Phase 19',()=>{
  it('limite les caches sur une machine de 8 Gio',()=>{
-  expect(cacheBudget(8*1024**3)).toBe(64*1024**2)
+  expect(cacheBudget(8*1024**3)).toBe(48*1024**2)
   expect(cacheBudget(16*1024**3)).toBe(128*1024**2)
  })
  it('donne la priorité au manque de place',()=>{

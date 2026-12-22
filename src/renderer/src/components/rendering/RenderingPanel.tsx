@@ -62,7 +62,9 @@ export function RenderingPanel({ go, dirty, project, declinaisons }: RenderingPa
       const label=event==='memory-wait'?'Mémoire faible. Fermez les applications inutilisées. Nouvelle vérification dans 5 secondes.':
        event==='browser-retry'?'Nouvelle tentative du bloc en cours…':
        last?'Blocs vérifiés '+last.index+' / '+last.total+' · '+blocks.filter(e=>e.reused).length+' repris · '+last.freeMiB+' Mio de mémoire libre au dernier contrôle':'Préparation du premier bloc…'
-      setDetail({id:live.id,label})
+      const profile=recent.find(e=>e.event==='budget')
+      const mode=profile?.eco?'Profil 8 Go · Blocs de 10 s · ':''
+      setDetail({id:live.id,label:mode+label})
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Tâches de rendu indisponibles')
     } finally {
@@ -146,7 +148,7 @@ export function RenderingPanel({ go, dirty, project, declinaisons }: RenderingPa
   return (
     <section className="rendering-panel studio-tool-panel" aria-label="Préparation vidéo">
       <div className="tool-stage-banner">
-        <div><span className="tool-stage-kicker">05 · PRODUCTION</span><strong>File de rendu locale</strong><small>Mode économique · Blocs vérifiés de 20 secondes. Le rendu et l’export MP4 passent à tour de rôle.</small></div>
+        <div><span className="tool-stage-kicker">05 · PRODUCTION</span><strong>File de rendu locale</strong><small>Blocs vérifiés de 10 s sur les PC de 8 Go, 20 s en mode standard. Le rendu et l’export MP4 passent à tour de rôle.</small></div>
         <div className="tool-stage-metrics"><span><b>{readyDeclinaisons.length}</b> prêtes</span><span><b>{jobs.filter((job) => job.statut === 'termine').length}</b> terminées</span><span className={!hasActiveJob ? 'is-ready' : ''}><b>{hasActiveJob ? '●' : '✓'}</b> {hasActiveJob ? 'en cours' : 'disponible'}</span></div>
       </div>
       <div className="rendering-heading">

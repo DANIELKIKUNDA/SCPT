@@ -53,7 +53,7 @@ async function run() {
   const handle = addon.createOfflineTts({ model: { kokoro: {
     model: join(modelDir, 'model.int8.onnx'), voices: join(modelDir, 'voices.bin'),
     tokens: join(modelDir, 'tokens.txt'), dataDir: join(modelDir, 'espeak-ng-data'), lang: 'fr'
-  }, numThreads: 2, provider: 'cpu' }, maxNumSentences: 1 })
+  }, numThreads: process.env.SCPT_ECO_8GB==='1'?1:2, provider: 'cpu' }, maxNumSentences: 1 })
   const sr = addon.getOfflineTtsSampleRate(handle)
   if (sr !== 24000) throw Error('Unexpected sample rate')
   // Split into short sentence groups, keeping paragraphs and natural punctuation.
@@ -75,7 +75,17 @@ async function run() {
   const cacheDir = join(dirname(request.output), 'kokoro-cache-v1')
   fs.mkdirSync(cacheDir, {recursive:true})
   const digest = value => createHash('sha256').update(value).digest('hex')
-  const pieces = []
+  // Write the PCM as it arrives. A long lesson must not require several copies of the full WAV.
+  const fd=fs.openSync(request.output,'wx')
+  function writeAt(bytes,position){
+    let done=0
+    while(done<bytes.length){
+      const count=fs.writeSync(fd,bytes,done,bytes.length-done,position+done)
+      if(!count)throw Error('Incomplete WAV write')
+      done+=count
+    }
+  }
+  try {
   let sampleCount = 0
   for (const group of groups) {
     const start = sampleCount
@@ -105,20 +115,21 @@ async function run() {
       fs.writeFileSync(cacheFile + '.sha256', digest(pcm))
     } catch { /* An unavailable cache never prevents narration. */ }
     }
-    pieces.push(group.rhythm ? soften(pcm,sr) : pcm); sampleCount += pcm.length / 2
+    writeAt(group.rhythm ? soften(pcm,sr) : pcm,44+2*sampleCount); sampleCount += pcm.length / 2
     const pause = Buffer.alloc(Math.round(sr * pauseFor(group,classic, text, index === parts.length - 1)) * 2)
-    pieces.push(pause); sampleCount += pause.length / 2
+    writeAt(pause,44+2*sampleCount); sampleCount += pause.length / 2
     if (sampleCount > sr * 60 * 60) throw Error('Narration too long')
     }
     if (group.id) timings.push({sceneId:group.id,dureeMs:Math.round(sampleCount / sr * 1000) - Math.round(start / sr * 1000)})
   }
-  const data = Buffer.concat(pieces)
+  const dataSize=sampleCount*2
   const h = Buffer.alloc(44)
-  h.write('RIFF'); h.writeUInt32LE(data.length + 36, 4); h.write('WAVEfmt ', 8)
+  h.write('RIFF'); h.writeUInt32LE(dataSize + 36, 4); h.write('WAVEfmt ', 8)
   h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22)
   h.writeUInt32LE(sr, 24); h.writeUInt32LE(sr * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34)
-  h.write('data', 36); h.writeUInt32LE(data.length, 40)
-  fs.writeFileSync(request.output, Buffer.concat([h, data]), { flag: 'wx' })
+  h.write('data', 36); h.writeUInt32LE(dataSize, 40)
+  writeAt(h,0)
+  }finally{fs.closeSync(fd)}
   process.stdout.write(JSON.stringify(timings))
 }
 module.exports = { profile, pauseSeconds, pauseFor, pronounce, soften }

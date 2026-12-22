@@ -1,7 +1,8 @@
+import {productionLane,economy} from '../rendering/eco'
 import { isKokoroVoice } from '../../../../shared/narration-voices'
 import { createHash } from 'node:crypto'
-import { existsSync } from 'node:fs'
-import { mkdir, readFile, rename, rm } from 'node:fs/promises'
+import { createReadStream, existsSync } from 'node:fs'
+import { mkdir, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { execa } from 'execa'
 import { parseFile } from 'music-metadata'
@@ -9,7 +10,7 @@ import { ulid } from 'ulid'
 import PQueue from 'p-queue'
 import type { GenerateVoiceInput, GeneratedVoiceFile, GenerationVoixPort } from '../../application/ports/generation-voix.port'
 
-const queue = new PQueue({ concurrency: 1 })
+const queue = economy().compact?productionLane:new PQueue({ concurrency: 1 })
 export class KokoroGenerationAdapter implements GenerationVoixPort {
   constructor(private readonly projectDir: string, private readonly resourceDir: string) {}
   async generate(input: GenerateVoiceInput): Promise<GeneratedVoiceFile> {
@@ -25,14 +26,16 @@ export class KokoroGenerationAdapter implements GenerationVoixPort {
       const output = join(temporaryDir,name)
       try {
         const generated = await execa(process.execPath,[worker], {
-          env:{ ELECTRON_RUN_AS_NODE:'1' }, shell:false, cwd:this.resourceDir,
+          env:{ ELECTRON_RUN_AS_NODE:'1', SCPT_ECO_8GB:economy().compact?'1':'0' }, shell:false, cwd:this.resourceDir,
           input:JSON.stringify({voiceId:input.voixId,text:input.texte,output,scenes:input.scenes}), cancelSignal:input.signal, timeout: 30*60*1000,
           windowsHide:true, stdout:'pipe', stderr:'ignore'
         })
         const metadata=await parseFile(output)
         const duration=metadata.format.duration
         if (!duration || !Number.isFinite(duration) || duration<=0) throw new Error('PIPER_INVALID_WAV')
-        const checksum=createHash('sha256').update(await readFile(output)).digest('hex')
+        const hash=createHash('sha256')
+        for await(const chunk of createReadStream(output))hash.update(chunk)
+        const checksum=hash.digest('hex')
         const sceneTimings = input.scenes ? JSON.parse(generated.stdout) as Array<{sceneId:string; dureeMs:number}> : undefined
         if (sceneTimings && (sceneTimings.length !== input.scenes!.length || sceneTimings.some((entry,i) => entry.sceneId !== input.scenes![i]?.id || !Number.isInteger(entry.dureeMs) || entry.dureeMs < 100 || entry.dureeMs > 300000))) throw new Error('Invalid scene timing')
         await rename(output,join(finalDir,name))

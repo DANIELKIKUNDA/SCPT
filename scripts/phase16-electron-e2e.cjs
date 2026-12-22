@@ -743,6 +743,7 @@ async function run() {
             peak=Math.max(peak,Math.round(ws/1024));samples++
           }
           if(!final&&!interrupted&&result?.statut==='en_composition'&&result.progression>=56){
+            await page.locator('.render-job').first().scrollIntoViewIfNeeded()
             await shot('67-budget')
             const outcome=await page.evaluate(async key=>{
               const api=window.electronAPI
@@ -773,6 +774,12 @@ async function run() {
       const budget=entries.find(e=>e.event==='budget')
       console.log('PASS MESURES',JSON.stringify({budget,reused,total:blocks.at(-1)?.total,peakElectronMiB:peak,samples,minimumFreeMiB:Math.min(...blocks.map(b=>b.freeMiB)),peakMainMiB:Math.max(...blocks.map(b=>b.mainMiB))}))
       assert.ok(reused>0)
+      if(process.env.SCPT_ECO_8GB==='1'){
+        assert.equal(budget.eco,true)
+        assert.equal(budget.cacheMiB,48)
+        assert.equal(budget.seconds,10)
+        assert.equal(blocks.at(-1).total,Math.ceil(info.segments.reduce((s,n)=>s+n,0)/10000))
+      }
       console.log('PASS RENDU')
       await page.locator('#tab-final-export').click()
       const createMovie=page.getByRole('button',{name:'Créer le MP4 final',exact:true})
@@ -789,6 +796,10 @@ async function run() {
         jobId=await page.evaluate(async id=>(await window.electronAPI.finalExportList(id)).data[0].id,info.projectId)
       }
       const final=await poll(true,jobId)
+      if(process.env.SCPT_ECO_8GB==='1'){
+        const log=await page.evaluate(async key=>(await window.electronAPI.finalExportReadLog(key)).data?.content,{projectId:info.projectId,exportId:jobId})
+        console.log('VIDEO_COPY',Boolean(log && /"copyVideo"\s*:\s*true/.test(log)))
+      }
       console.log('PASS MP4',JSON.stringify(final.technique))
       assert.equal(final.technique.codecAudio,'aac')
       assert.equal(final.technique.codecVideo,'h264')

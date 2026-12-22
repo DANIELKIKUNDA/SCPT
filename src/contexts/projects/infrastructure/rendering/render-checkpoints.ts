@@ -5,9 +5,9 @@ import { join, resolve } from 'node:path'
 import { execa } from 'execa'
 import { resolveFfmpegExecutable, resolveFfprobeExecutable } from '../final-export/ffmpeg-binary-resolver'
 
-export function frameRanges(frames: number, fps: number): [number, number][] {
+export function frameRanges(frames: number, fps: number, seconds:10|20=20): [number, number][] {
   if (!Number.isSafeInteger(frames) || frames < 1 || !Number.isFinite(fps) || fps <= 0) throw new Error('RENDER_INVALID_DURATION')
-  const size = Math.max(1, Math.round(fps * 20))
+  const size = Math.max(1, Math.round(fps * seconds))
   return Array.from({ length: Math.ceil(frames / size) }, (_, index) =>
     [index * size, Math.min(frames - 1, (index + 1) * size - 1)])
 }
@@ -36,12 +36,13 @@ export async function renderCheckpointed(input: {
   directory: string; fingerprint: string; frames: number; spec: VideoSpec; output: string;
   signal: AbortSignal; progress: (value: number) => void;
   render: (range: [number, number], path: string, progress: (value: number) => void) => Promise<void>;
+  seconds?:10|20;
   beforeMerge?: (bytes:number)=>Promise<void>;
   onBlock?: (index:number,total:number,reused:boolean,elapsedMs:number)=>Promise<void>;
   verify?: typeof verifyVideo;
   merge?: (directory: string, list: string, output: string, signal: AbortSignal) => Promise<void>;
 }): Promise<void> {
-  const ranges = frameRanges(input.frames, input.spec.fps)
+  const ranges = frameRanges(input.frames, input.spec.fps,input.seconds)
   const directory = join(input.directory, createHash('sha256').update(input.fingerprint).digest('hex'))
   const verify = input.verify ?? verifyVideo
   const checkAbort = (): void => { if (input.signal.aborted) throw new Error('RENDER_CANCELLED') }

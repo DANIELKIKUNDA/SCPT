@@ -1,3 +1,5 @@
+import {economy} from '../rendering/eco'
+import type {MediaStreamInfo} from '../../application/ports/inspection-media.port'
 import { existsSync } from 'node:fs'
 import type { ProjectSourceVersionPort } from '../../application/ports/project-source-version.port'
 import type { InspectionMediaPort } from '../../application/ports/inspection-media.port'
@@ -7,7 +9,11 @@ import type { ExportAudiovisuelRepository } from '../../domain/repositories/expo
 import type { PisteNarrationRepository } from '../../domain/repositories/piste-narration.repository'
 import { FinalExportFilesystem } from './final-export-filesystem'
 
+export function compatibleVideo(stream:MediaStreamInfo){
+ return stream.codecName==='h264'&&stream.pixelFormat==='yuv420p'&&stream.fps===30
+}
 export interface FinalExportInput {
+  copyVideo?: boolean
   videoInputPath: string
   audioInputPath: string
   expectedDurationMs: number
@@ -84,6 +90,7 @@ export class FinalExportInputBuilder {
     if (audioTooLong || audioTooShort) throw new Error('FINAL_EXPORT_DURATION_MISMATCH')
 
     return {
+      copyVideo:economy().compact&&compatibleVideo(videoStream),
       videoInputPath,
       audioInputPath,
       expectedDurationMs,

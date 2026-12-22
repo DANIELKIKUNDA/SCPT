@@ -1,3 +1,5 @@
+import {economy} from '../../contexts/projects/infrastructure/rendering/eco'
+import {waitForBudget} from '../../contexts/projects/infrastructure/rendering/render-budget'
 import {productionLane} from '../production-lane'
 import PQueue from 'p-queue'
 import type { RessourceMediaRepository } from '../../contexts/projects/domain/repositories/ressource-media.repository'
@@ -174,15 +176,17 @@ export class FinalExportCoordinator {
         destinationDir: paths.attemptDir
       })
       await files.appendLog(paths.logAbsolutePath, {
-        event: 'preparation', exportId: current.id.value, attempt: current.tentative,
+        event: 'preparation', copyVideo:input.copyVideo, exportId: current.id.value, attempt: current.tentative,
         renderJobId: current.renderJobId.value, sourceRenderChecksum: current.sourceRenderChecksum,
         narrationTakeId: current.narrationTakeId, narrationChecksum: current.narrationChecksum
       })
 
+      if(economy().compact)await waitForBudget(paths.attemptDir,controller.signal,undefined)
       current = current.beginEncoding()
       await context.finalExports.save(current)
       let lastPersistAt = 0
       await this.options.encoder.encodeFinal({
+        copyVideo: input.copyVideo,
         videoInputPath: input.videoInputPath,
         audioInputPath: input.audioInputPath,
         outputPath: paths.temporaryOutput,

@@ -1,3 +1,4 @@
+import {economy} from './eco'
 import {freemem,totalmem} from 'node:os'
 import {setTimeout as sleep} from 'node:timers/promises'
 import {cacheBudget,propsForRange,transient,waitForBudget} from './render-budget'
@@ -44,8 +45,9 @@ export class RemotionRenderAdapter implements MoteurRenduPort {
     const report=request.report
     const folder=dirname(request.outputPath)
     const MiB=1024*1024
+    const profile=economy()
     const cache=cacheBudget()
-    await report?.({event:'budget',ramMiB:Math.round(totalmem()/MiB),cacheMiB:cache/MiB,images:request.images?.size??0})
+    await report?.({event:'budget',eco:profile.compact,seconds:profile.seconds,reserveMiB:profile.reserveMiB,ramMiB:Math.round(totalmem()/MiB),cacheMiB:cache/MiB,images:request.images?.size??0})
     if(request.checkpointDir)await waitForBudget(folder,options.signal,report)
     const serveUrl = await this.ensureBundle(request.entryPoint)
     if (options.signal.aborted) throw cancelledError()
@@ -94,7 +96,8 @@ export class RemotionRenderAdapter implements MoteurRenduPort {
       if (request.checkpointDir) {
         await renderCheckpointed({
           directory: request.checkpointDir,
-          fingerprint: JSON.stringify(['v2-19-chapters-bt709',Array.from(request.images??[],([id,item])=>[id,item.digest]), request.compositionId, composition, request.inputProps]),
+          seconds:profile.compact?10:20,
+          fingerprint: JSON.stringify(['v2-20-eco',profile.seconds,Array.from(request.images??[],([id,item])=>[id,item.digest]), request.compositionId, composition, request.inputProps]),
           frames: composition.durationInFrames,
           spec: { width: composition.width, height: composition.height, fps: composition.fps },
           output: request.outputPath,
@@ -103,6 +106,7 @@ export class RemotionRenderAdapter implements MoteurRenduPort {
           beforeMerge:bytes=>waitForBudget(folder,options.signal,report,bytes),
           onBlock:async(index,total,reused,elapsedMs)=>{
             await report?.({event:'block',index,total,reused,elapsedMs,freeMiB:Math.floor(freemem()/MiB),mainMiB:Math.round(process.memoryUsage().rss/MiB)})
+            if(!reused&&index<total&&profile.pauseMs)await sleep(profile.pauseMs,undefined,{signal:options.signal})
           },
           render:async(range,path,tick)=>{
             try{await render(range,path,tick)}

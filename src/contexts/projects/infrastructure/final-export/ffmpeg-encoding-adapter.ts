@@ -98,8 +98,10 @@ export class FFmpegEncodingAdapter implements EncodageVideoPort {
       '-threads', '1', '-i', request.videoInputPath,
       '-i', request.audioInputPath,
       '-map', '0:v:0', '-map', '1:a:0',
-      '-c:v', 'libx264', '-threads', '1', '-preset', 'veryfast', '-crf', '18',
-      '-pix_fmt', 'yuv420p', '-r', '30',
+      ...(request.copyVideo ? ['-c:v','copy'] : [
+        '-c:v', 'libx264', '-threads', '1', '-preset', 'veryfast', '-crf', '18',
+        '-pix_fmt', 'yuv420p', '-r', '30'
+      ]),
       '-af', filter,
       '-c:a', 'aac', '-b:a', '192k', '-ar', '48000',
       '-t', durationSeconds,

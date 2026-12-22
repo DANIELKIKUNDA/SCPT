@@ -1,11 +1,13 @@
-name: SCPT V2 Phase 19 personal Windows build
+name: SCPT V2 Phase 20.1 personal Windows build
 on:
   push:
-    branches: [delivery/v2-phase19-performance-96868e0d]
+    branches: [delivery/v2-phase20-8go-c5364d18]
     paths:
       - .github/workflows/v2-phase16-validation.yml
       - scripts/phase16-electron-e2e.cjs
       - scripts/phase16-fixtures.py
+      - scripts/phase20-memory.ps1
+      - resources/kokoro/worker.cjs
       - src/**
 permissions:
   contents: read
@@ -35,10 +37,10 @@ jobs:
       - run: python scripts/phase16-fixtures.py dist/phase16/cours
       - uses: actions/checkout@v4
         with:
-          ref: 96868e0d68d60bd5dd07d86338b7baa6383697ac
+          ref: c5364d182dac4e539ecea7bc59820dafbd86b03c
           path: baseline16
           persist-credentials: false
-      - name: Rebuild phase 18.17 from frozen source
+      - name: Rebuild phase 19 from frozen source
         working-directory: baseline16
         shell: pwsh
         run: |
@@ -46,13 +48,13 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           pnpm package:win
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Install phase 18.17, update in place and reopen the project
+      - name: Install phase 19, update in place and reopen the project
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $setup = Get-Item "dist/SCPT V2 Preview Setup $version.exe"
-          $previous = Get-Item "baseline16/dist/SCPT V2 Preview Setup 2.0.0-alpha.19.exe"
+          $previous = Get-Item "baseline16/dist/SCPT V2 Preview Setup 2.0.0-alpha.20.exe"
           function Install-ScptPreview($installer) {
             $process = Start-Process $installer.FullName -ArgumentList '/S /currentuser' -Wait -PassThru
             if ($process.ExitCode) { throw "Installation failed $($process.ExitCode)" }
@@ -66,14 +68,14 @@ jobs:
           }
           Install-ScptPreview $previous
           $before = Read-ScptPreview
-          node scripts/preview-upgrade.cjs before $before.Path '2.0.0-alpha.19' dist/phase16/proof
-          if ($LASTEXITCODE) { throw 'Project creation on phase 18.17 failed' }
+          node scripts/preview-upgrade.cjs before $before.Path '2.0.0-alpha.20' dist/phase16/proof
+          if ($LASTEXITCODE) { throw 'Project creation on phase 19 failed' }
           Install-ScptPreview $setup
           $after = Read-ScptPreview
           if ($after.Id -ne $before.Id -or $after.Path -ne $before.Path) { throw 'Registration or path changed' }
           Write-Host "PASS same NSIS key $($after.Id) and one V2 installation at $($after.Path)"
           node scripts/preview-upgrade.cjs after $after.Path $version dist/phase16/proof
-          if ($LASTEXITCODE) { throw 'Project reopen on phase 19 failed' }
+          if ($LASTEXITCODE) { throw 'Project reopen on phase 20.1 failed' }
           $env:SCPT_E2E_EXECUTABLE = $after.Path
           $install = Split-Path $after.Path
           $env:SCPT_PROGRAMS = '0'
@@ -81,7 +83,7 @@ jobs:
           $env:SCPT_TEST_OCR = 'absent'
           $env:TESSDATA_PREFIX = Join-Path $env:RUNNER_TEMP 'absent'
           try {
-            node scripts/phase16-electron-e2e.cjs dist/phase16/cours dist/phase16/proof
+            pwsh -NoProfile -File scripts/phase20-memory.ps1
             if ($LASTEXITCODE) { throw "Parcours Electron en échec" }
           } finally {
             $uninstaller = Get-ChildItem $install -Filter 'Uninstall*.exe' | Select-Object -First 1
@@ -109,7 +111,7 @@ jobs:
           @'
           const fs = require('fs'), crypto = require('crypto')
           const key = crypto.randomBytes(32), iv = crypto.randomBytes(12)
-          const wrapped = crypto.publicEncrypt({key:"-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA210Oe4gQ3V+7cHrTl9jq\nrV0ijSnNzeL+6g0sZJxepgLRZomNkljSEaEpoFIaW1P5fw/6ZQyuCbyb2mQPUS7r\nMPu6RAiCaIlFdZ/Qc4/k+9WPZGdQdRzvFT1G3vLBxRKZ4OmXFFinYjcwIwIG8ZGv\nQgJTCxoszghhlxVqcfC9uqAwQslGYG4LpCkP350VEz8+QfO3blk9YQ1rYZuh7MoR\nWmvdF/rEr4YcFCI5RzbEVlZ/rr1QaNRO8JDCmFdcqUR/IWE+xXegZEKzBMGwqKHu\nU4RhxsiRUinMqHzzc40sMrOIjQh2qaE+Y6xosUM9huODVuLSfsLFRW6LLMYjCDxc\nPG1c78LUQBWX1FCf+AShdsCkY4A70iB7++ppSnjFwswU3Y+qLdso19xprAHS4WjA\n0pC0yC2ZiR84KNqRDMGpnQ6AkiijeO8bbOh3Yr68uIUtILOtkVQFlGGZnJ6Tk64x\n1GIrUt3gEo7+IsD2/9NmebF8UCp/a25YYV9vpCNym9xLAgMBAAE=\n-----END PUBLIC KEY-----\n",oaepHash:'sha256'},key)
+          const wrapped = crypto.publicEncrypt({key:"-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAohniGNPtMwhZJw3ali/G\n9AwmBFdag9dh+KKM5s6G97kQNreUcuxyBl0T4R+V/vfwodL3V9l6eTTsHSi9dhT5\n1CIL9G7I5+cX8+f5rftg75pOU4eLYVTrXRjGGoISXZIcajta2IQJ12aXkDWb3jqz\n5tyU/Rw1U0imw7Zg111oxhtwBWAJIcjjVi4fK2UdfWHsxIjIrnlmAopedlAqGeGC\n9QqtAZzdGGtI4ouRi0ijcLRNdEsdJ9estQWLrmyf/PnDJn+vuuWRW7H5qRO2qOmq\nbhyiIor+mtzJ82pZsd8qE/uP4pS+3NzwHBfbD2UejLB4Ejf4hatcVT+vOjkYDJRI\n2umdWGXmprsG+C9oV5XCvRCxHX0Y96bG+1j/5CPCHb7acuhpWGPwKbgzJa6zuzkO\n+Rhix9DGo8hlJW+6WsrCGYBf/dp4Tv9QOsdeliaVWSlOQNLRX1KTxGRiqe0ljYKG\n7qNu+d3VgRb3cH54JIrY/rFsS7+1uV8PElL0d/07qGJlAgMBAAE=\n-----END PUBLIC KEY-----\n",oaepHash:'sha256'},key)
           const wav=fs.readFileSync('dist/phase16/proof/cours.mp4')
           const nonce=crypto.randomBytes(12), voice=crypto.createCipheriv('aes-256-gcm',key,nonce)
           fs.writeFileSync('audio.bin',Buffer.concat([wrapped,nonce,voice.update(wav),voice.final(),voice.getAuthTag()]))

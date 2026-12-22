@@ -1,4 +1,5 @@
 export interface EncodageVideoRequest {
+  copyVideo?: boolean
   videoInputPath: string
   audioInputPath: string
   outputPath: string

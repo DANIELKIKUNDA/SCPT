@@ -1,3 +1,4 @@
+import {economy} from './eco'
 import {createHash} from 'node:crypto'
 import {createReadStream} from 'node:fs'
 import {readFile,statfs} from 'node:fs/promises'
@@ -40,13 +41,13 @@ export async function propsForRange(request:RenderEngineRequest,range:[number,nu
  return {...inputProps,scenes:output}
 }
 
-export function checkBudget(freeMiB:number,diskMiB:number,requiredMiB:number){
+export function checkBudget(freeMiB:number,diskMiB:number,requiredMiB:number,reserveMiB=640){
  if(diskMiB<requiredMiB)return 'disk'
- if(freeMiB<640)return 'memory'
+ if(freeMiB<reserveMiB)return 'memory'
  return 'ok'
 }
 export function cacheBudget(bytes=totalmem()){
- return (bytes<=9*1024*MiB?64:128)*MiB
+ return economy(bytes).cacheMiB*MiB
 }
 async function space(path:string){
  const info=await statfs(path).catch(()=>null)
@@ -59,7 +60,7 @@ export async function waitForBudget(folder:string,signal:AbortSignal,report:Rend
   const disk=await space(folder)
   const temporary=await space(tmpdir())
   const free=Math.floor(freemem()/MiB)
-  const status=checkBudget(free,disk,required)
+  const status=checkBudget(free,disk,required,economy().reserveMiB)
   if(status==='disk'||temporary<384){
    await report?.({event:'disk-low',disk,temporary,required})
    throw Error(temporary<384?'RENDER_TEMP_SPACE_LOW':'RENDER_SPACE_LOW')
