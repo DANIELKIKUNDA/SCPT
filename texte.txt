@@ -1,8 +1,8 @@
-Bonjour chers élèves. Aujourd’hui, nous allons résoudre une équation du premier degré.
-Prenons l’exemple suivant : deux x plusse cinq égale neuf.
-Nous soustrayons cinq dans les deux membres. Nous obtenons deux x égale quatre, donc x égale deux.
-Un marchand vend septante-deux mangues lundi, et nonante-cinq mangues mardi.
-La racine carrée de seize égale quatre.
-Le logarithme de trente-deux dans la base deux égale cinq.
-Que devient x au carré si x vaut trois ?
-Les trois quarts de quatre-vingts font soixante. Avez-vous bien compris ?
+Prenons l’exemple suivant : deux ixe plusse cinq égale neuf.
+Prenons l’exemple suivant. Deux fois ixe, plus cinq, égale neuf.
+Nous avons deux ixe plus cinq égale neuf, donc deux ixe égale quatre.
+La fonction f de ixe égale ixe carré moins quatre ixe plusse trois.
+Trois ixe cube moins deux ixe carré égale zéro.
+i grec égale deux ixe plusse un.
+Delta égale b carré moins quatre a c.
+Le courant I égale U sur R, soit trois ampères.
