@@ -564,7 +564,7 @@ async function run() {
     await page.getByRole('button',{name:/^(✦ Ateliers|Explorer les ateliers)/}).click()
     await lab.getByText(/Repères mesurés/).waitFor()
     await lab.getByRole('button',{name:/^Compression ·/}).click()
-    assert.ok((await lab.locator('svg').textContent()).includes('Temps 2 / 4'))
+    assert.ok((await lab.locator('svg').textContent()).includes('Temps 2 sur 4'))
     await shot('29-reperes')
     const sample=await page.evaluate(async()=>{
       const api=window.electronAPI
@@ -675,7 +675,7 @@ async function run() {
       await builder.getByLabel('Exercice résolu en 5 étapes').check()
       await builder.getByRole('button',{name:'Formule',exact:true}).click()
       const illustration=builder.locator('svg[role=img]').first()
-      assert.ok((await illustration.textContent()).includes('I = U / R'))
+      assert.ok((await illustration.textContent()).replace(/\s/gu,'').includes('I=UR'))
       assert.ok(!(await illustration.textContent()).includes('3 A'))
       await shot('51-formule')
       await slider.fill('95')

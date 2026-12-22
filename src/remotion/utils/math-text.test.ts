@@ -8,6 +8,8 @@ describe('fractions et racines', () => {
     expect(read('x₁ = 3/4 et x₂ = −1/2.')).toBe('x₁ = {3|4} et x₂ = −{1|2}.')
     expect(read('R = U/I, sin x = a/c')).toBe('R = {U|I}, sin x = {a|c}')
     expect(read('(a + b)/(c − d) et √(x² + 1) et √16')).toBe('{a + b|c − d} et √[x² + 1] et √[16]')
+    expect(read('V = π D² C / 4 et nₛ = 60 f / 2')).toBe('V = {π D² C|4} et nₛ = {60 f|2}')
+    expect(read('Élève A 3/4, il a 1/2')).toBe('Élève A {3|4}, il a {1|2}')
     expect(read('(x + 1)²/4')).toBe('{(x + 1)²|4}')
     expect(read('((a + b)/2 + 1)/3')).toBe('{{a + b|2} + 1|3}')
     expect(read('f(x) = (2x + 1)/x')).toBe('f(x) = {2x + 1|x}')

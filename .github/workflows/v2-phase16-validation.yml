@@ -17,6 +17,54 @@ on:
 permissions:
   contents: read
 jobs:
+  update:
+    name: Mise à jour automatique réelle
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm package:win
+      - name: Build the next version for the update trial
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Copy-Item package.json package.keep.json
+          (Get-Content package.json -Raw).Replace('"version": "2.0.0-alpha.24"', '"version": "2.0.0-alpha.25"') | Set-Content package.json -NoNewline
+          Add-Content src/renderer/src/lib/scene-timing.ts "`nexport const essaiMiseAJour = 'version suivante'"
+          node scripts/swap-sqlite-binary.mjs electron
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node node_modules/electron-vite/bin/electron-vite.js build
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node node_modules/electron-builder/cli.js --win --publish never '--config.directories.output=dist-next'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node scripts/swap-sqlite-binary.mjs node
+          Move-Item package.keep.json package.json -Force
+          git checkout src/renderer/src/lib/scene-timing.ts
+          New-Item -ItemType Directory dist-next/serveur | Out-Null
+          Copy-Item 'dist-next/SCPT V2 Preview Setup 2.0.0-alpha.25.exe' dist-next/serveur/SCPT-V2-Preview-Setup-2.0.0-alpha.25.exe
+          Copy-Item 'dist-next/SCPT V2 Preview Setup 2.0.0-alpha.25.exe.blockmap' dist-next/serveur/SCPT-V2-Preview-Setup-2.0.0-alpha.25.exe.blockmap
+          Copy-Item 'dist/SCPT V2 Preview Setup 2.0.0-alpha.24.exe.blockmap' dist-next/serveur/SCPT-V2-Preview-Setup-2.0.0-alpha.24.exe.blockmap
+          Copy-Item dist-next/latest.yml dist-next/serveur/
+          Get-Content dist-next/latest.yml
+      - name: Install this version and let it update itself
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $process = Start-Process 'dist/SCPT V2 Preview Setup 2.0.0-alpha.24.exe' -ArgumentList '/S /currentuser' -Wait -PassThru
+          if ($process.ExitCode) { throw "Installation failed $($process.ExitCode)" }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -File -Filter 'SCPT V2 Preview.exe' | Select-Object -First 1
+          node scripts/update-check.cjs $exe.FullName dist-next/serveur '2.0.0-alpha.25' dist/preuve
+          if ($LASTEXITCODE) { throw 'Mise à jour automatique en échec' }
   installed:
     runs-on: windows-latest
     timeout-minutes: 200
@@ -43,28 +91,6 @@ jobs:
       - run: pnpm package:win
       - run: pnpm verify:win-package
       - run: node scripts/voice-check.cjs dist/win-unpacked/resources/resources/kokoro dist/phase16/voix
-      - name: Build the next version for the update trial
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Copy-Item package.json package.keep.json
-          (Get-Content package.json -Raw).Replace('"version": "2.0.0-alpha.24"', '"version": "2.0.0-alpha.25"') | Set-Content package.json -NoNewline
-          Add-Content src/renderer/src/lib/scene-timing.ts "`nexport const essaiMiseAJour = 'version suivante'"
-          node scripts/swap-sqlite-binary.mjs electron
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          node node_modules/electron-vite/bin/electron-vite.js build
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          node node_modules/electron-builder/cli.js --win --publish never '--config.directories.output=dist-next'
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          node scripts/swap-sqlite-binary.mjs node
-          Move-Item package.keep.json package.json -Force
-          git checkout src/renderer/src/lib/scene-timing.ts
-          New-Item -ItemType Directory dist-next/serveur | Out-Null
-          Copy-Item 'dist-next/SCPT V2 Preview Setup 2.0.0-alpha.25.exe' dist-next/serveur/SCPT-V2-Preview-Setup-2.0.0-alpha.25.exe
-          Copy-Item 'dist-next/SCPT V2 Preview Setup 2.0.0-alpha.25.exe.blockmap' dist-next/serveur/SCPT-V2-Preview-Setup-2.0.0-alpha.25.exe.blockmap
-          Copy-Item 'dist/SCPT V2 Preview Setup 2.0.0-alpha.24.exe.blockmap' dist-next/serveur/SCPT-V2-Preview-Setup-2.0.0-alpha.24.exe.blockmap
-          Copy-Item dist-next/latest.yml dist-next/serveur/
-          Get-Content dist-next/latest.yml
       - run: python -m pip install python-docx==1.2.0 python-pptx==1.0.2 reportlab==4.4.3 Pillow==11.3.0
       - run: python scripts/phase16-fixtures.py dist/phase16/cours
       - uses: actions/checkout@v4
@@ -121,8 +147,6 @@ jobs:
             $env:ROBOT_TAILLES = '1366x768'
             node scripts/robot-parcours.cjs dist/phase16/robot
             if ($LASTEXITCODE) { throw "Robot de contrôle interrompu" }
-            node scripts/update-check.cjs $after.Path dist-next/serveur '2.0.0-alpha.25' dist/phase16/proof
-            if ($LASTEXITCODE) { throw "Mise à jour automatique en échec" }
           } finally {
             $uninstaller = Get-ChildItem $install -Filter 'Uninstall*.exe' | Select-Object -First 1
             if (!$uninstaller) { throw "Désinstalleur introuvable" }

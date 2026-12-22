@@ -309,7 +309,7 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
    label(14,381,Math.round(720*u)+'°',26,gold)
    label(14,411,'Arbre à cames · '+Math.round(360*u)+'°',17,sub)
    label(464,389,'Vilebrequin',21,gold);line(397,371,456,380,gold,2)
-   title=['Admission','Compression','Détente','Échappement'][phase];formula='Temps '+(phase+1)+' / 4'
+   title=['Admission','Compression','Détente','Échappement'][phase];formula='Temps '+(phase+1)+' sur 4'
    body=['Le mélange entre. Le piston descend.','Les soupapes sont fermées. Le piston remonte.','La combustion pousse le piston vers le bas.','Le piston remonte et chasse les gaz brûlés.'][phase]
    question='Combien de tours pour un cycle ?';stage='ESSENCE · CYCLE IDÉAL'
  }else if(id===4){
@@ -349,7 +349,7 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
    }
    dot(340,222,16,white);arrow(340,222,340+139*Math.cos(t),222+139*Math.sin(t),mint)
    label(20,61,'Stator',21,sub);label(537,366,'Rotor',21,white)
-   title='Vitesse synchrone';formula='n = 60 f / p';stage='UN CYCLE AU RALENTI';body=a+' Hz · '+b+' paire(s) de pôles. Vitesse de rotation de '+n(60*a/b)+' tr/min.';question='Que devient n si p double ?'
+   title='Vitesse synchrone';formula='n = (60 f) / p';stage='UN CYCLE AU RALENTI';body=a+' Hz · '+b+' paire(s) de pôles. Vitesse de rotation de '+n(60*a/b)+' tr/min.';question='Que devient n si p double ?'
  }else if(id===6||id===7){
    const relay=id===6,on=!relay||u>=.32&&u<.88
    for(const x of relay?[54,396]:[170]){
@@ -543,7 +543,7 @@ export function draw(lab:Lab,progress:number,portrait=false,reduced=false){
    label(350,235,'Φ',32,mint,'middle')
    title=b>a?'Élévateur':b===a?'Rapport unitaire':'Abaisseur';formula='U₂ / U₁ = N₂ / N₁'
    stage='TRANSFORMATEUR IDÉAL'
-   body='Tensions efficaces. U₂ = 24 × '+b+' / '+a+' ≈ '+n(24*b/a)+' V. Enroulements schématisés.'
+   body='Tensions efficaces. U₂ = 24 × '+b+' ÷ '+a+' ≈ '+n(24*b/a)+' V. Enroulements schématisés.'
    question='Quelle tension si N₂ double à N₁ constant ?'
  }else if(id===19){
    const steps=addition(a,b),i=Math.min(3,Math.floor(4*p+1e-9)),row=steps[i]

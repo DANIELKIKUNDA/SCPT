@@ -12,6 +12,8 @@ export const plainMath = (text: string): string => text.replace(/\uE001([^\uE001
 // Un seul signe de lettre : « et/ou » ou « km/h » restent sur la ligne.
 const atom = /(?:\d+(?:[.,]\d+)?)?(?:[A-Za-zΔΩθλπα-ω][₀-₉]?[²³⁰-⁹]*)|\d+(?:[.,]\d+)?[²³⁰-⁹]*/uy
 const power = /[²³⁰-⁹]+/uy
+// « π D² C / 4 » : tout le produit se place au-dessus de la barre.
+const product = /(?:(?:[A-ZΔΩθλπα-ω][₀-₉]?[²³⁰-⁹]*|\d+(?:[.,]\d+)?) )+[A-Za-zΔΩθλπα-ω][₀-₉]?[²³⁰-⁹]*(?=\s?\/)/uy
 interface Piece { from: number; to: number; body: string }
 
 function group(text: string, at: number): Piece | null {
@@ -36,7 +38,11 @@ function compile(text: string): string {
   let out = '', i = 0
   while (i < text.length) {
     const before = text[i - 1] ?? ' ', starts = !/[\p{L}\p{N}_/.,]/u.test(before)
-    const left = starts || text[i] === '√' ? operand(text, i) : null
+    product.lastIndex = i
+    const found = starts ? product.exec(text)?.[0] : undefined
+    // « 5 m/s » est une unité, « 60 f / 2 » est un produit divisé par un nombre.
+    const chain = found && (!/^\d/u.test(found) || /^\s?\/\s?\d/u.test(text.slice(i + found.length))) ? found : undefined
+    const left = chain ? { from: i, to: i + chain.length, body: chain } : starts || text[i] === '√' ? operand(text, i) : null
     if (left && left.to > i) {
       const slash = /^\s?\/\s?/u.exec(text.slice(left.to)), right = slash && operand(text, left.to + slash[0].length)
       if (slash && right) {
@@ -118,4 +124,14 @@ export const layoutMath = (marked: string, size: number): MathLayout => arrange(
 export function fitMath(marked: string, size: number, width: number, height = Infinity): MathLayout & { size: number } {
   const first = layoutMath(marked, size), k = Math.min(1, width / first.width, height / (first.up + first.down))
   return { ...(k < 1 ? layoutMath(marked, size * k) : first), size: size * k }
+}
+
+/** Formes SVG d’une formule, ou null si le texte n’a ni fraction ni racine. */
+export function mathShapes(text: string, x: number, y: number, size: number, fill: string, width: number, anchor = 'start', height = Infinity): { tag: string; props: Record<string, string | number>; content?: string }[] | null {
+  const marked = markMath(text)
+  if (!hasMath(marked)) return null
+  const m = fitMath(marked, size, width, height), left = x - (anchor === 'middle' ? m.width / 2 : anchor === 'end' ? m.width : 0), stroke = { stroke: fill, strokeLinecap: 'round', strokeLinejoin: 'round' }
+  return shift(m.marks, left, y).flatMap((p): { tag: string; props: Record<string, string | number>; content?: string }[] => p.kind === 'text'
+    ? p.value.trim() ? [{ tag: 'text', props: { x: p.x, y: p.y, fontSize: p.size, fill, fontWeight: 650, fontFamily: 'Segoe UI, Arial, sans-serif', textLength: p.width, lengthAdjust: 'spacing' }, content: p.value.replace(/ /gu, '\u00a0') }] : []
+    : p.kind === 'line' ? [{ tag: 'line', props: { x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, strokeWidth: p.width, ...stroke } }] : [{ tag: 'path', props: { d: p.d, fill: 'none', strokeWidth: p.width, ...stroke } }])
 }

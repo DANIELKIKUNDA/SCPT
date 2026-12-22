@@ -29,10 +29,10 @@ describe('Mise en scène et réécoute',()=>{
    const spec={...preset(id),partMs:lab.partMs,worked:true}
    for(const portrait of [false,true]){
     const labels=(ms:number)=>draw(spec,ms/12400,portrait,false).shapes.map(s=>s.content)
-    expect(labels(4200)).toContain('02 / 05')
-    expect(labels(4350)).toContain('03 / 05')
-    expect(labels(8450)).toContain('04 / 05')
-    expect(labels(10600)).toContain('05 / 05')
+    expect(labels(4200)).toContain('02 sur 05')
+    expect(labels(4350)).toContain('03 sur 05')
+    expect(labels(8450)).toContain('04 sur 05')
+    expect(labels(10600)).toContain('05 sur 05')
    }
  })
 })

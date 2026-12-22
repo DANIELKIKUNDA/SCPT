@@ -1,4 +1,5 @@
 import type {Lab,Shape} from './atelier'
+import {hasMath,markMath,mathShapes} from '../utils/math-text'
 
 export const stages=['Données','Inconnue','Formule','Calcul','Résultat']
 export const canSolve=(id:number)=>[7,9,15,16,18].includes(id)
@@ -42,7 +43,9 @@ export function exerciseFrame(lab:Lab,t:number,portrait:boolean,reduced:boolean,
  function line(x:number,y:number,X:number,Y:number,stroke:string,strokeWidth=3){shapes.push({tag:'line',props:{x1:x+dx,y1:y+dy,x2:X+dx,y2:Y+dy,stroke,strokeWidth,strokeLinecap:'round'}})}
  function dot(x:number,y:number,r:number,fill:string,stroke='none',strokeWidth=2){shapes.push({tag:'circle',props:{cx:x+dx,cy:y+dy,r,fill,stroke,strokeWidth}})}
  function poly(data:number[][],fill:string){shapes.push({tag:'polygon',props:{points:data.map(([x,y])=>(x+dx)+','+(y+dy)).join(' '),fill}})}
- function text(x:number,y:number,content:string,size:number,fill=white,width=600,textAnchor='start'){
+ function text(x:number,y:number,content:string,size:number,fill=white,width=600,textAnchor='start',height=Infinity){
+   const formula=mathShapes(content,x+dx,y+dy-(height<Infinity?8:0),size,fill,width,textAnchor,height)
+   if(formula){shapes.push(...formula);return}
    shapes.push({tag:'text',content,props:{x:x+dx,y:y+dy,fontSize:Math.min(size,width/(Math.max(1,content.length)*.60)),fontFamily:'Segoe UI, Arial, sans-serif',fontWeight:650,textAnchor,fill}})
  }
  const tau=Math.PI*2
@@ -51,7 +54,7 @@ export function exerciseFrame(lab:Lab,t:number,portrait:boolean,reduced:boolean,
  text(54,42,'EXERCICE RÉSOLU',18,accent)
  text(54,84,lab.look?.heading.trim()||name,38,white,W-260)
  text(W-32,43,lab.look?.brand??'VOLCANO TECH',19,gold,230,'end')
- text(W-32,83,'0'+(step+1)+' / 05',23,sub,140,'end')
+ text(W-32,83,'0'+(step+1)+' sur 05',23,sub,140,'end')
  dx=30;dy=113
  box(0,0,660,458,panel,20)
  for(let x=30;x<650;x+=30)for(let y=24;y<440;y+=30)dot(x,y,1.3,grid)
@@ -146,7 +149,8 @@ export function exerciseFrame(lab:Lab,t:number,portrait:boolean,reduced:boolean,
    dot(38,y+42,19,active?c:grid)
    text(38,y+49,String(i+1),20,active?ink:sub,35,'middle')
    text(74,y+28,stages[i].toUpperCase(),16,visible?c:sub)
-   if(visible)text(74+(active?12*(1-enter):0),y+64,values[i],active?32:26,active?white:'#cfe2f2',width-102)
+   const tall=hasMath(markMath(values[i])),at=tall?186:74 // Une fraction occupe la hauteur : elle se place à droite de l’intitulé.
+   if(visible)text(at+(active?12*(1-enter):0),y+(tall?59:64),values[i],active?32:28,active?white:'#cfe2f2',width-28-at,'start',tall?64:48)
    else line(76,y+55,166,y+55,grid,4)
  }
  dx=0;dy=0
@@ -158,7 +162,7 @@ export function exerciseFrame(lab:Lab,t:number,portrait:boolean,reduced:boolean,
   18:['Identifiez le primaire et le secondaire.','Cherchez la tension de sortie U₂.','Pour un transformateur idéal, U₂ / U₁ = N₂ / N₁.','Multipliez la tension d’entrée par le rapport N₂ / N₁.']
  }
  const footer=step===4?(lab.look?.question.trim()||question):instructions[id][step]
- text(W/2,H-57,footer,25,step===4?gold:sub,W-80,'middle')
+ text(W/2,H-57,footer,25,step===4?gold:sub,W-80,'middle',46)
  box(30,H-28,W-60,6,grid,3);box(30,H-28,(W-60)*t,6,accent,3)
  for(const mark of marks.slice(1,-1))dot(30+(W-60)*mark,H-25,6,t>=mark?accent:sub,ink)
  return {W,H,shapes}
