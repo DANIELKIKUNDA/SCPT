@@ -1,0 +1,37 @@
+name: Essai des voix
+on: {push: {branches: [essai/voix-pocket]}}
+permissions: {contents: write}
+jobs:
+  voix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: npm i --no-save sherpa-onnx-node@1.13.8 && pip install -q faster-whisper huggingface_hub
+      - run: |
+          python - <<'P'
+          from huggingface_hub import HfApi,snapshot_download
+          a=HfApi()
+          for r,pat in [('Duf-1/pocket-tts-sherpa-onnx',['*rench*','README.md','LICENSE*']),('haex-space/pocket-tts-sherpa-onnx',['fr/*','README.md','LICENSE*']),('zephxs/pocket-tts-onnx-fr-6l',['*'])]:
+              i=a.model_info(r,files_metadata=True);print('DEPOT',r,i.sha)
+              for s in i.siblings:
+                  if 'fr' in s.rfilename.lower() or r.startswith('zephxs'): print('FICHIER',r,s.rfilename,s.size,s.lfs.sha256 if s.lfs else '')
+              snapshot_download(r,allow_patterns=pat,local_dir='m/'+r.split('/')[0])
+          P
+          find m -name '*.bz2' -execdir tar xjf {} \;
+          find m -type f -not -path '*/.cache/*' -printf 'LOCAL %s %p\n'
+      - name: Lecture
+        run: |
+          export LD_LIBRARY_PATH=$PWD/node_modules/sherpa-onnx-linux-x64
+          D=$(dirname $(find m/Duf-1 -name 'lm_main*.onnx' | head -1)); Z=$(dirname $(find m/zephxs -name 'lm_main*.onnx' | head -1)); H=m/haex-space/fr
+          cat $D/pocket.json || true
+          E=$(find $D -name 'estelle*.wav' | head -1); F=$(find $D -name 'fabien*.wav' | head -1)
+          for x in "duf-estelle $D $E" "duf-fabien $D $F" "haex-estelle $H $E" "haex-fabien $H $F" "z6-estelle $Z $E" "z6-fabien $Z $F"; do set -- $x; timeout 600 node probe.cjs $1 $2 $3 || echo "ECHEC $1"; done
+      - run: python check.py
+      - run: |
+          for f in out/*.wav; do ffmpeg -v error -y -i $f -b:a 96k ${f%.wav}.mp3 || true; done
+          git checkout -q --orphan resultats && git reset -q && git add -f out/*.mp3 && git -c user.name=essai -c user.email=essai@users.noreply.github.com commit -qm "essai des voix" && git push -qf origin HEAD:essai/voix-pocket-resultats
