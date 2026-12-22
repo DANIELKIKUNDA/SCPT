@@ -1,0 +1,51 @@
+name: SCPT V2 Phase 20 low memory
+on:
+  push:
+    branches: ['delivery/v2-phase20-qualite-*']
+permissions:
+  contents: read
+jobs:
+  scenario:
+    name: Windows ${{ matrix.ram }} Go, ${{ matrix.cpu }} processeurs
+    runs-on: windows-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ram: 8, cpu: 4 }
+          - { ram: 4, cpu: 2 }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm package:win
+      - run: python -m pip install python-docx==1.2.0 python-pptx==1.0.2 reportlab==4.4.3 Pillow==11.3.0
+      - run: python scripts/phase16-fixtures.py dist/phase16/cours
+      - name: Produce the complete course with limited physical memory
+        shell: pwsh
+        run: |
+          $env:SCPT_E2E_EXECUTABLE = (Resolve-Path 'dist/win-unpacked/SCPT V2 Preview.exe').Path
+          $env:SCPT_PROGRAMS = '0'
+          $env:SCPT_VERIFY_MOVIE = '1'
+          $env:SCPT_TEST_OCR = 'absent'
+          $env:TESSDATA_PREFIX = Join-Path $env:RUNNER_TEMP 'absent'
+          ./scripts/phase20-physical.ps1 -TargetGiB ${{ matrix.ram }} -Processors ${{ matrix.cpu }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-${{ matrix.ram }}-go
+          path: dist/phase16/proof/*.png
+          retention-days: 5
+          if-no-files-found: ignore
