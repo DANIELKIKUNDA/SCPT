@@ -15,7 +15,8 @@ set "S=0"
 if exist "%F%" for %%A in ("%F%") do set "S=%%~zA"
 if %S% GEQ %T% goto controle
 curl.exe -fL -C - --connect-timeout 30 --speed-time 30 --speed-limit 1000 -o "%F%" "%U%"
-if not errorlevel 1 goto controle
+if exist "%F%" for %%A in ("%F%") do set "S=%%~zA"
+if %S% GEQ %T% goto controle
 echo.
 echo   Connexion coupee. Je reprends dans quelques secondes...
 ping -n 6 127.0.0.1 >nul
