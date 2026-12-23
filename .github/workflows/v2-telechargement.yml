@@ -1,0 +1,43 @@
+name: SCPT — téléchargement avec reprise
+on:
+  workflow_dispatch:
+  push:
+    branches: ['delivery/v2-phase20-3-*']
+    paths: ['scripts/telecharger-scpt.cmd', '.github/workflows/v2-telechargement.yml']
+permissions:
+  contents: read
+jobs:
+  reprise:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Couper le téléchargement, relancer, contrôler
+        shell: pwsh
+        env:
+          SCPT_ESSAI: '1'
+        run: |
+          $f = "$env:USERPROFILE\Downloads\SCPT-Setup-alpha24.exe"
+          New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
+          Copy-Item scripts\telecharger-scpt.cmd "$env:TEMP\Installer SCPT.cmd"
+          $p = Start-Process cmd.exe -ArgumentList '/c', "`"`"$env:TEMP\Installer SCPT.cmd`"`"" -PassThru
+          while (-not (Test-Path $f) -or (Get-Item $f).Length -lt 30MB) { Start-Sleep -Milliseconds 100 }
+          # Une coupure pendant que la fenêtre reste ouverte : le programme doit reprendre seul.
+          Stop-Process -Name curl -Force
+          $avant = (Get-Item $f).Length
+          "Coupé à $avant octets"
+          Start-Sleep 9
+          if ((Get-Item $f).Length -lt $avant) { throw 'Le téléchargement est reparti de zéro' }
+          if (-not $p.WaitForExit(600000)) { throw 'Trop long' }
+          "Code $($p.ExitCode), taille $((Get-Item $f).Length)"
+          if ($p.ExitCode -ne 0) { throw 'Échec' }
+          # Relance alors que le fichier est complet : il ne doit rien retélécharger ni tourner en rond.
+          $t = Measure-Command { cmd /c "`"$env:TEMP\Installer SCPT.cmd`"" | Out-Host }
+          if ($LASTEXITCODE -ne 0) { throw 'La relance échoue' }
+          "Relance en $([int]$t.TotalSeconds) s"
+          # Fichier abîmé : refusé et supprimé.
+          $b = [IO.File]::Open($f, 'Open', 'ReadWrite'); $b.Position = 5000000; $b.WriteByte(1); $b.WriteByte(2); $b.WriteByte(3); $b.Close()
+          cmd /c "`"$env:TEMP\Installer SCPT.cmd`"" | Out-Host
+          if ($LASTEXITCODE -ne 1 -or (Test-Path $f)) { throw 'Un fichier abîmé est accepté' }
+          'Essai réussi'
+          exit 0
