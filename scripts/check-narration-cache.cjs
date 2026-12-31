@@ -38,6 +38,7 @@ try {
       input:JSON.stringify({reference,voiceId,output,scenes,text:'Cours'})})
     if(rate!==24000) {
       assert.notEqual(result.status,0)
+      assert.equal(fs.existsSync(output),false)
       assert.match(result.stderr,/Unexpected sample rate/)
       return
     }
@@ -58,6 +59,8 @@ try {
   fs.writeFileSync(join(cache,part),Buffer.alloc(96000))
   assert.deepEqual(render(voice,'LMG'),first)
   assert.deepEqual(render(voice,''),first)
+  fs.truncateSync(join(cache,part),172800002)
+  assert.deepEqual(render(voice,'LMG'),first)
   render('fr_FR-kokoro-michael','LMGG')
   const personal='fr_FR-pocket-moi'
   const other=render(personal,'LMGG')

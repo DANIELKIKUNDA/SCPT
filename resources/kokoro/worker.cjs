@@ -119,6 +119,7 @@ async function run() {
   }
   // Write the PCM as it arrives. A long lesson must not require several copies of the full WAV.
   const fd=fs.openSync(request.output,'wx')
+  let complete = false
   function writeAt(bytes,position){
     let done=0
     while(done<bytes.length){
@@ -138,9 +139,15 @@ async function run() {
     const cacheFile = join(cacheDir, cacheKey + '.pcm')
     let pcm
     try {
-      const candidate = fs.readFileSync(cacheFile)
-      const checksum = fs.readFileSync(cacheFile + '.sha256', 'utf8')
-      if (candidate.length > 0 && candidate.length % 2 === 0 && digest(candidate) === checksum) pcm = candidate
+      // Reject corrupt size metadata before reading a potentially huge cache entry into RAM.
+      if (fs.statSync(cacheFile + '.sha256').size === 64) {
+        const checksum = fs.readFileSync(cacheFile + '.sha256', 'utf8')
+        const size = fs.statSync(cacheFile).size
+        if (size > 0 && size % 2 === 0 && size <= 2 * (sr * 3600 - sampleCount)) {
+          const candidate = fs.readFileSync(cacheFile)
+          if (candidate.length === size && digest(candidate) === checksum) pcm = candidate
+        }
+      }
     } catch { /* Cache is optional; always regenerate on missing/corrupt entry. */ }
     if (!pcm) {
     const audio = speakPart(text)
@@ -171,7 +178,13 @@ async function run() {
   h.writeUInt32LE(sr, 24); h.writeUInt32LE(sr * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34)
   h.write('data', 36); h.writeUInt32LE(dataSize, 40)
   writeAt(h,0)
-  }finally{fs.closeSync(fd)}
+  complete = true
+  } finally {
+    fs.closeSync(fd)
+    if (!complete) {
+      try { fs.unlinkSync(request.output) } catch { /* Preserve the original narration error. */ }
+    }
+  }
   process.stdout.write(JSON.stringify(timings))
 }
 module.exports = { profile, pauseSeconds, pauseFor, pronounce, soften, spellLetters, cleanForPocket }
