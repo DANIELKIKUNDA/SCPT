@@ -88,7 +88,7 @@ export async function renderCheckpointed(input: {
   await writeFile(list, names.map(name => `file '${name}'`).join('\n') + '\n')
   if (input.merge) await input.merge(directory, list, input.output, input.signal)
   else await execa(resolveFfmpegExecutable(), [
-    '-hide_banner', '-nostdin', '-y', '-f', 'concat', '-safe', '1', '-i', list,
+    '-hide_banner', '-nostdin', '-y', '-f', 'concat', '-safe', '1', '-i', resolve(list),
     '-map', '0:v:0', '-c:v', 'copy', '-an', '-movflags', '+faststart', resolve(input.output)
   ], { cwd: directory, cancelSignal: input.signal, windowsHide: true })
   checkAbort()
