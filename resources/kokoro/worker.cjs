@@ -35,8 +35,8 @@ function pronounce(text) {
       return before+value+' '+(Number(n.replace(',','.')) >=2&&u!=='Hz'?word.replace(/^([^ ]+)/u,'$1s'):word)
     })
 }
-function soften(pcm,sr) {
-  const copy=Buffer.from(pcm)
+function soften(pcm,sr) { return fadeInPlace(Buffer.from(pcm),sr) }
+function fadeInPlace(copy,sr) {
   const n=Math.min(Math.floor(copy.length/4),Math.round(sr*0.005))
   for(let i=0;i<n;i++){
     const gain=(1-Math.cos(Math.PI*i/n))/2
@@ -68,19 +68,25 @@ async function run() {
   const { sid, speed, classic, pocket } = profile(request.voiceId)
   const root = __dirname
   const modelDir = join(root, 'model')
-  const addon = require(join(root, 'runtime', 'sherpa-onnx.node'))
   const referencePath = pocket === 'personal' ? request.reference : pocket && join(root, 'pocket-voices', pocket)
   if (pocket && (typeof referencePath !== 'string' || !fs.existsSync(referencePath))) throw Error('Missing reference voice')
-  const reference = pocket ? addon.readWave(referencePath, false) : null
-  const handle = pocket ? pocketHandle(addon, join(root, 'pocket')) : addon.createOfflineTts({ model: { kokoro: {
-    model: join(modelDir, 'model.int8.onnx'), voices: join(modelDir, 'voices.bin'),
-    tokens: join(modelDir, 'tokens.txt'), dataDir: join(modelDir, 'espeak-ng-data'), lang: 'fr'
-  }, numThreads: process.env.SCPT_ECO_8GB==='1'?1:2, provider: 'cpu' }, maxNumSentences: 1 })
-  const sr = addon.getOfflineTtsSampleRate(handle)
-  if (sr !== 24000) throw Error('Unexpected sample rate')
+  // The cache format is mono PCM16 at 24 kHz. A full cache hit needs no ONNX session.
+  const sr = 24000
+  let addon, reference, handle
+  function loadVoice() {
+    if (addon) return
+    addon = require(join(root, 'runtime', 'sherpa-onnx.node'))
+    reference = pocket ? addon.readWave(referencePath, false) : null
+    handle = pocket ? pocketHandle(addon, join(root, 'pocket')) : addon.createOfflineTts({ model: { kokoro: {
+      model: join(modelDir, 'model.int8.onnx'), voices: join(modelDir, 'voices.bin'),
+      tokens: join(modelDir, 'tokens.txt'), dataDir: join(modelDir, 'espeak-ng-data'), lang: 'fr'
+    }, numThreads: process.env.SCPT_ECO_8GB==='1'?1:2, provider: 'cpu' }, maxNumSentences: 1 })
+    if (addon.getOfflineTtsSampleRate(handle) !== sr) throw Error('Unexpected sample rate')
+  }
   // Split into short sentence groups, keeping paragraphs and natural punctuation.
+  const segmenter = new Intl.Segmenter('fr', { granularity: 'sentence' })
   function splitParts(text) { return text.trim().split(/\n\s*\n/u).flatMap(paragraph => {
-    const sentences = [...new Intl.Segmenter('fr', { granularity: 'sentence' }).segment(paragraph)].map(s => s.segment.trim()).filter(Boolean)
+    const sentences = [...segmenter.segment(paragraph)].map(s => s.segment.trim()).filter(Boolean)
     return sentences.flatMap(sentence => {
       const longest = pocket ? 240 : 450
       if (sentence.length <= longest) return [sentence]
@@ -100,6 +106,7 @@ async function run() {
   const digest = value => createHash('sha256').update(value).digest('hex')
   const identity = pocket ? `pocket-fr-6l-mixte-4p-t05|${digest(fs.readFileSync(referencePath))}|pcm-v2|` : `kokoro-v1.0-int8|sid${sid}|speed${speed}|pcm-v1|`
   function speakPart(text) {
+    loadVoice()
     if (!pocket) return addon.offlineTtsGenerate(handle, { text, sid, speed, enableExternalBuffer: false })
     // Le modèle peut s’arrêter trop tôt. Une prise trop courte pour son texte est refaite.
     let best
@@ -150,7 +157,7 @@ async function run() {
       fs.writeFileSync(cacheFile + '.sha256', digest(pcm))
     } catch { /* An unavailable cache never prevents narration. */ }
     }
-    writeAt(group.rhythm ? soften(pcm,sr) : pcm,44+2*sampleCount); sampleCount += pcm.length / 2
+    writeAt(group.rhythm ? fadeInPlace(pcm,sr) : pcm,44+2*sampleCount); sampleCount += pcm.length / 2
     const pause = Buffer.alloc(Math.round(sr * pauseFor(group,classic, text, index === parts.length - 1)) * 2)
     writeAt(pause,44+2*sampleCount); sampleCount += pause.length / 2
     if (sampleCount > sr * 60 * 60) throw Error('Narration too long')
