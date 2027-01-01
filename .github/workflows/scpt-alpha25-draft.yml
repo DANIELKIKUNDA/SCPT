@@ -1,0 +1,89 @@
+name: SCPT alpha.25 Windows - préparation privée
+on:
+  push:
+    branches: [delivery/v2-phase20-3-qualification-8go]
+    paths: ['.github/workflows/scpt-alpha25-draft.yml', 'package.json']
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/check-narration-cache.cjs
+      - run: pnpm package:win
+        env:
+          SCPT_RECOVER_MODEL: '1'
+      - run: pnpm verify:win-package
+      - run: node scripts/check-real-cache.cjs dist/win-unpacked/resources/resources/kokoro
+      - name: Vérifier le paquet et installer la version publique de référence
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($v -ne '2.0.0-alpha.25') { throw 'Version inattendue' }
+          New-Item -ItemType Directory dist/serveur | Out-Null
+          $name = "SCPT-V2-Preview-Setup-$v.exe"
+          $setup = "dist/serveur/$name"
+          Copy-Item "dist/SCPT V2 Preview Setup $v.exe" $setup
+          Copy-Item "dist/SCPT V2 Preview Setup $v.exe.blockmap" "$setup.blockmap"
+          Copy-Item dist/latest.yml dist/serveur/latest.yml
+          Copy-Item dist/latest.yml dist/serveur/alpha.yml
+          $manifest = Get-Content dist/latest.yml -Raw
+          $digest = [Convert]::ToBase64String([Convert]::FromHexString((Get-FileHash $setup -Algorithm SHA512).Hash))
+          if (!$manifest.Contains($name) -or !$manifest.Contains($digest) -or !$manifest.Contains($v)) { throw 'Manifeste incorrect' }
+          $sha = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
+          $size = (Get-Item $setup).Length
+          "$sha  $name" | Set-Content dist/SHA256.txt -Encoding ascii
+          Write-Host "SCPT_SETUP $sha BYTES $size"
+          $old = 'SCPT-V2-Preview-Setup-2.0.0-alpha.24.exe'
+          $url = "https://github.com/DANIELKIKUNDA/SCPT/releases/download/v2.0.0-alpha.24/$old"
+          curl.exe -fsSL --retry 3 -o "dist/$old" $url
+          if ($LASTEXITCODE -or (Get-FileHash "dist/$old" -Algorithm SHA256).Hash -ne '976d1f1cd0a28171d5b2d44c473dcd125f163c826c713132c67cb6635b571475') { throw 'Intégrité alpha.24' }
+          curl.exe -fsSL --retry 3 -o "dist/serveur/$old.blockmap" "$url.blockmap"
+          if ($LASTEXITCODE) { throw 'Carte alpha.24 absente' }
+          $proc = Start-Process "dist/$old" -ArgumentList '/S /currentuser' -Wait -PassThru
+          if ($proc.ExitCode) { throw "Installation impossible $($proc.ExitCode)" }
+      - name: Tester le téléchargement différentiel, le redémarrage et la réouverture du projet
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -File -Filter 'SCPT V2 Preview.exe' | Select-Object -First 1
+          if (!$exe) { throw 'SCPT introuvable' }
+          node scripts/essai-mise-a-jour.cjs $exe.FullName dist/serveur '2.0.0-alpha.25' dist/preuve
+          if ($LASTEXITCODE) { throw 'Échec du parcours de mise à jour' }
+      - name: Enregistrer en brouillon sans publication ni remplacement
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = '2.0.0-alpha.25'
+          $setup = "dist/serveur/SCPT-V2-Preview-Setup-$v.exe"
+          $notes = @'
+          SCPT V2 Preview pour Windows x64
+
+          - Réutilisation de la narration vérifiée sans recharger le moteur vocal.
+          - Récupération des phrases manquantes ou endommagées et nettoyage des fichiers incomplets.
+          - Correction de l’assemblage vidéo lorsque le chemin du dossier de reprise est relatif.
+
+          Fermez les rendus en cours et sauvegardez vos projets et médias avant la mise à jour. Cette préversion Windows est non signée.
+          '@
+          Set-Content dist/notes.md $notes -Encoding utf8
+          $existing = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name'
+          if ($LASTEXITCODE -or $existing -contains "v$v") { throw 'Contrôle des versions impossible ou version déjà présente' }
+          gh release create "v$v" $setup "$setup.blockmap" dist/serveur/alpha.yml dist/serveur/latest.yml dist/SHA256.txt --draft --prerelease --target $env:GITHUB_SHA --title "SCPT V2 Preview $v" --notes-file dist/notes.md
+          if ($LASTEXITCODE) { throw 'Brouillon non créé' }
+          $draft = gh release view "v$v" --json id,isDraft,assets,url,targetCommitish | ConvertFrom-Json
+          if (!$draft.isDraft -or $draft.targetCommitish -ne $env:GITHUB_SHA -or $draft.assets.Count -ne 5) { throw 'Brouillon incomplet' }
+          Write-Host "DRAFT_OK $($draft.id) $($draft.url)"
+          $draft.assets | Select-Object name,size,digest | Format-Table -AutoSize
