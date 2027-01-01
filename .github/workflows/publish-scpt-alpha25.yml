@@ -1,0 +1,46 @@
+name: SCPT alpha.25 - publication du paquet qualifié
+on:
+  push:
+    branches: [delivery/v2-phase20-3-qualification-8go]
+    paths: ['.github/workflows/publish-scpt-alpha25.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'DANIELKIKUNDA/SCPT' && github.event.before == '07a4dee959badc33a00b7ad00034aefad80244a1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Publier la préversion vérifiée et contrôler le téléchargement public
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          tag=v2.0.0-alpha.25
+          exe=SCPT-V2-Preview-Setup-2.0.0-alpha.25.exe
+          sha=c8de93ce569b848e47632d795c21044a49c3478eb34663b4e3a34d8dfadb41ae
+          gh api "$repo/releases?per_page=100" > list.json
+          jq -e --arg tag "$tag" --arg exe "$exe" --arg hash "sha256:$sha" '
+            [.[] | select(.tag_name == $tag)] | select(length==1) | .[0] |
+            select(.node_id == "RE_kwDOVfc28c4eK1df" and .draft and .prerelease and .target_commitish == "07a4dee959badc33a00b7ad00034aefad80244a1") |
+            select((.assets | length)==5 and all(.assets[]; .state=="uploaded")) |
+            select(any(.assets[]; .name==$exe and .size==591319614 and .digest==$hash)) |
+            select(any(.assets[]; .name==($exe+".blockmap") and .size==613975)) |
+            select(any(.assets[]; .name=="alpha.yml") and any(.assets[]; .name=="latest.yml") and any(.assets[]; .name=="SHA256.txt"))
+          ' list.json > draft.json
+          id=$(jq -r .id draft.json)
+          gh api --method PATCH "$repo/releases/$id" -F draft=false -F prerelease=true -f make_latest=false > published.json
+          jq -e '.draft==false and .prerelease==true' published.json
+          jq -r .html_url published.json
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag"
+          for file in alpha.yml latest.yml SHA256.txt "$exe.blockmap" "$exe"; do
+            curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 "$url/$file" -o "$file"
+            digest=$(jq -r --arg name "$file" '.assets[]|select(.name==$name)|.digest' draft.json)
+            test "$digest" = "sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+          done
+          cmp alpha.yml latest.yml
+          echo "$sha  $exe" | sha256sum -c -
+          grep -F "$exe" alpha.yml
+          grep -F "$(openssl dgst -sha512 -binary "$exe" | openssl base64 -A)" alpha.yml
+          echo PUBLIC_OK
