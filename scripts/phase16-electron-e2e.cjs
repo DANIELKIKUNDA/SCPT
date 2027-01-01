@@ -790,16 +790,13 @@ async function run() {
       assert.ok(interrupted)
       const journal=await page.evaluate(async key=>(await window.electronAPI.renderReadLog(key)).data.content,{projectId:info.projectId,jobId:info.id})
       const entries=journal.trim().split('\n').map(l=>JSON.parse(l))
-      const blocks=entries.filter(e=>e.event==='block')
-      const reused=blocks.filter(b=>b.reused).length
-      const budget=entries.find(e=>e.event==='budget')
+      const { checksum, resumedBlocks, decodeMovie } = require('./movie-proof.cjs')
+      const { budget, blocks, reused } = resumedBlocks(entries)
       console.log('PASS MESURES',JSON.stringify({budget,reused,total:blocks.at(-1)?.total,peakElectronMiB:peak,samples,minimumFreeMiB:Math.min(...blocks.map(b=>b.freeMiB)),peakMainMiB:Math.max(...blocks.map(b=>b.mainMiB))}))
-      assert.ok(reused>0)
       if(process.env.SCPT_ECO_8GB==='1'){
         assert.equal(budget.eco,true)
         assert.equal(budget.cacheMiB,48)
         assert.equal(budget.seconds,10)
-        assert.equal(blocks.at(-1).total,Math.ceil(info.segments.reduce((s,n)=>s+n,0)/10000))
       }
       console.log('PASS RENDU')
       await page.locator('#tab-final-export').click()
@@ -827,8 +824,16 @@ async function run() {
       const fs=require('node:fs')
       const userData=await app.evaluate(({app})=>app.getPath('userData'))
       const candidates=[...new Set([root,userData])].flatMap(dir=>fs.readdirSync(dir,{recursive:true}).filter(n=>n.endsWith('.mp4')).map(n=>join(dir,n)))
-      const path=candidates.find(n=>fs.statSync(n).size===final.technique.tailleOctets&&require('node:crypto').createHash('sha256').update(fs.readFileSync(n)).digest('hex')===final.technique.checksum)
+      const path=candidates.find(n=>fs.statSync(n).size===final.technique.tailleOctets&&checksum(n)===final.technique.checksum)
       assert.ok(path,'MP4 de test introuvable')
+      if (process.env.SCPT_ECO_8GB === '1') {
+        const frames = decodeMovie(path, require('ffmpeg-static'))
+        const expected = info.segments.reduce((s, ms) => s + ms, 0) * 30 / 1000
+        // Absolute scene boundaries round to a frame. Subtitles can round up.
+        assert.ok(Math.abs(frames - expected) <= 1, 'Durée vidéo incohérente avec les scènes')
+        assert.equal(blocks.length, Math.ceil(frames / (30 * budget.seconds)))
+        console.log('PASS DÉCODAGE MP4', frames, 'images et piste audio')
+      }
       fs.copyFileSync(path,join(proof,'cours.mp4'))
       await shot('50-video')
       const classDir=join(proof,'classroom')
@@ -857,7 +862,7 @@ async function run() {
       await button('Créer le dossier de classe')
       await page.getByText(/Dossier créé •/).first().waitFor({timeout:15000})
       const dest=join(classDir,fs.readdirSync(classDir)[0])
-      assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(join(dest,'Cours.mp4'))).digest('hex'),final.technique.checksum)
+      assert.equal(checksum(join(dest,'Cours.mp4')),final.technique.checksum)
       const browser=await require('playwright-core').chromium.launch({channel:'msedge',headless:true})
       try{
         const tab=await browser.newPage({offline:true,viewport:{width:1280,height:720}})

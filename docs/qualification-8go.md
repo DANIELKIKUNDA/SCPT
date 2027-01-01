@@ -23,3 +23,20 @@ Lorsque le dossier était relatif, le changement de répertoire de FFmpeg faisai
 Le profil économique conserve les blocs de 10 secondes, une image en traitement, le délai entre blocs et la réserve mémoire existants. Aucun gain global de RAM ou de durée annoncé avant mesure Windows. Une variante de lecture des images par petits blocs a été écartée après mesure du pic à la sérialisation.
 
 Le workflow Windows de mémoire limitée vise les profils 8 et 4 Go sur machine hôte plus grande. Son résultat doit être vérifié sur la révision exacte avant toute diffusion. Il ne reproduit pas les contraintes thermiques du PC physique.
+
+## 1er janvier 2027 · Contrôle du MP4 et du banc de mesure
+
+Les recherches GitHub Actions par révision pour `de83311`, `376b81f` et `72855d0` ne renvoient aucune exécution à ce stade. Aucun journal Windows de ces révisions n’est disponible. Le succès historique de la phase 20 ne valide pas ces changements.
+
+Le robot lisait le fichier vidéo entier en mémoire pour comparer son empreinte, puis recommençait pour le dossier de classe. Il utilise désormais un tampon de 256 Kio. Comparaison Linux sous Node 24.24.0 sur le MP4 de contrôle de 48 385 134 octets. Cinq processus indépendants par méthode en alternance, mesures médianes sur une vérification.
+
+| Méthode | Pic résident du processus Node | Durée |
+|---|---:|---:|
+| Lecture complète | 83,1 Mio | 61 ms |
+| Tampon réutilisé | 37,2 Mio | 39 ms |
+
+Les dix empreintes SHA-256 concordent. Le gain de 45,9 Mio concerne le vérificateur isolé. Il ne mesure ni la mémoire globale du studio ni la vitesse de composition.
+
+Le robot sépare maintenant les tentatives d’un même journal et vérifie l’ordre et le nombre des blocs de la dernière tentative. Des journaux synthétiques ont permis de vérifier le refus de blocs manquants, répétés, inversés ou réutilisés seulement lors d’une tentative antérieure. Le décompte des blocs économiques repose sur les images décodées. Par exemple, une durée de 300 001 ms arrondie à 9 000 images à 30 images/s donne 30 blocs de 10 s, alors que le calcul direct en millisecondes en attendait 31.
+
+Le contrôle local FFmpeg a décodé les 11 676 images et la piste audio du MP4 de contrôle. Deux essais négatifs ont rejeté une vidéo sans son et une copie tronquée. Les essais utilisent le film de contrôle issu du cours existant. La compilation Windows, les modèles natifs et le parcours complet restent à vérifier.
