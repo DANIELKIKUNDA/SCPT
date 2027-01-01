@@ -40,3 +40,13 @@ Les dix empreintes SHA-256 concordent. Le gain de 45,9 Mio concerne le vérifica
 Le robot sépare maintenant les tentatives d’un même journal et vérifie l’ordre et le nombre des blocs de la dernière tentative. Des journaux synthétiques ont permis de vérifier le refus de blocs manquants, répétés, inversés ou réutilisés seulement lors d’une tentative antérieure. Le décompte des blocs économiques repose sur les images décodées. Par exemple, une durée de 300 001 ms arrondie à 9 000 images à 30 images/s donne 30 blocs de 10 s, alors que le calcul direct en millisecondes en attendait 31.
 
 Le contrôle local FFmpeg a décodé les 11 676 images et la piste audio du MP4 de contrôle. Deux essais négatifs ont rejeté une vidéo sans son et une copie tronquée. Les essais utilisent le film de contrôle issu du cours existant. La compilation Windows, les modèles natifs et le parcours complet restent à vérifier.
+
+## 1er janvier 2027 · Journaux Windows retrouvés
+
+Pour rechercher les exécutions par commit, préciser explicitement **event = push**. Sans ce filtre, le connecteur a renvoyé une liste vide même pour les exécutions existantes.
+
+Les deux profils Windows de chacune des révisions [de83311](https://github.com/DANIELKIKUNDA/SCPT/actions/runs/53041003329), [376b81f](https://github.com/DANIELKIKUNDA/SCPT/actions/runs/53041224165), [72855d0](https://github.com/DANIELKIKUNDA/SCPT/actions/runs/53041410794) et [ee84e6a](https://github.com/DANIELKIKUNDA/SCPT/actions/runs/53059681684) ont échoué à la préparation du modèle Kokoro, avant le parcours Electron. Les huit journaux signalent une empreinte incorrecte au premier appel d’installation. Sur ee84e6a, les essais du cache simulé et de la reprise avec FFmpeg passent sous Windows avant cette erreur.
+
+Le banc de qualification autorise désormais une source de secours pour le modèle seul. En cas de divergence, l’archive est rejetée. Le contrôle s’appuie sur la taille et l’empreinte SHA-256 déjà inscrites dans le téléchargeur de la version alpha.24. Le script extrait uniquement le modèle de l’installateur vérifié, sans l’exécuter. Le modèle doit porter l’empreinte de provenance attendue et contenir ses fichiers obligatoires. Les empreintes des dépendances n’ont pas changé. Le comportement reste strict hors de ce banc.
+
+Contrôle local du découpage de l’installateur de phase 19 avec le même format NSIS, puis extraction avec libarchive. Les 378 fichiers correspondent à l’extraction de référence. Le test rejette un faux installateur et un téléchargement incomplet. La validation de la source alpha.24 et du parcours Windows nécessite les résultats de la nouvelle révision.

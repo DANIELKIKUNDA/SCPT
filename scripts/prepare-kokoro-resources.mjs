@@ -27,9 +27,19 @@ async function install(folder, asset) {
     const response=await fetch(asset.url,{signal:AbortSignal.timeout(600000)})
     if(!response.ok||!response.body) throw Error('Téléchargement Kokoro impossible')
     await pipeline(Readable.fromWeb(response.body),createWriteStream(archive,{flags:'wx'}))
-    if(await digest(archive)!==asset.sha) throw Error('Empreinte Kokoro incorrecte')
-    let extracted=join(temp,'payload');await mkdir(extracted)
-    execFileSync('tar',['-xf',archive,'-C',extracted,'--strip-components=1'],{stdio:'inherit'})
+    const actual = await digest(archive)
+    let extracted
+    if (actual !== asset.sha) {
+      const diagnostic = 'Empreinte Kokoro incorrecte pour ' + folder + ' (SHA-256 reçu ' + actual + ')'
+      if (folder !== 'model' || process.env.SCPT_RECOVER_MODEL !== '1') throw Error(diagnostic)
+      console.warn(diagnostic + '. Archive refusée.')
+      await rm(archive)
+      const { recoverModel } = await import('./recover-kokoro.mjs')
+      extracted = await recoverModel(temp, asset.sha, digest)
+    } else {
+      extracted=join(temp,'payload');await mkdir(extracted)
+      execFileSync('tar',['-xf',archive,'-C',extracted,'--strip-components=1'],{stdio:'inherit'})
+    }
     if(asset.only){
       // L’archive contient aussi des versions plus lourdes du même modèle : elles n’entrent pas dans l’installateur.
       const kept=join(temp,'kept');await mkdir(kept)
